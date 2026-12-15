@@ -3,7 +3,7 @@ import type { CourseSnapshot, HoleDef } from '../domain/types'
 /**
  * GolfCourseAPI (https://golfcourseapi.com) client. The key is the golfer's own, pasted in Settings and kept
  * only on the device, because this app is a public static site. Free tier: 35 calls a day; adding a course
- * costs 2 (search + detail), and the chosen tee is saved locally, so play never needs the network.
+ * costs 2-3 (search, maybe a retry, then detail), and the chosen tee is saved locally, so play never needs the network.
  */
 const BASE = 'https://api.golfcourseapi.com/v1'
 
@@ -64,8 +64,26 @@ async function call<T>(key: string, path: string): Promise<T> {
   return (await res.json()) as T
 }
 
+/**
+ * Search by name. The provider matches whole phrases poorly (e.g. "Raleigh Golf Association" finds nothing, while
+ * the course is listed as "Raleigh Ga"), so when a multi-word search is empty, retry once with its first distinctive word.
+ */
 export async function searchCourses(key: string, query: string): Promise<ApiCourseSummary[]> {
-  const r = await call<{ courses?: ApiCourseSummary[] }>(key, `/search?search_query=${encodeURIComponent(query)}`)
+  const q = query.trim()
+  const found = await searchOnce(key, q)
+  if (found.length) return found
+  const words = q.split(/\s+/)
+  const distinctive = words.find((w) => w.length >= 3 && !GENERIC.has(w.toLowerCase()))
+  if (words.length < 2 || !distinctive) return found
+  return searchOnce(key, distinctive)
+}
+
+const GENERIC = new Set(
+  'the golf club country course courses association assn links resort national municipal park cc gc and at of'.split(' '),
+)
+
+async function searchOnce(key: string, q: string): Promise<ApiCourseSummary[]> {
+  const r = await call<{ courses?: ApiCourseSummary[] }>(key, `/search?search_query=${encodeURIComponent(q)}`)
   return r.courses ?? []
 }
 

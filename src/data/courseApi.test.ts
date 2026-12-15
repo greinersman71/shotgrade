@@ -68,6 +68,16 @@ describe('course lookup requests', () => {
     expect(f.mock.calls[0][1].headers.Authorization).toBe('Bearer k1')
   })
 
+  it('retries an empty multi-word search with its first distinctive word', async () => {
+    const f = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ courses: [] })))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ courses: [course] })))
+    vi.stubGlobal('fetch', f)
+    expect(await searchCourses('k', 'The Raleigh Golf Association')).toHaveLength(1)
+    expect(f.mock.calls[1][0]).toBe('https://api.golfcourseapi.com/v1/search?search_query=Raleigh')
+  })
+
   it('accepts the course whether or not it is wrapped', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(course))))
     expect((await getCourse('k', 'abc12345')).id).toBe('abc12345')
