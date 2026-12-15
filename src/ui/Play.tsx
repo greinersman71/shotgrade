@@ -1,0 +1,437 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db, saveRound, type Settings } from '../data/db'
+import type { Category, Grade, HoleRecord, Miss, Round, ShotEvent } from '../domain/types'
+import { CATEGORY_LABEL, GRADE_LABEL, MISSES, MISS_LABEL } from '../domain/types'
+import {
+  availableCategories,
+  canSkipMiss,
+  holeScore,
+  missingReasons,
+  putts,
+  shots,
+  shouldPromptMiss,
+  suggestCategory,
+} from '../domain/holeLogic'
+import * as ops from '../domain/roundOps'
+import { eventCode } from '../domain/codes'
+import { computeRoundStats } from '../domain/stats'
+import { fmtToPar } from './format'
+import { TopBar } from './NewRound'
+import type { View } from '../App'
+
+type Sheet =
+  | { kind: 'miss'; category: Category; grade: Grade }
+  | { kind: 'penaltyConfirm' }
+  | { kind: 'edit'; eventId: string }
+  | { kind: 'review' }
+  | null
+
+export function Play({ roundId, settings, go }: { roundId: string; settings: Settings; go: (v: View) => void }) {
+  const round = useLiveQuery(() => db.rounds.get(roundId), [roundId])
+  if (round === undefined) return <div className="page muted">Loading…</div>
+  return <PlayInner round={round} settings={settings} go={go} />
+}
+
+function PlayInner({ round, settings, go }: { round: Round; settings: Settings; go: (v: View) => void }) {
+  const hole = round.holes.find((h) => h.number === round.currentHole) ?? round.holes[0]
+  const suggested = suggestCategory(hole.par, hole.events)
+  const [cat, setCat] = useState<Category>(suggested)
+  const [sheet, setSheet] = useState<Sheet>(null)
+  const [flash, setFlash] = useState<string | null>(null)
+
+  // Re-suggest after every change to the hole.
+  useEffect(() => setCat(suggested), [hole.number, hole.events.length, suggested])
+
+  // Header shows strokes so far and to-par through completed holes only.
+  const stats = useMemo(() => computeRoundStats(round), [round])
+  const thru = useMemo(() => computeRoundStats({ holes: round.holes.filter((h) => h.completed) }), [round])
+  const commit = (r: Round) => saveRound(r)
+  const toast = (t: string) => {
+    setFlash(t)
+    setTimeout(() => setFlash(null), 1200)
+  }
+
+  const record = async (category: Category, grade: Grade, miss: Miss | null) => {
+    await commit(ops.addShot(round, hole.number, category, grade, miss))
+    toast(`${category}${grade}${miss ?? ''} saved`)
+    if (miss === 'X') setSheet({ kind: 'penaltyConfirm' })
+  }
+
+  const onGrade = (grade: Grade) => {
+    if (shouldPromptMiss(settings.missMode, grade)) setSheet({ kind: 'miss', category: cat, grade })
+    else record(cat, grade, null)
+  }
+
+  const openReview = async () => {
+    await commit(ops.prefillGir(round, hole.number))
+    setSheet({ kind: 'review' })
+  }
+
+  const isLast = round.holes[round.holes.length - 1].number === hole.number
+  const shotNo = shots(hole.events).length + 1
+
+  return (
+    <div className="page play">
+      <TopBar
+        title={round.course.name}
+        onBack={() => go({ name: 'home' })}
+        right={
+          <span className="muted small">
+            {stats.gross ? `${stats.gross}` : ''}
+            {thru.holesPlayed ? ` · ${fmtToPar(thru.toPar)} thru ${thru.holesPlayed}` : ''}
+          </span>
+        }
+      />
+
+      <HoleStrip round={round} onPick={(n) => commit(ops.goToHole(round, n))} />
+
+      <div className="hole-head">
+        <div>
+          <div className="hole-num">Hole {hole.number}</div>
+          <div className="muted">
+            Par {hole.par}
+            {round.course.holes.find((h) => h.number === hole.number)?.yards
+              ? ` · ${round.course.holes.find((h) => h.number === hole.number)?.yards} yd`
+              : ''}
+          </div>
+        </div>
+        <div className="hole-score">
+          <div className="score-big">{holeScore(hole)}</div>
+          <div className="muted small">strokes</div>
+        </div>
+      </div>
+
+      <div className="chips">
+        {hole.events.length === 0 && <span className="muted small">No shots yet</span>}
+        {hole.events.map((e) => (
+          <button
+            key={e.id}
+            className={`chip ${e.kind === 'penalty' ? 'pen' : `g-${e.grade}`}`}
+            onClick={() => setSheet({ kind: 'edit', eventId: e.id })}
+          >
+            {eventCode(e)}
+          </button>
+        ))}
+      </div>
+
+      <div className="shot-label">Shot {shotNo}</div>
+      <div className="cats">
+        {(['T', 'A', 'S', 'R', 'P'] as Category[]).map((c) => {
+          const ok = availableCategories(hole.par).includes(c)
+          return (
+            <button
+              key={c}
+              disabled={!ok}
+              className={`cat ${cat === c ? 'on' : ''}`}
+              onClick={() => setCat(c)}
+              aria-pressed={cat === c}
+            >
+              <span className="cat-code">{c}</span>
+              <span className="cat-name">{CATEGORY_LABEL[c]}</span>
+            </button>
+          )
+        })}
+      </div>
+
+      <div className="grades">
+        {(['A', 'B', 'C', 'D'] as Grade[]).map((g) => (
+          <button key={g} className={`grade g-${g}`} onClick={() => onGrade(g)}>
+            <span className="grade-letter">{g}</span>
+            <span className="grade-name">{GRADE_LABEL[g]}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="actions">
+        <button className="btn" disabled={!hole.events.length} onClick={() => commit(ops.undoLast(round, hole.number))}>
+          ↶ Undo
+        </button>
+        <button className="btn" onClick={() => commit(ops.addPenalty(round, hole.number, 1))}>
+          +1 Penalty
+        </button>
+        <button className="btn primary" disabled={!hole.events.length} onClick={openReview}>
+          Finish hole
+        </button>
+      </div>
+
+      {flash && <div className="toast">{flash}</div>}
+
+      {sheet?.kind === 'miss' && (
+        <MissSheet
+          title={`${CATEGORY_LABEL[sheet.category]} · ${sheet.grade} (${GRADE_LABEL[sheet.grade]})`}
+          canSkip={canSkipMiss(settings.missMode)}
+          onPick={(m) => {
+            setSheet(null)
+            record(sheet.category, sheet.grade, m)
+          }}
+          onSkip={() => {
+            setSheet(null)
+            record(sheet.category, sheet.grade, null)
+          }}
+          onCancel={() => setSheet(null)}
+        />
+      )}
+
+      {sheet?.kind === 'penaltyConfirm' && (
+        <div className="sheet-bg">
+          <div className="sheet">
+            <h3>Add a penalty stroke?</h3>
+            <p className="muted small">You marked a penalty miss. Penalty strokes count toward the score but aren't graded.</p>
+            <div className="actions">
+              <button className="btn" onClick={() => setSheet(null)}>
+                No
+              </button>
+              <button
+                className="btn primary"
+                onClick={async () => {
+                  setSheet(null)
+                  await commit(ops.addPenalty(round, hole.number, 1))
+                }}
+              >
+                Add +1
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {sheet?.kind === 'edit' && (
+        <EditSheet
+          hole={hole}
+          eventId={sheet.eventId}
+          missOnGood={settings.missOnGood || settings.missMode === 'optional'}
+          onClose={() => setSheet(null)}
+          onChange={(patch) => commit(ops.updateEvent(round, hole.number, sheet.eventId, patch))}
+          onDelete={async () => {
+            setSheet(null)
+            await commit(ops.deleteEvent(round, hole.number, sheet.eventId))
+          }}
+        />
+      )}
+
+      {sheet?.kind === 'review' && (
+        <HoleReview
+          hole={hole}
+          missMode={settings.missMode}
+          isLast={isLast}
+          onSetStat={(p) => commit(ops.setHoleStats(round, hole.number, p))}
+          onSetMiss={(id, miss) => commit(ops.updateEvent(round, hole.number, id, { miss }))}
+          onClose={() => setSheet(null)}
+          onNext={async () => {
+            setSheet(null)
+            const r = ops.completeHole(round, hole.number)
+            if (isLast) {
+              await commit(ops.finishRound(r))
+              go({ name: 'report', roundId: round.id })
+            } else await commit(r)
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
+function HoleStrip({ round, onPick }: { round: Round; onPick: (n: number) => void }) {
+  return (
+    <div className="strip">
+      {round.holes.map((h) => {
+        const sc = holeScore(h)
+        const rel = sc - h.par
+        return (
+          <button
+            key={h.number}
+            className={`strip-h ${h.number === round.currentHole ? 'on' : ''} ${h.completed ? 'done' : ''}`}
+            onClick={() => onPick(h.number)}
+          >
+            <span className="small">{h.number}</span>
+            <strong className={sc && h.completed ? (rel < 0 ? 'under' : rel === 0 ? 'even' : rel === 1 ? 'bogey' : 'double') : ''}>
+              {sc || '·'}
+            </strong>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+function MissSheet({
+  title,
+  canSkip,
+  onPick,
+  onSkip,
+  onCancel,
+}: {
+  title: string
+  canSkip: boolean
+  onPick: (m: Miss) => void
+  onSkip: () => void
+  onCancel: () => void
+}) {
+  return (
+    <div className="sheet-bg" onClick={onCancel}>
+      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="muted small">{title}</div>
+        <h3>Why did you miss?</h3>
+        <div className="miss-grid">
+          {MISSES.map((m) => (
+            <button key={m} className="miss" onClick={() => onPick(m)}>
+              <strong>{m === 'U' ? '?' : m}</strong>
+              <span>{MISS_LABEL[m]}</span>
+            </button>
+          ))}
+        </div>
+        {canSkip ? (
+          <button className="btn wide" onClick={onSkip}>
+            Skip and save
+          </button>
+        ) : (
+          <p className="muted small">A reason is required. Pick Unknown if you're not sure.</p>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function EditSheet({
+  hole,
+  eventId,
+  missOnGood,
+  onChange,
+  onDelete,
+  onClose,
+}: {
+  hole: HoleRecord
+  eventId: string
+  missOnGood: boolean
+  onChange: (p: Partial<ShotEvent>) => void
+  onDelete: () => void
+  onClose: () => void
+}) {
+  const e = hole.events.find((x) => x.id === eventId)
+  if (!e) return null
+  return (
+    <div className="sheet-bg" onClick={onClose}>
+      <div className="sheet" onClick={(ev) => ev.stopPropagation()}>
+        {e.kind === 'penalty' ? (
+          <>
+            <h3>Penalty stroke</h3>
+            <p className="muted small">Counts toward the score; never graded.</p>
+          </>
+        ) : (
+          <>
+            <h3>Edit shot {shots(hole.events).findIndex((s) => s.id === e.id) + 1}</h3>
+            <div className="seg">
+              {availableCategories(hole.par).map((c) => (
+                <button key={c} className={e.category === c ? 'on' : ''} onClick={() => onChange({ category: c })}>
+                  {c}
+                </button>
+              ))}
+            </div>
+            <div className="seg">
+              {(['A', 'B', 'C', 'D'] as Grade[]).map((g) => (
+                <button key={g} className={`${e.grade === g ? 'on' : ''} g-${g}`} onClick={() => onChange({ grade: g })}>
+                  {g}
+                </button>
+              ))}
+            </div>
+            {(e.grade === 'C' || e.grade === 'D' || missOnGood) && (
+              <div className="miss-grid">
+                {MISSES.map((m) => (
+                  <button
+                    key={m}
+                    className={`miss ${e.miss === m ? 'on' : ''}`}
+                    onClick={() => onChange({ miss: e.miss === m ? null : m })}
+                  >
+                    <strong>{m === 'U' ? '?' : m}</strong>
+                    <span>{MISS_LABEL[m]}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+        <div className="actions">
+          <button className="btn danger" onClick={onDelete}>
+            Delete
+          </button>
+          <button className="btn primary" onClick={onClose}>
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function YesNoRow({ label, value, onChange }: { label: string; value: string; onChange: (v: 'yes' | 'no' | 'unknown') => void }) {
+  return (
+    <div className="yn">
+      <span>{label}</span>
+      <div className="seg">
+        {(['yes', 'no', 'unknown'] as const).map((v) => (
+          <button key={v} className={value === v ? 'on' : ''} onClick={() => onChange(v)}>
+            {v === 'yes' ? 'Hit' : v === 'no' ? 'Missed' : '?'}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function HoleReview({
+  hole,
+  missMode,
+  isLast,
+  onSetStat,
+  onSetMiss,
+  onNext,
+  onClose,
+}: {
+  hole: HoleRecord
+  missMode: Settings['missMode']
+  isLast: boolean
+  onSetStat: (p: { fairway?: 'yes' | 'no' | 'unknown'; gir?: 'yes' | 'no' | 'unknown' }) => void
+  onSetMiss: (id: string, m: Miss) => void
+  onNext: () => void
+  onClose: () => void
+}) {
+  const missing = missMode === 'off' ? [] : missingReasons(hole)
+  const sc = holeScore(hole)
+  return (
+    <div className="sheet-bg" onClick={onClose}>
+      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <h3>
+          Hole {hole.number}: {sc} ({fmtToPar(sc - hole.par)})
+        </h3>
+        <div className="muted small">
+          {putts(hole)} putt{putts(hole) === 1 ? '' : 's'} · {hole.events.map(eventCode).join(' ')}
+        </div>
+        {hole.par !== 3 && <YesNoRow label="Fairway" value={hole.fairway} onChange={(v) => onSetStat({ fairway: v })} />}
+        <YesNoRow label="Green in reg." value={hole.gir} onChange={(v) => onSetStat({ gir: v })} />
+        {missing.length > 0 && (
+          <div className="review-missing">
+            <div className="small">
+              <strong>Missing reasons</strong> <span className="muted">(optional, while it's fresh)</span>
+            </div>
+            {missing.map((s) => (
+              <div key={s.id} className="missing-row">
+                <span className={`chip g-${s.grade}`}>{s.category + s.grade}</span>
+                <div className="mini-miss">
+                  {MISSES.map((m) => (
+                    <button key={m} onClick={() => onSetMiss(s.id, m)} title={MISS_LABEL[m]}>
+                      {m === 'U' ? '?' : m}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        <button className="btn primary big" onClick={onNext}>
+          {isLast ? 'Finish round' : `Next hole ›`}
+        </button>
+      </div>
+    </div>
+  )
+}

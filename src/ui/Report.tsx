@@ -1,0 +1,240 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db } from '../data/db'
+import { computeRoundStats, type SegmentStats } from '../domain/stats'
+import type { Category, Grade, Miss } from '../domain/types'
+import { CATEGORY_LABEL, MISS_LABEL } from '../domain/types'
+import { eventCode } from '../domain/codes'
+import { holeScore } from '../domain/holeLogic'
+import { download, roundCsv, roundJson } from '../data/export'
+import { BrandBlock } from './Brand'
+import { fmtDate, fmtPct, fmtToPar } from './format'
+import { TopBar } from './NewRound'
+import type { View } from '../App'
+
+const CAT_NAMES: Record<Category, string> = { ...CATEGORY_LABEL, T: 'Tee shots', P: 'Putting' }
+
+export function GradeBar({ s }: { s: SegmentStats }) {
+  if (!s.graded) return <div className="bar empty" />
+  return (
+    <div className="bar">
+      {(['A', 'B', 'C', 'D'] as Grade[]).map((g) =>
+        s.grades[g] ? (
+          <div key={g} className={`bar-seg g-${g}`} style={{ flexGrow: s.grades[g] }}>
+            {s.grades[g]}
+          </div>
+        ) : null,
+      )}
+    </div>
+  )
+}
+
+export function Report({ roundId, go }: { roundId: string; go: (v: View) => void }) {
+  const round = useLiveQuery(() => db.rounds.get(roundId), [roundId])
+  if (!round) return <div className="page muted">Loading…</div>
+  const s = computeRoundStats(round)
+  const cats = (['T', 'A', 'S', 'R', 'P'] as Category[]).filter((c) => s.byCategory[c].graded > 0)
+  const weakest = cats
+    .filter((c) => c !== 'R' && s.byCategory[c].graded >= 3)
+    .sort((a, b) => (s.byCategory[a].qualityPct ?? 0) - (s.byCategory[b].qualityPct ?? 0))[0]
+  const misses = (Object.entries(s.misses) as [Miss, number][]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1])
+  const maxMiss = Math.max(1, ...misses.map(([, n]) => n))
+  const base = `ShotGrade_${round.date}_${round.course.name.replace(/\W+/g, '_')}`
+
+  return (
+    <div className="page report">
+      <div className="no-print">
+        <TopBar
+          title="Round report"
+          onBack={() => go({ name: 'home' })}
+          right={
+            round.status === 'in_progress' ? (
+              <button className="link" onClick={() => go({ name: 'play', roundId })}>
+                Resume
+              </button>
+            ) : undefined
+          }
+        />
+      </div>
+      <BrandBlock compact />
+
+      <section className="hero">
+        <div>
+          <div className="card-title">{round.course.name}</div>
+          <div className="muted small">
+            {fmtDate(round.date)} · {round.course.tee} tees
+            {round.course.rating ? ` · ${round.course.rating}/${round.course.slope}` : ''}
+            {round.conditions?.temperature || round.conditions?.wind
+              ? ` · ${[round.conditions.temperature, round.conditions.wind].filter(Boolean).join(', ')}`
+              : ''}
+          </div>
+        </div>
+        <div className="kpis">
+          <Kpi label="Score" value={`${s.gross}`} sub={fmtToPar(s.toPar)} />
+          <Kpi label="Quality (A/B)" value={fmtPct(s.overall.qualityPct)} sub={`${s.overall.quality} of ${s.overall.graded}`} />
+          <Kpi label="Costly (D)" value={`${s.overall.grades.D}`} sub={`${s.penalties} penalty strokes`} />
+        </div>
+        {s.front && s.back && (
+          <div className="muted small">
+            Front {s.front.score} ({fmtToPar(s.front.score - s.front.par)}) · Back {s.back.score} (
+            {fmtToPar(s.back.score - s.back.par)})
+          </div>
+        )}
+        {weakest && (
+          <div className="callout">
+            Biggest opportunity: <strong>{CAT_NAMES[weakest]}</strong>, {fmtPct(s.byCategory[weakest].qualityPct)} quality (
+            {s.byCategory[weakest].grades.D} costly).
+          </div>
+        )}
+      </section>
+
+      <section>
+        <h2>What drove the score?</h2>
+        {cats.map((c) => (
+          <div key={c} className="cat-row">
+            <div className="row-between small">
+              <strong>{CAT_NAMES[c]}</strong>
+              <span>
+                {s.byCategory[c].quality}/{s.byCategory[c].graded} quality ({fmtPct(s.byCategory[c].qualityPct)})
+              </span>
+            </div>
+            <GradeBar s={s.byCategory[c]} />
+          </div>
+        ))}
+        <div className="legend small muted">
+          <span className="dot g-A" />A excellent <span className="dot g-B" />B acceptable <span className="dot g-C" />C poor{' '}
+          <span className="dot g-D" />D costly
+        </div>
+      </section>
+
+      {s.front && s.back && (
+        <section>
+          <h2>Front nine vs. back nine</h2>
+          {[
+            ['Front 9', s.frontGrades],
+            ['Back 9', s.backGrades],
+          ].map(([label, seg]) => (
+            <div key={label as string} className="cat-row">
+              <div className="row-between small">
+                <strong>
+                  {label as string}: {fmtPct((seg as SegmentStats).qualityPct)} quality
+                </strong>
+                <span className="d-text">{(seg as SegmentStats).grades.D} D shots</span>
+              </div>
+              <GradeBar s={seg as SegmentStats} />
+            </div>
+          ))}
+        </section>
+      )}
+
+      <section>
+        <h2>Why you missed</h2>
+        {misses.length === 0 && <p className="muted small">No miss reasons recorded.</p>}
+        {misses.map(([m, n]) => (
+          <div key={m} className="miss-bar">
+            <span>{MISS_LABEL[m]}</span>
+            <div className="track">
+              <div style={{ width: `${(100 * n) / maxMiss}%` }} />
+            </div>
+            <strong>{n}</strong>
+          </div>
+        ))}
+        <p className="muted small">
+          {s.poorWithReason} of {s.poorShots} C/D shots have a recorded reason ({fmtPct(s.missCompletenessPct)}). Missing
+          reasons are unknown, not evidence of no miss.
+        </p>
+      </section>
+
+      <section>
+        <h2>Traditional stats</h2>
+        <div className="stat-grid">
+          <Stat label="Fairways" v={`${s.fairways.hit}/${s.fairways.known}`} note={s.fairways.known < s.fairways.eligible ? `${s.fairways.eligible - s.fairways.known} not recorded` : undefined} />
+          <Stat label="Greens in reg." v={`${s.gir.hit}/${s.gir.known}`} />
+          <Stat label="Putts" v={`${s.putts}`} note={s.holesPlayed ? `${(s.putts / s.holesPlayed).toFixed(2)} per hole` : undefined} />
+          <Stat label="Three-putts" v={`${s.threePutts}`} />
+          <Stat label="Scrambling" v={`${s.scrambling.saved}/${s.scrambling.chances}`} />
+          <Stat label="Penalty strokes" v={`${s.penalties}`} />
+          <Stat
+            label="Birdie / par / bogey / double+"
+            v={`${s.scoreTypes.birdieOrBetter}/${s.scoreTypes.pars}/${s.scoreTypes.bogeys}/${s.scoreTypes.doublesOrWorse}`}
+          />
+        </div>
+      </section>
+
+      {s.criticalStretches.length > 0 && (
+        <section>
+          <h2>Critical stretches</h2>
+          {s.criticalStretches.map((c) => (
+            <p key={c.from} className="callout">
+              Holes {c.from}–{c.to}: {fmtToPar(c.overPar)} with {c.costly} costly shots.
+            </p>
+          ))}
+          <p className="muted small">Clusters of over-par holes with costly shots. They show where, not why.</p>
+        </section>
+      )}
+
+      <section>
+        <h2>Shot-level audit</h2>
+        <table className="audit">
+          <tbody>
+            {round.holes
+              .filter((h) => h.events.length)
+              .map((h) => {
+                const sc = holeScore(h)
+                return (
+                  <tr key={h.number}>
+                    <td>{h.number}</td>
+                    <td className="muted">P{h.par}</td>
+                    <td>
+                      <strong>{sc}</strong> <span className="muted small">{fmtToPar(sc - h.par)}</span>
+                    </td>
+                    <td className="codes">
+                      {h.events.map((e) => (
+                        <span key={e.id} className={`chip sm ${e.kind === 'penalty' ? 'pen' : `g-${e.grade}`}`}>
+                          {eventCode(e)}
+                        </span>
+                      ))}
+                    </td>
+                  </tr>
+                )
+              })}
+          </tbody>
+        </table>
+        <p className="muted small">
+          Rubric {round.rubricVersion}. Grades are the golfer's own assessment of execution, not measured strokes gained.
+        </p>
+      </section>
+
+      <div className="footer-actions no-print">
+        <button className="btn" onClick={() => window.print()}>
+          Print / PDF
+        </button>
+        <button className="btn" onClick={() => download(`${base}.json`, roundJson(round))}>
+          Export JSON
+        </button>
+        <button className="btn" onClick={() => download(`${base}.csv`, roundCsv(round), 'text/csv')}>
+          Export CSV
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function Kpi({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <div className="kpi">
+      <div className="muted small">{label}</div>
+      <div className="kpi-v">{value}</div>
+      {sub && <div className="muted small">{sub}</div>}
+    </div>
+  )
+}
+
+function Stat({ label, v, note }: { label: string; v: string; note?: string }) {
+  return (
+    <div className="stat">
+      <div className="muted small">{label}</div>
+      <div className="stat-v">{v}</div>
+      {note && <div className="muted small">{note}</div>}
+    </div>
+  )
+}

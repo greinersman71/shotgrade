@@ -1,0 +1,57 @@
+import { useEffect, useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db, DEFAULT_SETTINGS, requestPersistentStorage } from './data/db'
+import { Home } from './ui/Home'
+import { NewRound } from './ui/NewRound'
+import { Play } from './ui/Play'
+import { Report } from './ui/Report'
+import { Trends } from './ui/Trends'
+import { SettingsView } from './ui/SettingsView'
+
+export type View =
+  | { name: 'home' }
+  | { name: 'new' }
+  | { name: 'play'; roundId: string }
+  | { name: 'report'; roundId: string }
+  | { name: 'trends' }
+  | { name: 'settings' }
+
+const KEY = 'shotgrade.view'
+
+function initialView(): View {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(KEY) ?? 'null')
+    if (v?.name) return v
+  } catch {
+    /* ignore */
+  }
+  return { name: 'home' }
+}
+
+export default function App() {
+  const [view, setView] = useState<View>(initialView)
+  const settings = useLiveQuery(() => db.settings.get('me'), []) ?? DEFAULT_SETTINGS
+
+  useEffect(() => {
+    requestPersistentStorage()
+  }, [])
+  useEffect(() => {
+    sessionStorage.setItem(KEY, JSON.stringify(view))
+    window.scrollTo(0, 0)
+  }, [view])
+
+  switch (view.name) {
+    case 'home':
+      return <Home go={setView} />
+    case 'new':
+      return <NewRound go={setView} />
+    case 'play':
+      return <Play roundId={view.roundId} settings={settings} go={setView} />
+    case 'report':
+      return <Report roundId={view.roundId} go={setView} />
+    case 'trends':
+      return <Trends go={setView} />
+    case 'settings':
+      return <SettingsView settings={settings} go={setView} />
+  }
+}
