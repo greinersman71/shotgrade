@@ -7,21 +7,27 @@ import type { CourseSnapshot } from '../domain/types'
 import { newId } from '../domain/ids'
 import { today } from './format'
 import type { View } from '../App'
+import { CourseSearch } from './CourseSearch'
 
 export function NewRound({ go }: { go: (v: View) => void }) {
   const saved = useLiveQuery(() => db.courses.toArray(), []) ?? []
   const courses = [RGA_BLUE, ...saved.filter((c) => c.id !== RGA_BLUE.id)]
   const [courseId, setCourseId] = useState(courses[0].id)
-  const [holeCount, setHoleCount] = useState<9 | 18>(18)
-  const [startHole, setStartHole] = useState<1 | 10>(1)
+  const [holeChoice, setHoleCount] = useState<9 | 18>(18)
+  const [startChoice, setStartHole] = useState<1 | 10>(1)
   const [date, setDate] = useState(today())
   const [temperature, setTemperature] = useState('')
   const [wind, setWind] = useState('')
   const [editing, setEditing] = useState(false)
+  const [searching, setSearching] = useState(false)
+  const apiKey = useLiveQuery(() => db.settings.get('me'), [])?.courseApiKey
+  const selected = courses.find((c) => c.id === courseId) ?? RGA_BLUE
+  const nineOnly = selected.holes.length < 18
+  const holeCount = nineOnly ? 9 : holeChoice
+  const startHole = nineOnly ? 1 : startChoice
 
   const start = async () => {
-    const course = courses.find((c) => c.id === courseId) ?? RGA_BLUE
-    const r = createRound(course, {
+    const r = createRound(selected, {
       holeCount,
       startHole,
       date,
@@ -30,6 +36,24 @@ export function NewRound({ go }: { go: (v: View) => void }) {
     await saveRound(r)
     go({ name: 'play', roundId: r.id })
   }
+
+  if (searching)
+    return (
+      <CourseSearch
+        apiKey={apiKey}
+        onCancel={() => setSearching(false)}
+        onManual={() => {
+          setSearching(false)
+          setEditing(true)
+        }}
+        onSettings={() => go({ name: 'settings' })}
+        onPick={async (c) => {
+          await saveCourse(c)
+          setCourseId(c.id)
+          setSearching(false)
+        }}
+      />
+    )
 
   if (editing)
     return (
@@ -58,20 +82,23 @@ export function NewRound({ go }: { go: (v: View) => void }) {
             </div>
           </button>
         ))}
-        <button className="btn" onClick={() => setEditing(true)}>
+        <button className="btn primary" onClick={() => setSearching(true)}>
+          Find a course
+        </button>
+        <button className="btn wide" onClick={() => setEditing(true)}>
           + Add a course manually
         </button>
       </div>
 
       <h2>Round</h2>
       <div className="seg">
-        {([18, 9] as const).map((n) => (
+        {(nineOnly ? ([9] as const) : ([18, 9] as const)).map((n) => (
           <button key={n} className={holeCount === n ? 'on' : ''} onClick={() => setHoleCount(n)}>
             {n} holes
           </button>
         ))}
       </div>
-      {holeCount === 9 && (
+      {holeCount === 9 && !nineOnly && (
         <div className="seg">
           {([1, 10] as const).map((n) => (
             <button key={n} className={startHole === n ? 'on' : ''} onClick={() => setStartHole(n)}>
@@ -127,7 +154,7 @@ function CourseEditor({ onSave, onCancel }: { onSave: (c: CourseSnapshot) => voi
     <div className="page">
       <TopBar title="Add course" onBack={onCancel} />
       <p className="muted small">
-        Course search from a data provider is coming. For now, enter the pars from the scorecard.
+        Enter the pars from the scorecard. Tip: Find a course can fill this in for you.
       </p>
       <label className="field">
         Course name

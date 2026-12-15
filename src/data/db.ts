@@ -6,6 +6,8 @@ export interface Settings {
   missMode: MissMode
   /** Allow optional miss reasons on A/B shots. */
   missOnGood: boolean
+  /** The golfer's own GolfCourseAPI key; stays on this device. */
+  courseApiKey?: string
 }
 
 export const DEFAULT_SETTINGS: Settings = { id: 'me', missMode: 'prompt', missOnGood: false }

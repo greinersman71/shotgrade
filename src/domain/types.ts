@@ -49,7 +49,9 @@ export interface CourseSnapshot {
   rating?: number
   slope?: number
   yards?: number
-  source: 'manual' | 'preset'
+  source: 'manual' | 'preset' | 'golfcourseapi'
+  /** Provider's course id, when looked up. */
+  sourceId?: string
   version: number
   holes: HoleDef[]
 }
