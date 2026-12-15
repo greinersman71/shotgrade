@@ -40,6 +40,15 @@ export default function App() {
     window.scrollTo(0, 0)
   }, [view])
 
+  const framed = typeof window !== 'undefined' && window.top !== window.self
+  return (
+    <>
+      {framed && <div className="preview-banner">Preview build. Rounds save in this browser only; export and print are off here.</div>}
+      {screen()}
+    </>
+  )
+
+  function screen() {
   switch (view.name) {
     case 'home':
       return <Home go={setView} />
@@ -53,5 +62,6 @@ export default function App() {
       return <Trends go={setView} />
     case 'settings':
       return <SettingsView settings={settings} go={setView} />
+  }
   }
 }

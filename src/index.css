@@ -136,3 +136,5 @@ h3 { margin: 0.2rem 0 0.6rem; }
   section { break-inside: avoid; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+.preview-banner { background: var(--gC); color: #1d1d1d; font-size: 0.8rem; text-align: center; padding: 6px 10px; }
