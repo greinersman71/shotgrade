@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../data/db'
 import { computeRoundStats, type SegmentStats } from '../domain/stats'
+import { buildRecap } from '../domain/recap'
 import type { Category, Grade, Miss } from '../domain/types'
 import { CATEGORY_LABEL, MISS_LABEL } from '../domain/types'
 import { eventCode } from '../domain/codes'
@@ -33,9 +34,7 @@ export function Report({ roundId, go }: { roundId: string; go: (v: View) => void
   if (!round) return <div className="page muted">Loading…</div>
   const s = computeRoundStats(round)
   const cats = (['T', 'A', 'S', 'R', 'P'] as Category[]).filter((c) => s.byCategory[c].graded > 0)
-  const weakest = cats
-    .filter((c) => c !== 'R' && s.byCategory[c].graded >= 3)
-    .sort((a, b) => (s.byCategory[a].qualityPct ?? 0) - (s.byCategory[b].qualityPct ?? 0))[0]
+  const recap = buildRecap(round)
   const misses = (Object.entries(s.misses) as [Miss, number][]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1])
   const maxMiss = Math.max(1, ...misses.map(([, n]) => n))
   const base = `ShotGrade_${round.date}_${round.course.name.replace(/\W+/g, '_')}`
@@ -79,13 +78,21 @@ export function Report({ roundId, go }: { roundId: string; go: (v: View) => void
             {fmtToPar(s.back.score - s.back.par)})
           </div>
         )}
-        {weakest && (
-          <div className="callout">
-            Biggest opportunity: <strong>{CAT_NAMES[weakest]}</strong>, {fmtPct(s.byCategory[weakest].qualityPct)} quality (
-            {s.byCategory[weakest].grades.D} costly).
-          </div>
-        )}
       </section>
+
+      {recap.length > 0 && (
+        <section>
+          <h2>Round recap{round.status === 'in_progress' ? ' (so far)' : ''}</h2>
+          <ul className="recap">
+            {recap.map((r) => (
+              <li key={r.id} className={`recap-item ${r.kind}`}>
+                <strong>{r.title}.</strong> {r.detail}
+              </li>
+            ))}
+          </ul>
+          <p className="muted small">Built only from your grades and hole results.</p>
+        </section>
+      )}
 
       <section>
         <h2>What drove the score?</h2>
