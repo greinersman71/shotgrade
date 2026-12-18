@@ -50,7 +50,11 @@ export function Report({ roundId, go }: { roundId: string; go: (v: View) => void
               <button className="link" onClick={() => go({ name: 'play', roundId })}>
                 Resume
               </button>
-            ) : undefined
+            ) : (
+              <button className="link" onClick={() => go({ name: 'play', roundId })}>
+                Edit
+              </button>
+            )
           }
         />
       </div>
@@ -212,6 +216,11 @@ export function Report({ roundId, go }: { roundId: string; go: (v: View) => void
       </section>
 
       <div className="footer-actions no-print">
+        {round.status === 'complete' && (
+          <button className="btn" onClick={() => go({ name: 'play', roundId })}>
+            Edit round
+          </button>
+        )}
         <button className="btn" onClick={() => window.print()}>
           Print / PDF
         </button>

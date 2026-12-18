@@ -69,20 +69,35 @@ function PlayInner({ round, settings, go }: { round: Round; settings: Settings; 
   }
 
   const isLast = round.holes[round.holes.length - 1].number === hole.number
+  // A finished round reopened from its report: edits save as you go and the report updates.
+  const editing = round.status === 'complete'
+  const toReport = () => go({ name: 'report', roundId: round.id })
   const shotNo = shots(hole.events).length + 1
 
   return (
     <div className="page play">
       <TopBar
-        title={round.course.name}
-        onBack={() => go({ name: 'home' })}
+        title={editing ? 'Edit round' : round.course.name}
+        onBack={editing ? toReport : () => go({ name: 'home' })}
         right={
+          editing ? (
+            <button className="link" onClick={toReport}>
+              Done
+            </button>
+          ) : (
           <span className="muted small">
             {stats.gross ? `${stats.gross}` : ''}
             {thru.holesPlayed ? ` · ${fmtToPar(thru.toPar)} thru ${thru.holesPlayed}` : ''}
           </span>
+          )
         }
       />
+
+      {editing && (
+        <div className="edit-banner">
+          Editing a finished round ({stats.gross}). Pick a hole, tap a shot to change or delete it. Changes save as you go.
+        </div>
+      )}
 
       <HoleStrip round={round} onPick={(n) => commit(ops.goToHole(round, n))} />
 
@@ -151,7 +166,7 @@ function PlayInner({ round, settings, go }: { round: Round; settings: Settings; 
           +1 Penalty
         </button>
         <button className="btn primary" disabled={!hole.events.length} onClick={openReview}>
-          Finish hole
+          {editing ? 'Review hole' : 'Finish hole'}
         </button>
       </div>
 
@@ -221,7 +236,10 @@ function PlayInner({ round, settings, go }: { round: Round; settings: Settings; 
           onNext={async () => {
             setSheet(null)
             const r = ops.completeHole(round, hole.number)
-            if (isLast) {
+            if (editing) {
+              await commit(r)
+              if (isLast) toReport()
+            } else if (isLast) {
               await commit(ops.finishRound(r))
               go({ name: 'report', roundId: round.id })
             } else await commit(r)
