@@ -112,6 +112,11 @@ h3 { margin: 0.2rem 0 0.6rem; }
 .hero { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
 .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 6px; }
 .kpi-v { font-size: 1.6rem; font-weight: 800; }
+.recap { list-style: none; padding: 0; margin: 0; }
+.recap-item { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--muted); border-radius: 6px; padding: 8px 10px; margin: 6px 0; font-size: 0.9rem; line-height: 1.35; }
+.recap-item.strength { border-left-color: var(--gA); }
+.recap-item.cost { border-left-color: var(--gD); }
+.recap-item.trend { border-left-color: #2c6fbb; }
 .callout { background: #eef5f0; border-left: 4px solid var(--green); padding: 8px 10px; border-radius: 6px; margin: 8px 0; font-size: 0.9rem; }
 .cat-row { margin: 10px 0; }
 .bar { display: flex; height: 24px; border-radius: 5px; overflow: hidden; margin-top: 4px; background: var(--line); }
