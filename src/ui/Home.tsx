@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, saveRound } from '../data/db'
 import { buildRound001 } from '../domain/round001'
@@ -6,17 +7,22 @@ import { BrandBlock } from './Brand'
 import { fmtDate, fmtPct, fmtToPar } from './format'
 import { DeleteRound } from './DeleteRound'
 import type { View } from '../App'
+import { useSession } from '../data/cloud'
+import { greeting, useDisplayName } from '../data/profile'
 
 export function Home({ go }: { go: (v: View) => void }) {
   const rounds = useLiveQuery(() => db.rounds.orderBy('date').reverse().toArray(), [])
   const active = rounds?.filter((r) => r.status === 'in_progress') ?? []
   const done = rounds?.filter((r) => r.status === 'complete') ?? []
   const hasPilot = rounds?.some((r) => r.id === 'round-001')
+  const name = useDisplayName(useSession()?.user.id)
+  const [hour] = useState(() => new Date().getHours())
 
   return (
     <div className="page">
       <BrandBlock principles={false} />
       <div className="pmi">PLAY. MEASURE. IMPROVE.</div>
+      {name && <p className="greeting">{greeting(name, hour)}</p>}
 
       <button className="btn primary big" onClick={() => go({ name: 'new' })}>
         Start a round

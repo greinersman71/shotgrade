@@ -127,9 +127,10 @@ export function Invites({ go }: { go: (v: View) => void }) {
       {joined.map((m) => (
         <div key={m.email} className="card">
           <div className="row-between">
-            <div className="card-title">{m.email}</div>
+            <div className="card-title">{m.display_name ?? m.email}</div>
             {m.is_admin && <span className="muted small">Admin</span>}
           </div>
+          {m.display_name && <div className="muted small">{m.email}</div>}
           <div className="muted small">
             Joined {fmtDate(m.signed_up_at!.slice(0, 10))} · {m.rounds} {m.rounds === 1 ? 'round' : 'rounds'}
             {m.last_synced_at ? ` · last synced ${fmtDate(m.last_synced_at.slice(0, 10))}` : ''}

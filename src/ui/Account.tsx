@@ -6,11 +6,13 @@ import { syncNow, useSyncStatus } from '../data/syncRunner'
 import { fmtDate } from './format'
 import { cloudConfigured, isValidCode, sendCode, signOut, useIsAdmin, useSession, verifyCode } from '../data/cloud'
 import type { View } from '../App'
+import { clearCachedName, MAX_NAME, saveDisplayName, useDisplayName } from '../data/profile'
 
 /** Settings > Account: sign in with an emailed code. Invite-only; rounds always stay on this device too. */
 export function Account({ go }: { go: (v: View) => void }) {
   const session = useSession()
   const isAdmin = useIsAdmin(session?.user.id)
+  const displayName = useDisplayName(session?.user.id)
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [step, setStep] = useState<'email' | 'code'>('email')
@@ -45,13 +47,23 @@ export function Account({ go }: { go: (v: View) => void }) {
         <h2>Account</h2>
         <div className="card signed-in">
           <div className="signed-in-who">
-            <div className="card-title">Signed In</div>
+            <div className="card-title">{displayName ?? 'Signed In'}</div>
             <div className="muted small">{session.user.email}</div>
           </div>
-          <button className="btn small-btn" disabled={busy} onClick={() => run(signOut)}>
+          <button
+            className="btn small-btn"
+            disabled={busy}
+            onClick={() =>
+              run(async () => {
+                await signOut()
+                clearCachedName()
+              })
+            }
+          >
             Sign out
           </button>
         </div>
+        <NameField key={displayName ?? ''} userId={session.user.id} current={displayName} />
         <SyncPanel userId={session.user.id} email={session.user.email} />
         {isAdmin && (
           <button className="btn wide" onClick={() => go({ name: 'invites' })}>
@@ -281,5 +293,51 @@ function SyncPanel({ userId, email }: { userId: string; email?: string }) {
         </>
       )}
     </>
+  )
+}
+
+/** Settings > Account: the name ShotGrade greets you with and shows on the invite list. */
+function NameField({ userId, current }: { userId: string; current: string | null }) {
+  const [value, setValue] = useState(current ?? '')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const changed = value.trim().replace(/\s+/g, ' ') !== (current ?? '')
+  return (
+    <form
+      className="name-field"
+      onSubmit={async (e) => {
+        e.preventDefault()
+        setBusy(true)
+        setMsg(null)
+        try {
+          await saveDisplayName(userId, value)
+          setMsg({ ok: true, text: 'Saved.' })
+        } catch (err) {
+          setMsg({ ok: false, text: err instanceof Error ? err.message : String(err) })
+        } finally {
+          setBusy(false)
+        }
+      }}
+    >
+      <label className="field">
+        Your name
+        <div className="name-row">
+          <input
+            value={value}
+            maxLength={MAX_NAME}
+            autoComplete="given-name"
+            placeholder="e.g. Gary"
+            onChange={(e) => {
+              setValue(e.target.value)
+              setMsg(null)
+            }}
+          />
+          <button className="btn small-btn" type="submit" disabled={busy || !changed}>
+            {busy ? 'Saving…' : 'Save'}
+          </button>
+        </div>
+      </label>
+      {msg && <p className={msg.ok ? 'muted small' : 'error small'}>{msg.text}</p>}
+    </form>
   )
 }
