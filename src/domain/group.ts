@@ -41,6 +41,8 @@ export interface GroupPlayer {
   friendId?: string
   /** ShotGrade Index when the round started (a guest's is typed in). */
   index: number
+  /** The index was typed in (a guest, or a friend without a ShotGrade Index yet). */
+  typedIndex?: boolean
   /** Rounds behind a friend's index, when the round started. */
   indexRounds?: number
   tee: PlayerTee

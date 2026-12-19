@@ -95,6 +95,8 @@ export function PlayingWith({
   const [adding, setAdding] = useState<'friend' | 'guest' | null>(null)
   const [guestName, setGuestName] = useState('')
   const [guestIndex, setGuestIndex] = useState('')
+  /** A friend without a ShotGrade Index, whose index is being typed in. */
+  const [typingFor, setTypingFor] = useState<{ friendId: string; name: string } | null>(null)
   const [otherTee, setOtherTee] = useState<{ playerId: string; rating: string; slope: string } | null>(null)
   const tees = teeChoices(course, saved)
   const myTee = teeOf(course)
@@ -120,7 +122,11 @@ export function PlayingWith({
   const addGuest = () => {
     const index = parseIndex(guestIndex)
     if (index === null || !guestName.trim()) return
-    set({ others: [...draft.others, { id: newId(), name: guestName.trim().slice(0, 40), kind: 'guest', index, tee: myTee }] })
+    const player: GroupPlayer = typingFor
+      ? { id: newId(), name: typingFor.name, kind: 'friend', friendId: typingFor.friendId, index, typedIndex: true, tee: myTee }
+      : { id: newId(), name: guestName.trim().slice(0, 40), kind: 'guest', index, typedIndex: true, tee: myTee }
+    set({ others: [...draft.others, player] })
+    setTypingFor(null)
     setGuestName('')
     setGuestIndex('')
     setAdding(null)
@@ -145,7 +151,7 @@ export function PlayingWith({
               <div className="card-title">{pl.name}</div>
               <div className="muted small">
                 Index {fmtIndex(pl.index)} ·{' '}
-                {pl.kind === 'guest' ? 'Typed in' : trustBadge({ index: pl.index, rounds: pl.indexRounds ?? 0, lastRoundDate: null }, today()).detail}
+                {pl.kind === 'guest' || pl.typedIndex ? 'Typed in' : trustBadge({ index: pl.index, rounds: pl.indexRounds ?? 0, lastRoundDate: null }, today()).detail}
               </div>
             </div>
             <button className="link" aria-label={`Remove ${pl.name}`} onClick={() => set({ others: draft.others.filter((x) => x.id !== pl.id) })}>
@@ -201,16 +207,22 @@ export function PlayingWith({
               <button
                 key={f.friend_id}
                 className="card friend-card"
-                disabled={added || index === null}
+                disabled={added}
                 onClick={() => {
-                  if (index === null) return
+                  if (index === null) {
+                    setTypingFor({ friendId: f.friend_id, name: friendName(f) })
+                    setGuestName(friendName(f))
+                    setGuestIndex('')
+                    setAdding('guest')
+                    return
+                  }
                   set({ others: [...draft.others, { id: newId(), name: friendName(f), kind: 'friend', friendId: f.friend_id, index, indexRounds: info?.rounds, tee: myTee }] })
                   setAdding(null)
                 }}
               >
                 <div>
                   <div className="card-title">{friendName(f)}</div>
-                  <div className="muted small">{added ? 'Already added' : index === null ? 'No index yet' : `${badge.label} · ${badge.detail}`}</div>
+                  <div className="muted small">{added ? 'Already added' : index === null ? 'No index yet: tap to type one in' : `${badge.label} · ${badge.detail}`}</div>
                 </div>
                 <div className="friend-index-num">{index === null ? '–' : fmtIndex(index)}</div>
               </button>
@@ -224,18 +236,28 @@ export function PlayingWith({
 
       {adding === 'guest' && (
         <div className="card">
-          <div className="card-title">Add a Guest</div>
-          <p className="muted small">For someone without ShotGrade. Their index is marked "Typed in".</p>
+          <div className="card-title">{typingFor ? `Add ${typingFor.name}` : 'Add a Guest'}</div>
+          <p className="muted small">
+            {typingFor
+              ? `${typingFor.name} doesn't have a ShotGrade Index yet. Type the index you're playing them off; it's marked "Typed in".`
+              : 'For someone without ShotGrade. Their index is marked "Typed in".'}
+          </p>
           <div className="other-tee">
-            <input placeholder="Name" value={guestName} maxLength={40} onChange={(e) => setGuestName(e.target.value)} />
+            {!typingFor && <input placeholder="Name" value={guestName} maxLength={40} onChange={(e) => setGuestName(e.target.value)} />}
             <input inputMode="decimal" placeholder="Index, e.g. 18.5" value={guestIndex} onChange={(e) => setGuestIndex(e.target.value)} />
           </div>
           <div className="row-between">
-            <button className="btn small-btn" onClick={() => setAdding(null)}>
+            <button
+              className="btn small-btn"
+              onClick={() => {
+                setAdding(null)
+                setTypingFor(null)
+              }}
+            >
               Cancel
             </button>
             <button className="btn outline small-btn" disabled={!guestName.trim() || parseIndex(guestIndex) === null} onClick={addGuest}>
-              Add Guest
+              {typingFor ? 'Add' : 'Add Guest'}
             </button>
           </div>
         </div>
