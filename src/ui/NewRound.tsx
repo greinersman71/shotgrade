@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, saveCourse, saveRound } from '../data/db'
-import { RGA_BLUE } from '../domain/round001'
+import { RGA_BLUE, RGA_TEES } from '../domain/presets'
+import { coursePar, courseHandicap } from '../domain/sgIndex'
+import { useIndexSummary } from './useIndex'
 import { createRound } from '../domain/roundOps'
 import type { CourseSnapshot } from '../domain/types'
 import { newId } from '../domain/ids'
@@ -12,8 +14,11 @@ import { useSession } from '../data/cloud'
 
 export function NewRound({ go }: { go: (v: View) => void }) {
   const saved = useLiveQuery(() => db.courses.toArray(), []) ?? []
-  const courses = [RGA_BLUE, ...saved.filter((c) => c.id !== RGA_BLUE.id)]
+  const [rgaTee, setRgaTee] = useState(RGA_BLUE.id)
+  const rga = RGA_TEES.find((t) => t.id === rgaTee) ?? RGA_BLUE
+  const courses = [rga, ...saved.filter((c) => !RGA_TEES.some((t) => t.id === c.id))]
   const [courseId, setCourseId] = useState(courses[0].id)
+  const idx = useIndexSummary()
   const [holeChoice, setHoleCount] = useState<9 | 18>(18)
   const [startChoice, setStartHole] = useState<1 | 10>(1)
   const [date, setDate] = useState(today())
@@ -22,7 +27,7 @@ export function NewRound({ go }: { go: (v: View) => void }) {
   const [editing, setEditing] = useState(false)
   const [searching, setSearching] = useState(false)
   const signedIn = Boolean(useSession())
-  const selected = courses.find((c) => c.id === courseId) ?? RGA_BLUE
+  const selected = courses.find((c) => c.id === courseId) ?? rga
   const nineOnly = selected.holes.length < 18
   const holeCount = nineOnly ? 9 : holeChoice
   const startHole = nineOnly ? 1 : startChoice
@@ -74,14 +79,32 @@ export function NewRound({ go }: { go: (v: View) => void }) {
       <h2>Course and Tees</h2>
       <div className="list">
         {courses.map((c) => (
-          <button key={c.id} className={`card selectable ${c.id === courseId ? 'on' : ''}`} onClick={() => setCourseId(c.id)}>
-            <div className="card-title">{c.name}</div>
-            <div className="muted small">
-              {c.tee} tees · Par {c.holes.reduce((n, h) => n + h.par, 0)}
-              {c.yards ? ` · ${c.yards.toLocaleString()} yd` : ''}
-              {c.rating ? ` · ${c.rating}/${c.slope}` : ''}
+          <Fragment key={c.id}>
+            <button className={`card selectable ${c.id === courseId ? 'on' : ''}`} onClick={() => setCourseId(c.id)}>
+              <div className="card-title">{c.name}</div>
+              <div className="muted small">
+                {c.tee} tees · Par {c.holes.reduce((n, h) => n + h.par, 0)}
+                {c.yards ? ` · ${c.yards.toLocaleString()} yd` : ''}
+                {c.rating ? ` · ${c.rating}/${c.slope}` : ''}
+              </div>
+            </button>
+          {c.id === rga.id && selected.id === rga.id && (
+            <div className="seg tee-seg" role="group" aria-label="Raleigh Golf Association tees">
+              {RGA_TEES.map((t) => (
+                <button
+                  key={t.id}
+                  className={t.id === rga.id ? 'on' : ''}
+                  onClick={() => {
+                    setRgaTee(t.id)
+                    setCourseId(t.id)
+                  }}
+                >
+                  {t.tee}
+                </button>
+              ))}
             </div>
-          </button>
+          )}
+          </Fragment>
         ))}
         <button className="btn primary" onClick={() => setSearching(true)}>
           Find a course
@@ -107,6 +130,24 @@ export function NewRound({ go }: { go: (v: View) => void }) {
             </button>
           ))}
         </div>
+      )}
+      {idx?.index != null && holeCount === 18 && selected.rating && selected.slope && (
+        <p className="small course-hcp">
+          {(() => {
+            const ch = courseHandicap(idx.index, selected.slope, selected.rating, coursePar(selected))
+            return ch >= 0 ? (
+              <>
+                You get <strong>{ch}</strong> stroke{ch === 1 ? '' : 's'} from the {selected.tee} tees today (your Course
+                Handicap).
+              </>
+            ) : (
+              <>
+                You give back <strong>{-ch}</strong> stroke{ch === -1 ? '' : 's'} from the {selected.tee} tees today (your
+                Course Handicap is +{-ch}).
+              </>
+            )
+          })()}
+        </p>
       )}
       <label className="field">
         Date

@@ -11,6 +11,7 @@ import { DeleteRound } from './DeleteRound'
 import { BrandBlock } from './Brand'
 import { fmtDate, fmtPct, fmtToPar } from './format'
 import { TopBar } from './NewRound'
+import { ReportIndex } from './ReportIndex'
 import type { View } from '../App'
 
 const CAT_NAMES: Record<Category, string> = { ...CATEGORY_LABEL, T: 'Tee shots', P: 'Putting' }
@@ -84,6 +85,8 @@ export function Report({ roundId, go }: { roundId: string; go: (v: View) => void
           </div>
         )}
       </section>
+
+      <ReportIndex round={round} go={go} />
 
       {recap.length > 0 && (
         <section>

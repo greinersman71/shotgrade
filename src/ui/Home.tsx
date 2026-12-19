@@ -9,6 +9,8 @@ import { DeleteRound } from './DeleteRound'
 import type { View } from '../App'
 import { useSession } from '../data/cloud'
 import { greeting, useDisplayName } from '../data/profile'
+import { tableLine } from '../domain/sgIndex'
+import { fmtIndex, useIndexSummary } from './useIndex'
 
 export function Home({ go }: { go: (v: View) => void }) {
   const rounds = useLiveQuery(() => db.rounds.orderBy('date').reverse().toArray(), [])
@@ -17,12 +19,32 @@ export function Home({ go }: { go: (v: View) => void }) {
   const hasPilot = rounds?.some((r) => r.id === 'round-001')
   const name = useDisplayName(useSession()?.user.id)
   const [hour] = useState(() => new Date().getHours())
+  const idx = useIndexSummary()
 
   return (
     <div className="page">
       <BrandBlock principles={false} />
       <div className="pmi">PLAY. MEASURE. IMPROVE.</div>
       {name && <p className="greeting">{greeting(name, hour)}</p>}
+      {idx && (idx.entries.length > 0 || done.length > 0) && (
+        <button className="index-line" onClick={() => go({ name: 'index' })}>
+          {idx.index !== null ? (
+            <>
+              <span>ShotGrade Index</span> <strong>{fmtIndex(idx.index)}</strong>
+              <span className="muted">*</span>
+              {idx.change !== null && idx.change !== 0 && (
+                <span className={`index-change ${idx.change < 0 ? 'down' : 'up'}`}>
+                  {idx.change < 0 ? '▼' : '▲'} {Math.abs(idx.change).toFixed(1)}
+                </span>
+              )}
+              <span className="muted small index-unofficial">*Unofficial</span>
+            </>
+          ) : (
+            <span>{tableLine(idx.entries.length)}</span>
+          )}
+          <span className="index-chev" aria-hidden="true">›</span>
+        </button>
+      )}
 
       <button className="btn primary big" onClick={() => go({ name: 'new' })}>
         Start a round
