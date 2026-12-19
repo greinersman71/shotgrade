@@ -283,3 +283,19 @@ a.btn { text-decoration: none; color: inherit; }
 .hdcp-cell { min-width: 0; }
 .hdcp-cell input { min-width: 0; padding: 0; }
 .tee-seg { margin: -2px 0 4px; }
+
+/* Friends */
+.friend-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.friend-index { text-align: right; }
+.friend-index.big { text-align: center; }
+.friend-index-num { font-family: 'DM Serif Display', serif; font-size: 1.8rem; line-height: 1; }
+.friend-badge-row { display: flex; gap: 6px; align-items: center; justify-content: flex-end; flex-wrap: wrap; margin-top: 4px; }
+.friend-index.big .friend-badge-row { justify-content: center; margin-top: 8px; }
+.trust-badge { font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.trust-badge.t-full, .trust-badge.t-established { color: var(--green); }
+.trust-badge.t-building { color: var(--gC); }
+.trust-badge.t-stale, .trust-badge.t-none { color: var(--muted); }
+.add-friend { display: flex; gap: 8px; margin: 8px 0; }
+.add-friend input { flex: 1; min-width: 0; font-size: 1rem; padding: 10px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: #fff; }
+.friend-request-line { display: flex; justify-content: space-between; align-items: center; border: 2px solid var(--green); }
+.share-levels .card:disabled { opacity: 0.7; }
