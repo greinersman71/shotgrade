@@ -1,12 +1,13 @@
 import type { CourseSnapshot, HoleDef } from '../domain/types'
 
-/**
- * GolfCourseAPI (https://golfcourseapi.com) client. The key is the golfer's own, pasted in Settings and kept
- * only on the device, because this app is a public static site. Free tier: 35 calls a day; adding a course
- * costs 2-3 (search, maybe a retry, then detail), and the chosen tee is saved locally, so play never needs the network.
- */
-const BASE = 'https://api.golfcourseapi.com/v1'
+import { cloud } from './cloud'
 
+/**
+ * Course search via GolfCourseAPI (https://golfcourseapi.com). The app never holds the API key: it asks the
+ * course-lookup Edge Function (supabase/functions/course-lookup), which keeps the key as a server secret,
+ * only answers signed-in golfers, and shares saved answers between them so the free plan's 35 calls a day
+ * go far. The chosen tee is saved locally, so play never needs the network.
+ */
 export interface ApiLocation {
   address?: string
   city?: string
@@ -49,47 +50,59 @@ export class CourseApiError extends Error {
   }
 }
 
-async function call<T>(key: string, path: string): Promise<T> {
-  let res: Response
-  try {
-    res = await fetch(BASE + path, { headers: { Authorization: `Bearer ${key.trim()}` } })
-  } catch {
-    throw new CourseApiError('Could not reach the course service. Check your connection, or add the course manually.')
+/** Calls the course-lookup function and returns its JSON, or throws { status } when it answers with an error. */
+export type LookupInvoke = (body: Record<string, unknown>) => Promise<unknown>
+
+/** The real invoke: Supabase attaches the golfer's session, which the function requires. */
+const invokeCloud: LookupInvoke = async (body) => {
+  if (!cloud) throw new CourseApiError('Course search is not available on this build. Add the course manually.')
+  const { data, error } = await cloud.functions.invoke('course-lookup', { body })
+  if (!error) return data
+  const ctx = (error as { context?: unknown }).context
+  if (ctx instanceof Response) throw new LookupStatus(ctx.status, await ctx.json().catch(() => ({})))
+  throw new LookupStatus(0, {})
+}
+
+export class LookupStatus extends Error {
+  readonly status: number
+  readonly body: { error?: string }
+  constructor(status: number, body: { error?: string }) {
+    super(`course lookup ${status}`)
+    this.status = status
+    this.body = body
   }
-  if (res.status === 401 || res.status === 403)
-    throw new CourseApiError('The course data key was not accepted. Check it in Settings.', res.status)
-  if (res.status === 429)
-    throw new CourseApiError("Today's course lookups are used up. Try tomorrow, or add the course manually.", 429)
-  if (!res.ok) throw new CourseApiError(`Course service error (${res.status}).`, res.status)
-  return (await res.json()) as T
 }
 
-/**
- * Search by name. The provider matches whole phrases poorly (e.g. "Raleigh Golf Association" finds nothing, while
- * the course is listed as "Raleigh Ga"), so when a multi-word search is empty, retry once with its first distinctive word.
- */
-export async function searchCourses(key: string, query: string): Promise<ApiCourseSummary[]> {
-  const q = query.trim()
-  const found = await searchOnce(key, q)
-  if (found.length) return found
-  const words = q.split(/\s+/)
-  const distinctive = words.find((w) => w.length >= 3 && !GENERIC.has(w.toLowerCase()))
-  if (words.length < 2 || !distinctive) return found
-  return searchOnce(key, distinctive)
+/** Turn the function's answer into something a golfer can act on. */
+export function lookupMessage(status: number, code?: string): string {
+  if (status === 0) return 'Could not reach the course service. Check your connection, or add the course manually.'
+  if (status === 401) return 'Sign in (Settings > Account) to search courses.'
+  if (status === 429) return "Today's course lookups are used up. Try tomorrow, or add the course manually."
+  if (code === 'not_configured' || code === 'key_rejected')
+    return 'Course search is not set up yet. Add the course manually for now.'
+  return `Course service error (${status}). Try again, or add the course manually.`
 }
 
-const GENERIC = new Set(
-  'the golf club country course courses association assn links resort national municipal park cc gc and at of'.split(' '),
-)
-
-async function searchOnce(key: string, q: string): Promise<ApiCourseSummary[]> {
-  const r = await call<{ courses?: ApiCourseSummary[] }>(key, `/search?search_query=${encodeURIComponent(q)}`)
-  return r.courses ?? []
+async function lookup<T>(body: Record<string, unknown>, invoke: LookupInvoke): Promise<T> {
+  try {
+    return (await invoke(body)) as T
+  } catch (e) {
+    if (e instanceof CourseApiError) throw e
+    if (e instanceof LookupStatus) throw new CourseApiError(lookupMessage(e.status, e.body?.error), e.status)
+    throw new CourseApiError(lookupMessage(0))
+  }
 }
 
-export async function getCourse(key: string, id: string): Promise<ApiCourse> {
-  const r = await call<{ course?: ApiCourse } & Partial<ApiCourse>>(key, `/courses/${encodeURIComponent(id)}`)
-  return (r.course ?? r) as ApiCourse
+/** Search by course or club name. The server retries a too-specific name with its most distinctive word. */
+export async function searchCourses(query: string, invoke: LookupInvoke = invokeCloud): Promise<ApiCourseSummary[]> {
+  const r = await lookup<{ courses?: ApiCourseSummary[] }>({ action: 'search', query: query.trim() }, invoke)
+  return r?.courses ?? []
+}
+
+export async function getCourse(id: string, invoke: LookupInvoke = invokeCloud): Promise<ApiCourse> {
+  const r = await lookup<{ course?: ApiCourse }>({ action: 'course', id }, invoke)
+  if (!r?.course) throw new CourseApiError('That course could not be loaded. Try another, or add it manually.')
+  return r.course
 }
 
 export function courseTitle(c: ApiCourseSummary): string {

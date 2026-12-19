@@ -12,15 +12,16 @@ import {
 import type { CourseSnapshot } from '../domain/types'
 import { TopBar } from './NewRound'
 
-/** Search GolfCourseAPI, pick a course, then a tee. The chosen tee is returned as a snapshot to save locally. */
+/** Search courses, pick one, then a tee. The chosen tee is returned as a snapshot to save locally. */
 export function CourseSearch({
-  apiKey,
+  signedIn,
   onPick,
   onCancel,
   onManual,
   onSettings,
 }: {
-  apiKey?: string
+  /** Course search runs on the ShotGrade server, which only answers signed-in golfers. */
+  signedIn: boolean
   onPick: (c: CourseSnapshot) => void
   onCancel: () => void
   onManual: () => void
@@ -44,17 +45,11 @@ export function CourseSearch({
     }
   }
 
-  if (!apiKey)
+  if (!signedIn)
     return (
       <div className="page">
         <TopBar title="Find a course" onBack={onCancel} />
-        <p>
-          Course search needs a free GolfCourseAPI key. Sign up with your email at{' '}
-          <a href="https://golfcourseapi.com/" target="_blank" rel="noreferrer">
-            golfcourseapi.com
-          </a>
-          , then paste the key in Settings.
-        </p>
+        <p>Course search is for signed-in golfers. Sign in under Settings &gt; Account, then come back here.</p>
         <button className="btn primary big" onClick={onSettings}>
           Open Settings
         </button>
@@ -99,7 +94,7 @@ export function CourseSearch({
   const search = () => {
     const q = query.trim()
     if (q.length < 3) return setError('Type at least 3 letters of the course or club name.')
-    run(async () => setResults(await searchCourses(apiKey, q)))
+    run(async () => setResults(await searchCourses(q)))
   }
 
   return (
@@ -133,7 +128,7 @@ export function CourseSearch({
             key={c.id}
             className="card selectable"
             disabled={busy}
-            onClick={() => run(async () => setCourse(await getCourse(apiKey, c.id)))}
+            onClick={() => run(async () => setCourse(await getCourse(c.id)))}
           >
             <div className="card-title">{courseTitle(c)}</div>
             <div className="muted small">{placeLine(c)}</div>

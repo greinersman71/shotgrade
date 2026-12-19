@@ -6,7 +6,7 @@ export interface Settings {
   missMode: MissMode
   /** Allow optional miss reasons on A/B shots. */
   missOnGood: boolean
-  /** The golfer's own GolfCourseAPI key; stays on this device. */
+  /** Old builds kept a GolfCourseAPI key here. Course search now runs on the server; see forgetOldCourseKey. */
   courseApiKey?: string
 }
 
@@ -104,6 +104,14 @@ export async function loadSettings(): Promise<Settings> {
   return (await db.settings.get('me')) ?? DEFAULT_SETTINGS
 }
 export const saveSettings = (s: Settings) => db.settings.put(s)
+
+/** Remove a GolfCourseAPI key that an older build saved on this device; the key now lives only on the server. */
+export async function forgetOldCourseKey(): Promise<void> {
+  const s = await db.settings.get('me')
+  if (s?.courseApiKey === undefined) return
+  const { courseApiKey: _drop, ...rest } = s
+  await db.settings.put(rest)
+}
 
 export async function requestPersistentStorage() {
   try {

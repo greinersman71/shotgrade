@@ -55,25 +55,6 @@ export function SettingsView({
         />
         Allow miss reasons on A/B shots (e.g. a good shot that missed right)
       </label>
-      <h2>Course lookup</h2>
-      <p className="muted small">
-        Search courses by name using{' '}
-        <a href="https://golfcourseapi.com/" target="_blank" rel="noreferrer">
-          GolfCourseAPI
-        </a>
-        . Sign up free with your email, then paste your API key here. It stays on this device.
-      </p>
-      <label className="field">
-        API key
-        <input
-          type="password"
-          autoComplete="off"
-          spellCheck={false}
-          placeholder="Paste your key"
-          defaultValue={settings.courseApiKey ?? ''}
-          onChange={(e) => saveSettings({ ...settings, courseApiKey: e.target.value.trim() || undefined })}
-        />
-      </label>
       <h2>Grading guide</h2>
       <p className="small">
         Grade <strong>execution</strong> against the shot you intended, not just where the ball finished.

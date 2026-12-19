@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { courseTitle, getCourse, searchCourses, teeOptions, toSnapshot, type ApiCourse } from './courseApi'
+import { describe, expect, it, vi } from 'vitest'
+import { courseTitle, getCourse, LookupStatus, searchCourses, teeOptions, toSnapshot, type ApiCourse } from './courseApi'
 import { createRound } from '../domain/roundOps'
 
 const holes18 = [4, 4, 3, 5, 4, 5, 3, 4, 4, 3, 5, 5, 4, 3, 4, 4, 3, 4].map((par, i) => ({
@@ -21,8 +21,6 @@ const course: ApiCourse = {
     female: [{ tee_name: 'Red', course_rating: 69.1, slope_rating: 115, holes: holes18.slice(0, 9) }],
   },
 }
-
-afterEach(() => vi.unstubAllGlobals())
 
 describe('course lookup mapping', () => {
   it('keeps only tees with a full 9 or 18 hole card', () => {
@@ -59,36 +57,24 @@ describe('course lookup mapping', () => {
 })
 
 describe('course lookup requests', () => {
-  it('searches by name with the bearer key', async () => {
-    const f = vi.fn().mockResolvedValue(new Response(JSON.stringify({ courses: [course] })))
-    vi.stubGlobal('fetch', f)
-    const r = await searchCourses(' k1 ', 'Raleigh Golf')
-    expect(r).toHaveLength(1)
-    expect(f.mock.calls[0][0]).toBe('https://api.golfcourseapi.com/v1/search?search_query=Raleigh%20Golf')
-    expect(f.mock.calls[0][1].headers.Authorization).toBe('Bearer k1')
+  it('asks the server to search by name, never sending a key', async () => {
+    const invoke = vi.fn().mockResolvedValue({ courses: [course] })
+    expect(await searchCourses(' Raleigh Golf ', invoke)).toHaveLength(1)
+    expect(invoke).toHaveBeenCalledWith({ action: 'search', query: 'Raleigh Golf' })
   })
 
-  it('retries an empty multi-word search with its first distinctive word', async () => {
-    const f = vi
-      .fn()
-      .mockResolvedValueOnce(new Response(JSON.stringify({ courses: [] })))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ courses: [course] })))
-    vi.stubGlobal('fetch', f)
-    expect(await searchCourses('k', 'The Raleigh Golf Association')).toHaveLength(1)
-    expect(f.mock.calls[1][0]).toBe('https://api.golfcourseapi.com/v1/search?search_query=Raleigh')
+  it('loads one course by id', async () => {
+    const invoke = vi.fn().mockResolvedValue({ course })
+    expect((await getCourse('abc12345', invoke)).id).toBe('abc12345')
+    expect(invoke).toHaveBeenCalledWith({ action: 'course', id: 'abc12345' })
   })
 
-  it('accepts the course whether or not it is wrapped', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(course))))
-    expect((await getCourse('k', 'abc12345')).id).toBe('abc12345')
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ course }))))
-    expect((await getCourse('k', 'abc12345')).id).toBe('abc12345')
-  })
-
-  it('explains a rejected key and a spent daily quota', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 401 })))
-    await expect(searchCourses('bad', 'Raleigh')).rejects.toThrow(/key was not accepted/)
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 429 })))
-    await expect(searchCourses('k', 'Raleigh')).rejects.toThrow(/used up/)
+  it('explains sign-in, a spent daily quota, a missing server key and no signal', async () => {
+    const failWith = (status: number, error?: string) => vi.fn().mockRejectedValue(new LookupStatus(status, { error }))
+    await expect(searchCourses('Raleigh', failWith(401))).rejects.toThrow(/Sign in/)
+    await expect(searchCourses('Raleigh', failWith(429, 'quota'))).rejects.toThrow(/used up/)
+    await expect(searchCourses('Raleigh', failWith(503, 'not_configured'))).rejects.toThrow(/not set up/)
+    await expect(searchCourses('Raleigh', failWith(0))).rejects.toThrow(/connection/)
+    await expect(searchCourses('Raleigh', vi.fn().mockRejectedValue(new TypeError('x')))).rejects.toThrow(/connection/)
   })
 })
