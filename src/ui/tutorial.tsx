@@ -7,7 +7,7 @@ import { TAGLINE } from './Brand'
  */
 export const TUTORIAL_VIDEO_ID = ''
 
-/** Path of the public how-to page, relative to the app's URL. */
+/** Path of the public How-To Guide, relative to the app's URL. */
 export const HOW_TO_HASH = '#/how-to'
 
 export interface TutorialStep {
@@ -17,7 +17,7 @@ export interface TutorialStep {
   art: ReactNode
 }
 
-/** The steps shared by the first-run walkthrough and the how-to page. */
+/** The steps shared by the first-run walkthrough and the How-To Guide. */
 export const STEPS: TutorialStep[] = [
   {
     id: 'welcome',

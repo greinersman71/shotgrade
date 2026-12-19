@@ -1,19 +1,78 @@
+import type { MouseEvent, ReactNode } from 'react'
 import { BrandBlock } from './Brand'
 import { TopBar } from './NewRound'
 import { STEPS, TUTORIAL_VIDEO_ID } from './tutorial'
 
 /**
- * Public how-to page (…/shotgrade/#/how-to). Works before sign-in, so it can go in the invite.
+ * Public How-To Guide (…/shotgrade/#/how-to). Works before sign-in, so it can go in the invite.
  * Back returns to the screen it was opened from: Settings, or Home when opened from the invite link.
+ * Every feature gets a section here and a line in FEATURES, which links to it.
  */
+
+interface Feature {
+  /** Id of the section the line links to. */
+  id: string
+  name: string
+  blurb: string
+}
+
+const stepId = (id: string) => `howto-${id}`
+
+/** The feature list at the top of the guide, in page order. */
+const FEATURES: Feature[] = [
+  { id: 'howto-setup', name: 'Get Set Up', blurb: 'install on your phone and sign in' },
+  { id: stepId('grade'), name: 'Grade Each Shot', blurb: 'A to D in about two seconds' },
+  { id: stepId('miss'), name: 'Miss Reasons', blurb: 'why a C or D went wrong' },
+  { id: stepId('hole'), name: 'Hole Review', blurb: 'fairway, green in regulation and putts' },
+  { id: stepId('report'), name: 'Round Report and Recap', blurb: 'where you gained and lost strokes, plus Trends' },
+  { id: 'howto-index', name: 'ShotGrade Index', blurb: 'your unofficial handicap' },
+  { id: 'howto-friends', name: 'Friends', blurb: 'share your index and rounds with golfers you choose' },
+  { id: 'howto-playing-with', name: 'Playing With', blurb: 'who gets strokes, and on which holes' },
+  { id: 'howto-grading', name: 'Grading Guide', blurb: 'what A, B, C and D mean' },
+]
+
+/**
+ * Scrolls to a section without touching the URL hash: the hash is the app's router, so a plain
+ * #section link would close the guide.
+ */
+function jumpTo(e: MouseEvent, id: string) {
+  e.preventDefault()
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+function Section({ id, title, children }: { id: string; title: ReactNode; children: ReactNode }) {
+  return (
+    <section id={id} className="howto-section">
+      <h2>{title}</h2>
+      {children}
+      <a className="howto-top small" href="#top" onClick={(e) => jumpTo(e, 'howto-features')}>
+        Back to features ↑
+      </a>
+    </section>
+  )
+}
 export function HowTo({ onOpenApp }: { onOpenApp: () => void }) {
   return (
     <div className="page howto">
       <TopBar title="" onBack={onOpenApp} />
       <BrandBlock />
       <div className="pmi">PLAY. MEASURE. IMPROVE.</div>
-      <h1 className="howto-title">How to Use ShotGrade</h1>
-      <p className="muted">Two minutes to read. About two seconds a shot on the course.</p>
+      <h1 className="howto-title">How-To Guide</h1>
+      <p className="muted">Everything ShotGrade does, and how to use it. About two seconds a shot on the course.</p>
+
+      <nav id="howto-features" className="howto-features" aria-label="Features">
+        <h2>Features</h2>
+        <ul>
+          {FEATURES.map((f) => (
+            <li key={f.id}>
+              <a href={`#${f.id}`} onClick={(e) => jumpTo(e, f.id)}>
+                {f.name}
+              </a>
+              <span className="muted">: {f.blurb}</span>
+            </li>
+          ))}
+        </ul>
+      </nav>
 
       {TUTORIAL_VIDEO_ID && (
         <div className="howto-video">
@@ -27,7 +86,7 @@ export function HowTo({ onOpenApp }: { onOpenApp: () => void }) {
         </div>
       )}
 
-      <h2>Get Set Up</h2>
+      <Section id="howto-setup" title="Get Set Up">
       <ol className="howto-setup">
         <li>
           Open <strong>{`${location.host}${location.pathname}`.replace(/\/$/, '')}</strong> on your phone and add it to
@@ -47,28 +106,85 @@ export function HowTo({ onOpenApp }: { onOpenApp: () => void }) {
         Signing in backs up your rounds privately. Nobody else sees them. You can also use ShotGrade without
         signing in; rounds then stay on that phone.
       </p>
+      </Section>
 
       {STEPS.slice(1).map((s, i) => (
-        <section key={s.id} className="howto-step">
-          <h2>
-            {i + 1}. {s.title}
-          </h2>
+        <Section key={s.id} id={stepId(s.id)} title={`${i + 1}. ${s.title}`}>
           <div className="howto-step-row">
             <div className="tut-body">{s.body}</div>
             {s.art}
           </div>
-        </section>
+        </Section>
       ))}
 
-      <h2>Your ShotGrade Index</h2>
+      <Section id="howto-index" title="Your ShotGrade Index">
       <p className="small">
         After three finished 18-hole rounds, ShotGrade works out your <strong>ShotGrade Index</strong>: an unofficial
         estimate using the same public formula as the World Handicap System. It averages your best 8 of your last 20
         rounds, so not every round counts, and the app shows you which ones do. Your handicap tells you what you shoot;
         your grades tell you why.
       </p>
+      </Section>
 
-      <h2>Grading Guide</h2>
+      <Section id="howto-friends" title="Friends">
+        <p className="small">
+          Add golfers you know so you can see each other's ShotGrade Index, and more if you both want. Go to{' '}
+          <strong>Settings › Friends</strong>. Golfers you invited, or who invited you, are listed there with an{' '}
+          <strong>Add</strong> button, or type a friend's email. Friends need a ShotGrade invite and must be signed in.
+          Their request shows up on your Home screen; tap it to accept or decline.
+        </p>
+        <p className="small">Each of you picks what you share, and you can change it any time:</p>
+        <ul className="small">
+          <li>
+            <strong>Index Only</strong> (the starting level): your ShotGrade Index and how many rounds stand behind it.
+          </li>
+          <li>
+            <strong>Index Rounds</strong>: plus the scorecard of each of your last 20 rounds (date, course, score and
+            differential).
+          </li>
+          <li>
+            <strong>All Rounds</strong>: plus every finished round with its shot grades, report and recap.
+          </li>
+        </ul>
+        <p className="small">
+          Next to a friend's index is a badge that says how much to trust it: <strong>Building</strong> (fewer than 8
+          rounds), <strong>Established</strong>, <strong>Full</strong> (all 20 rounds) or <strong>Stale</strong> (no
+          round in 90 days). Tap a friend to see what they share and to change what you share with them.{' '}
+          <strong>Remove friend</strong> ends the friendship for both of you.
+        </p>
+      </Section>
+
+      <Section id="howto-playing-with" title="Playing With">
+        <p className="small">
+          Playing with friends or guests? When you start a round, use <strong>Playing With (Optional)</strong> on the
+          New Round screen to add up to three others. <strong>+ Add a Friend</strong> uses their ShotGrade Index;{' '}
+          <strong>+ Add a Guest</strong> takes a name and the index they tell you. Set each golfer's tee, then pick the
+          game:
+        </p>
+        <ul className="small">
+          <li>
+            <strong>Match Play</strong> (100%): the low handicap plays off zero; the others get the difference.
+          </li>
+          <li>
+            <strong>Stroke Play</strong> (95%): everyone plays off 95% of their Course Handicap.
+          </li>
+          <li>
+            <strong>Skins</strong> (100%): everyone plays off their full Course Handicap.
+          </li>
+          <li>
+            <strong>Four-Ball Match</strong> (90%): two vs. two, best ball, then off the low handicap.
+          </li>
+        </ul>
+        <p className="small">
+          You can change the percentage if your group plays it differently. ShotGrade shows each golfer's strokes
+          before you tee off. On the course, each hole shows who gets a stroke there (<strong>●</strong> marks yours),
+          and the round report keeps a <strong>Playing With</strong> table. Strokes go on the hardest holes first, so
+          the course needs its rating and slope, plus hole handicaps for hole-by-hole strokes. You still record only
+          your own shots.
+        </p>
+      </Section>
+
+      <Section id="howto-grading" title="Grading Guide">
       <ul className="small">
         <li>
           <strong>A</strong> Excellent: essentially the shot you intended.
@@ -87,6 +203,7 @@ export function HowTo({ onOpenApp }: { onOpenApp: () => void }) {
         A good strike that misses because you misread the wind or line is still a C. The grade is the result
         against what you meant to do.
       </p>
+      </Section>
 
       <button className="btn primary big" onClick={onOpenApp}>
         Open ShotGrade

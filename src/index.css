@@ -173,7 +173,7 @@ h3 { margin: 0.2rem 0 0.6rem; }
 .row-between .link { white-space: nowrap; }
 .invite-text { white-space: pre-wrap; font-family: inherit; background: #f6f7f4; border-radius: 8px; padding: 10px; margin: 8px 0; }
 
-/* Walkthrough and how-to page */
+/* Walkthrough and How-To Guide */
 .tour-bg { position: fixed; inset: 0; z-index: 20; background: rgba(23, 34, 29, 0.55); display: flex; align-items: center; justify-content: center; padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); }
 .tour { background: var(--bg); width: 100%; max-width: 440px; max-height: 100%; border-radius: 18px; padding: 14px 0 16px; display: flex; flex-direction: column; box-shadow: 0 10px 40px rgba(0,0,0,0.25); }
 .tour-top { display: flex; justify-content: space-between; align-items: center; padding: 0 16px; min-height: 32px; }
@@ -218,6 +218,10 @@ h3 { margin: 0.2rem 0 0.6rem; }
 .howto-step-row .tut-art { max-width: 380px; }
 .howto-video { position: relative; aspect-ratio: 16 / 9; margin: 12px 0; border-radius: 12px; overflow: hidden; background: #000; }
 .howto-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.howto-features ul { padding-left: 1.2rem; line-height: 1.5; margin: 6px 0; }
+.howto-features a { color: var(--green); font-weight: 600; }
+.howto-section { scroll-margin-top: 12px; }
+.howto-top { display: block; text-align: right; color: var(--muted); margin-top: 4px; }
 .settings-help { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 a.btn { text-decoration: none; color: inherit; }
 @media (min-width: 640px) {
