@@ -1,4 +1,9 @@
 import { useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db, saveRound } from '../data/db'
+import { claimDevice, resetDeviceFor } from '../data/sync'
+import { syncNow, useSyncStatus } from '../data/syncRunner'
+import { fmtDate } from './format'
 import { cloudConfigured, isValidCode, sendCode, signOut, useSession, verifyCode } from '../data/cloud'
 
 /** Settings > Account: sign in with an emailed code. Invite-only; rounds always stay on this device too. */
@@ -40,10 +45,11 @@ export function Account() {
           <div className="card-title">Signed in</div>
           <div className="muted small">{session.user.email}</div>
         </div>
-        <p className="muted small">Cloud backup of your rounds is coming next. For now they stay on this device.</p>
+        <SyncPanel userId={session.user.id} email={session.user.email} />
         <button className="btn" disabled={busy} onClick={() => run(signOut)}>
           Sign out
         </button>
+        <p className="muted small">Signing out keeps your rounds on this device.</p>
       </>
     )
   }
@@ -124,6 +130,148 @@ export function Account() {
         </form>
       )}
       {err && <p className="error small">{err}</p>}
+    </>
+  )
+}
+
+function ago(iso: string | undefined): string {
+  if (!iso) return ''
+  const s = Math.round((Date.now() - Date.parse(iso)) / 1000)
+  if (s < 60) return 'just now'
+  const m = Math.round(s / 60)
+  if (m < 60) return `${m} min ago`
+  const h = Math.round(m / 60)
+  return h < 24 ? `${h} h ago` : new Date(iso).toLocaleDateString()
+}
+
+/** Sync state, the first-sign-in upload question, and copies replaced by newer edits. */
+function SyncPanel({ userId, email }: { userId: string; email?: string }) {
+  const status = useSyncStatus()
+  const waiting = useLiveQuery(() => db.outbox.count(), []) ?? 0
+  const backups = useLiveQuery(() => db.backups.orderBy('savedAt').reverse().toArray(), []) ?? []
+  const lastOk = useLiveQuery(() => db.meta.get('sync'), [])?.lastSyncedAt
+  const [later, setLater] = useState(false)
+  const [confirmReset, setConfirmReset] = useState(false)
+  const last = status.last
+
+  if (last?.state === 'needs-claim' && !later) {
+    const n = last.localRounds
+    return (
+      <div className="card confirm-ok">
+        <div className="card-title">
+          Upload the {n} {n === 1 ? 'round' : 'rounds'} on this device to your account?
+        </div>
+        <p className="small">They stay on this device too. After this, every round you play backs up automatically.</p>
+        <div className="row-between">
+          <button className="btn" onClick={() => setLater(true)}>
+            Not now
+          </button>
+          <button
+            className="btn primary"
+            onClick={async () => {
+              await claimDevice(userId, email)
+              await syncNow()
+            }}
+          >
+            Upload
+          </button>
+        </div>
+      </div>
+    )
+  }
+  if (last?.state === 'needs-claim') {
+    return (
+      <p className="muted small">
+        Rounds on this device aren't backed up yet.{' '}
+        <button className="link" onClick={() => setLater(false)}>
+          Upload them
+        </button>
+      </p>
+    )
+  }
+
+  if (last?.state === 'other-owner') {
+    return (
+      <div className="card confirm">
+        <div className="card-title">This device has another account's rounds</div>
+        <p className="small">
+          They belong to {last.ownerEmail ?? 'a different account'}, so they won't be added to yours and nothing syncs
+          here. Sign in as that account, or remove them from this device to use yours.
+        </p>
+        {!confirmReset ? (
+          <button className="btn danger" onClick={() => setConfirmReset(true)}>
+            Remove them from this device
+          </button>
+        ) : (
+          <div className="row-between">
+            <button className="btn" onClick={() => setConfirmReset(false)}>
+              Cancel
+            </button>
+            <button
+              className="btn danger-solid"
+              onClick={async () => {
+                await resetDeviceFor(userId, email)
+                setConfirmReset(false)
+                await syncNow()
+              }}
+            >
+              Remove and use mine
+            </button>
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  const line = status.running
+    ? 'Syncing…'
+    : status.error
+      ? status.error
+      : waiting > 0
+        ? `${waiting} ${waiting === 1 ? 'change' : 'changes'} waiting to upload`
+        : lastOk
+          ? `Backed up · synced ${ago(lastOk)}`
+          : 'Not synced yet'
+
+  return (
+    <>
+      <div className="row-between">
+        <span className={`small ${status.error ? 'error' : 'muted'}`}>{line}</span>
+        <button className="link" disabled={status.running} onClick={() => syncNow()}>
+          Sync now
+        </button>
+      </div>
+      {backups.length > 0 && (
+        <>
+          <h3 className="small">Copies replaced by a newer edit</h3>
+          <p className="muted small">
+            The same round was changed on two devices before syncing, so the newer edit was kept. Restore a copy to make it
+            the current version again.
+          </p>
+          {backups.map((b) => (
+            <div key={b.seq} className="card">
+              <div className="card-title">
+                {b.round.course.name}, {fmtDate(b.round.date)}
+              </div>
+              <div className="muted small">Replaced {ago(b.savedAt)}</div>
+              <div className="row-between">
+                <button className="link danger" onClick={() => db.backups.delete(b.seq!)}>
+                  Discard
+                </button>
+                <button
+                  className="link"
+                  onClick={async () => {
+                    await saveRound({ ...b.round, updatedAt: new Date().toISOString() })
+                    await db.backups.delete(b.seq!)
+                  }}
+                >
+                  Restore this copy
+                </button>
+              </div>
+            </div>
+          ))}
+        </>
+      )}
     </>
   )
 }

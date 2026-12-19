@@ -74,7 +74,7 @@ export function SettingsView({ settings, go }: { settings: Settings; go: (v: Vie
           <strong>D</strong> Costly: a severe miss or breakdown.
         </li>
       </ul>
-      <p className="muted small">Your data stays on this device. Export rounds from each report.</p>
+      <p className="muted small">Rounds save on this device first, even with no signal. Signed-in golfers also get a private cloud backup. Export rounds from each report.</p>
     </div>
   )
 }

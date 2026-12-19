@@ -13,6 +13,7 @@ Keep these private: the database password and the **secret / service_role** key.
 
 1. Open **SQL Editor > New query**.
 2. Paste the whole of `supabase/migrations/0001_accounts_and_rounds.sql` and click **Run**. It should finish with "Success. No rows returned".
+3. Do the same for each later file in `supabase/migrations/`, in number order (`0002_course_sync.sql`, ...). See "Database updates" below.
 
 ## 3. Add yourself (and later, buddies) to the allowlist
 
@@ -32,7 +33,7 @@ Buddies later: `insert into public.allowlist (email) values ('buddy@example.com'
 
 Supabase's built-in email only reaches project team members and is limited to 2 per hour, so connect your own sender.
 
-1. **Gmail option**: turn on 2-Step Verification for the Gmail account, then create an app password at myaccount.google.com > Security > App passwords.
+1. **Gmail option**: turn on 2-Step Verification for the Gmail account, then create an app password at myaccount.google.com > Security > App passwords. Make sure you actually finish creating it and copy the 16-character password: the SMTP password is this app password, never the normal Gmail password.
 2. **Authentication > Emails > SMTP Settings**: enable custom SMTP. For Gmail: host `smtp.gmail.com`, port `465`, username = the Gmail address, password = the app password, sender name `ShotGrade`, sender email = the Gmail address.
 3. **Authentication > Emails > Templates**: in both **Confirm signup** and **Magic Link**, replace the body with a message that shows the code, for example:
 
@@ -43,7 +44,9 @@ Supabase's built-in email only reaches project team members and is limited to 2 
    ```
 
    The app signs in with this typed code, not a link, because on iPhone a link opens Safari instead of the home-screen app.
-4. **Authentication > Sign In / Providers > Email**: keep Email enabled.
+   Both templates matter: a golfer's very first sign-in gets **Confirm signup**, and later sign-ins get **Magic Link**.
+4. **Authentication > Sign In / Providers > Email**: keep Email enabled. The code length here (often 6 or 8 digits) is fine either way: the app accepts 6 to 10 digits.
+5. **Authentication > URL Configuration > Site URL**: set it to `https://greinersman71.github.io/shotgrade/` (it starts as `localhost`, which would put a broken link in any email that has one).
 
 ## 6. Connect the app
 
@@ -58,6 +61,17 @@ These two values are public by design. The database rules, not the key, keep eac
 ## 7. Try it
 
 Open the app, go to **Settings > Account**, enter your email, and type the code from the email. A non-allowlisted email should get "ShotGrade is invite-only".
+
+The first emails from a new Gmail sender usually land in **Spam**. Mark one "Not spam", and tell invited buddies to check Spam for their code.
+
+## Inviting a buddy
+
+1. SQL editor: `insert into public.allowlist (email) values ('buddy@example.com');` (lower case).
+2. Send them https://greinersman71.github.io/shotgrade/ and ask them to add it to their home screen (Safari > Share > Add to Home Screen), then open **Settings > Account** and sign in with that email. Their code may be in Spam.
+
+## Database updates
+
+When a pull request adds a new file to `supabase/migrations/`, run that file in the SQL editor **before merging the pull request**, so the deployed app never calls a database function that doesn't exist yet. Each file runs once.
 
 ## Free plan note
 
