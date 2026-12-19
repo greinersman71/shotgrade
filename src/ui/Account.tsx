@@ -43,8 +43,8 @@ export function Account({ go }: { go: (v: View) => void }) {
     return (
       <>
         <h2>Account</h2>
-        <div className="card row-between">
-          <div>
+        <div className="card signed-in">
+          <div className="signed-in-who">
             <div className="card-title">Signed In</div>
             <div className="muted small">{session.user.email}</div>
           </div>

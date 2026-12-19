@@ -70,6 +70,9 @@ h3 { margin: 0.2rem 0 0.6rem; }
 .topbar-title.large { font-size: 1.35rem; font-weight: 800; color: var(--green); }
 .settings h2 { padding-bottom: 6px; border-bottom: 1px solid var(--line); margin-top: 1.8rem; }
 .settings-sub { font-size: 0.92rem; margin: 1rem 0 0.3rem; }
+.card.signed-in { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.signed-in-who { min-width: 0; }
+.signed-in-who .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .btn.small-btn { padding: 8px 12px; font-size: 0.9rem; flex: none; }
 .btn.outline { border: 2px solid var(--green); color: var(--green); }
 
