@@ -1,0 +1,51 @@
+<!-- ShotGrade Invite email. Paste into Supabase > Authentication > Emails > Templates > Invite user.
+     Subject: You're invited to ShotGrade
+     The buttons open the app; the golfer signs in there with a typed code (no one-time link,
+     because on iPhone a link opens Safari instead of the home-screen app). -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f4;padding:24px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1d2a24">
+  <tr>
+    <td align="center">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:14px;overflow:hidden">
+        <tr>
+          <td align="center" style="background:#1b4d3e;padding:28px 20px 22px">
+            <img src="{{ .SiteURL }}icon-192.png" width="64" height="64" alt="" style="display:block;border-radius:14px;margin:0 auto 12px">
+            <div style="font-family:'DM Serif Display',Georgia,'Times New Roman',serif;font-size:34px;line-height:1.1;color:#ffffff">ShotGrade</div>
+            <div style="font-size:16px;color:#d8e8de;margin-top:6px">Every shot tells a story</div>
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding:18px 24px 0;font-size:14px;font-weight:800;letter-spacing:3px;color:#1b4d3e">PLAY. MEASURE. IMPROVE.</td>
+        </tr>
+        <tr>
+          <td style="padding:16px 28px 0;font-size:16px;line-height:1.5">
+            <p style="margin:0 0 12px"><strong>You're invited to ShotGrade</strong>, the app where you grade every shot to see why you score what you score.</p>
+            <p style="margin:0 0 6px">Getting started takes a minute:</p>
+            <ol style="margin:0 0 4px;padding-left:20px">
+              <li style="margin-bottom:6px">On your iPhone, tap <strong>Get Started</strong> below to open ShotGrade in Safari, then tap <strong>Share</strong> and <strong>Add to Home Screen</strong>.</li>
+              <li style="margin-bottom:6px">Open ShotGrade from your home screen, go to <strong>Settings &rsaquo; Account</strong>, and sign in with <strong>{{ .Email }}</strong>.</li>
+              <li>Type the sign-in code we email you.</li>
+            </ol>
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding:20px 28px 6px">
+            <a href="{{ .SiteURL }}" style="display:inline-block;background:#1b4d3e;color:#ffffff;text-decoration:none;font-weight:700;font-size:17px;padding:14px 34px;border-radius:12px">Get Started</a>
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding:6px 28px 0;font-size:15px">
+            <a href="{{ .SiteURL }}#/how-to" style="color:#23824e;font-weight:600">New to ShotGrade? Read the two-minute how-to</a>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:20px 28px 24px">
+            <div style="background:#eef5f0;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.45">
+              <strong>Check your Spam folder.</strong> Your sign-in code comes from this same address and may land in Spam. Mark this email "Not spam" so the code reaches your inbox.
+            </div>
+          </td>
+        </tr>
+      </table>
+      <div style="font-size:12px;color:#7a8a81;margin-top:12px">Sent from ShotGrade because a friend invited you.</div>
+    </td>
+  </tr>
+</table>

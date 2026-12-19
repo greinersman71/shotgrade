@@ -4,7 +4,7 @@ create role anon nologin;
 create role authenticated nologin;
 create role supabase_auth_admin nologin;
 create schema auth;
-create table auth.users (id uuid primary key, email text);
+create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz);
 -- Supabase reads the signed-in user from the request's JWT; tests set the same setting.
 create function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid

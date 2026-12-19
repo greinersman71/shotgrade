@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { addInvite, inviteMessage, isEmail, listMembers, removeInvite, type Member } from '../data/cloud'
+import { addInvite, emailInvite, InviteEmailError, inviteMessage, isEmail, listMembers, removeInvite, type Member } from '../data/cloud'
 import { TopBar } from './NewRound'
 import { fmtDate } from './format'
 import type { View } from '../App'
@@ -13,7 +13,10 @@ export function Invites({ go }: { go: (v: View) => void }) {
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+  /** The text invite to show (sent by the admin themselves). */
   const [sent, setSent] = useState<string | null>(null)
+  /** The golfer whose Invite email just went out. */
+  const [emailed, setEmailed] = useState<string | null>(null)
   const [removing, setRemoving] = useState<string | null>(null)
 
   const load = useCallback(async () => {
@@ -35,10 +38,36 @@ export function Invites({ go }: { go: (v: View) => void }) {
       await load()
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e))
+      await load()
     } finally {
       setBusy(false)
     }
   }
+
+  const clear = (form = true) => {
+    if (form) {
+      setEmail('')
+      setNote('')
+    }
+    setEmailed(null)
+    setSent(null)
+  }
+
+  /** Add to the list and email the invite; if only the email failed, offer the text instead. */
+  const sendEmail = (who: string, withNote: string, fromForm = true) =>
+    run(async () => {
+      try {
+        await emailInvite(who, withNote)
+        clear(fromForm)
+        setEmailed(who.toLowerCase())
+      } catch (e) {
+        if (e instanceof InviteEmailError && e.allowed) {
+          clear(fromForm)
+          setSent(who)
+        }
+        throw e
+      }
+    })
 
   const joined = members?.filter((m) => m.signed_up_at) ?? []
   const pending = members?.filter((m) => !m.signed_up_at) ?? []
@@ -52,13 +81,7 @@ export function Invites({ go }: { go: (v: View) => void }) {
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          const who = email.trim()
-          run(async () => {
-            await addInvite(who, note)
-            setSent(who)
-            setEmail('')
-            setNote('')
-          })
+          sendEmail(email.trim(), note)
         }}
       >
         <label className="field">
@@ -78,11 +101,42 @@ export function Invites({ go }: { go: (v: View) => void }) {
           <input value={note} placeholder="e.g. Saturday group" onChange={(e) => setNote(e.target.value)} />
         </label>
         <button className="btn primary wide" type="submit" disabled={busy || !isEmail(email)}>
-          Add invite
+          {busy ? 'Sending…' : 'Send invite'}
+        </button>
+        <button
+          className="btn outline wide"
+          type="button"
+          disabled={busy || !isEmail(email)}
+          onClick={() => {
+            const who = email.trim()
+            run(async () => {
+              await addInvite(who, note)
+              clear()
+              setSent(who)
+            })
+          }}
+        >
+          Add and send it myself
         </button>
       </form>
       {err && <p className="error small">{err}</p>}
 
+      {emailed && (
+        <div className="card confirm-ok">
+          <div className="card-title">Invite emailed to {emailed}</div>
+          <p className="small">
+            It comes from the ShotGrade address and may land in their <strong>Spam</strong> folder, so give them a heads-up.
+          </p>
+          <div className="row-between">
+            <button className="btn outline" onClick={() => setSent(emailed)}>
+              Also send by text
+            </button>
+            <button className="btn" onClick={() => setEmailed(null)}>
+              Done
+            </button>
+          </div>
+        </div>
+      )}
       {sent && <InviteShare email={sent} onDone={() => setSent(null)} />}
 
       <h2>Waiting to Sign Up ({pending.length})</h2>
@@ -112,8 +166,11 @@ export function Invites({ go }: { go: (v: View) => void }) {
             </div>
           ) : (
             <div className="row-between">
+              <button className="link" disabled={busy} onClick={() => sendEmail(m.email, '', false)}>
+                Email again
+              </button>
               <button className="link" onClick={() => setSent(m.email)}>
-                Send invite again
+                Send by text
               </button>
               <button className="link danger" onClick={() => setRemoving(m.email)}>
                 Remove

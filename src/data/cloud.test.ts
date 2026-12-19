@@ -34,3 +34,22 @@ describe('invites', () => {
     expect(m).toContain('https://greinersman71.github.io/shotgrade/#/how-to')
   })
 })
+
+import { emailInvite, inviteEmailError } from './cloud'
+
+describe('emailed invites', () => {
+  it('sends the normalized email and note to the function', async () => {
+    const calls: unknown[] = []
+    await emailInvite(' Buddy@Example.com ', ' Saturday ', async (b) => {
+      calls.push(b)
+      return { status: 200, body: {} }
+    })
+    expect(calls).toEqual([{ action: 'invite', email: 'buddy@example.com', note: 'Saturday' }])
+  })
+  it('points to the text invite when the email cannot go', async () => {
+    await expect(emailInvite('b@example.com', '', async () => ({ status: 502, body: { error: 'email_failed' } }))).rejects.toThrow(/by text/)
+    expect(inviteEmailError(429, 'rate_limited')).toMatch(/by text/)
+    expect(inviteEmailError(404)).toMatch(/send it myself/)
+    expect(inviteEmailError(409, 'already_member')).toMatch(/already signed up/)
+  })
+})
