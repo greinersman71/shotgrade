@@ -11,6 +11,5 @@ create function auth.uid() returns uuid language sql stable as $$
 $$;
 grant usage on schema auth, public to anon, authenticated, supabase_auth_admin;
 grant execute on function auth.uid() to anon, authenticated;
--- Supabase grants table rights in public to these roles by default; row-level security does the rest.
-alter default privileges in schema public grant all on tables to anon, authenticated;
-alter default privileges in schema public grant execute on functions to anon, authenticated;
+-- Newer Supabase projects grant no table rights to these roles by default, so the migrations
+-- must grant what the app needs. The stub matches that, so a missing grant fails the tests.
