@@ -57,6 +57,14 @@ export function suggestGir(h: Pick<HoleRecord, 'events' | 'par'>): YesNo {
   return 'unknown'
 }
 
+/** Hole stats the golfer hasn't answered yet: Fairway (par 4/5 only) and GIR. */
+export function unsetHoleStats(h: Pick<HoleRecord, 'par' | 'fairway' | 'gir'>): ('Fairway' | 'GIR')[] {
+  const out: ('Fairway' | 'GIR')[] = []
+  if (h.par !== 3 && h.fairway === 'unknown') out.push('Fairway')
+  if (h.gir === 'unknown') out.push('GIR')
+  return out
+}
+
 export function missingReasons(h: Pick<HoleRecord, 'events'>): ShotEvent[] {
   return shots(h.events).filter((s) => (s.grade === 'C' || s.grade === 'D') && s.miss === null)
 }

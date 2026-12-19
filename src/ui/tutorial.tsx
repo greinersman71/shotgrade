@@ -72,8 +72,9 @@ export const STEPS: TutorialStep[] = [
     body: (
       <>
         <p>
-          When you hole out, tap <strong>Finish hole</strong>. Check fairway and green in regulation, then go to
-          the next hole. Putts are counted for you.
+          When you hole out, tap <strong>Finish hole</strong>. In the review that opens, tap <strong>Hit</strong>{' '}
+          or <strong>Missed</strong> for the fairway. Green in regulation is filled in from your shots, so just
+          check it. Then tap <strong>Next hole</strong>. Putts are counted for you.
         </p>
         <p>
           <strong>Undo</strong> removes the last shot. <strong>+1 Penalty</strong> adds a stroke that counts but
@@ -162,25 +163,35 @@ function MissArt() {
 function HoleArt() {
   return (
     <div className="tut-art" aria-hidden="true">
-      <div className="row-between">
-        <strong>Hole 4 · Par 4</strong>
-        <span className="score-big">4</span>
+      <div className="tut-finish">Finish hole</div>
+      <div className="tut-arrow">↓</div>
+      <div className="tut-sheet">
+        <div className="row-between">
+          <strong>Hole 4: 4 (E)</strong>
+          <span className="muted small">1 putt</span>
+        </div>
+        <div className="chips">
+          <span className="chip g-B">TB</span>
+          <span className="chip g-C">ACR</span>
+          <span className="chip g-A">SA</span>
+          <span className="chip g-A">PA</span>
+        </div>
+        <div className="tut-yn">
+          <span>Fairway</span>
+          <span className="tut-pills">
+            <span className="tut-pill on">Hit</span>
+            <span className="tut-pill">Missed</span>
+          </span>
+        </div>
+        <div className="tut-yn">
+          <span>Green in reg.</span>
+          <span className="tut-pills">
+            <span className="tut-pill">Hit</span>
+            <span className="tut-pill on">Missed</span>
+          </span>
+        </div>
+        <div className="tut-next">Next hole ›</div>
       </div>
-      <div className="chips">
-        <span className="chip g-B">TB</span>
-        <span className="chip g-C">ACR</span>
-        <span className="chip g-A">SA</span>
-        <span className="chip g-A">PA</span>
-      </div>
-      <div className="tut-yn">
-        <span>Fairway</span>
-        <span className="tut-pill on">Yes</span>
-      </div>
-      <div className="tut-yn">
-        <span>Green in reg.</span>
-        <span className="tut-pill">No</span>
-      </div>
-      <div className="tut-next">Next hole ›</div>
     </div>
   )
 }

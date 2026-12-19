@@ -8,6 +8,7 @@ import {
   canSkipMiss,
   holeScore,
   missingReasons,
+  unsetHoleStats,
   putts,
   shots,
   shouldPromptMiss,
@@ -382,14 +383,25 @@ function EditSheet({
   )
 }
 
-function YesNoRow({ label, value, onChange }: { label: string; value: string; onChange: (v: 'yes' | 'no' | 'unknown') => void }) {
+/** Hit / Missed. Tapping the selected answer again clears it back to not set. */
+function YesNoRow({
+  label,
+  value,
+  flagged,
+  onChange,
+}: {
+  label: string
+  value: string
+  flagged?: boolean
+  onChange: (v: 'yes' | 'no' | 'unknown') => void
+}) {
   return (
-    <div className="yn">
+    <div className={`yn${flagged ? ' flagged' : ''}`}>
       <span>{label}</span>
       <div className="seg">
-        {(['yes', 'no', 'unknown'] as const).map((v) => (
-          <button key={v} className={value === v ? 'on' : ''} onClick={() => onChange(v)}>
-            {v === 'yes' ? 'Hit' : v === 'no' ? 'Missed' : '?'}
+        {(['yes', 'no'] as const).map((v) => (
+          <button key={v} className={value === v ? 'on' : ''} onClick={() => onChange(value === v ? 'unknown' : v)}>
+            {v === 'yes' ? 'Hit' : 'Missed'}
           </button>
         ))}
       </div>
@@ -416,6 +428,10 @@ function HoleReview({
 }) {
   const missing = missMode === 'off' ? [] : missingReasons(hole)
   const sc = holeScore(hole)
+  const unset = unsetHoleStats(hole)
+  // First tap on Next with something unanswered asks once; it never blocks.
+  const [asked, setAsked] = useState(false)
+  const warn = asked && unset.length > 0
   return (
     <div className="sheet-bg" onClick={onClose}>
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
@@ -425,8 +441,20 @@ function HoleReview({
         <div className="muted small">
           {putts(hole)} putt{putts(hole) === 1 ? '' : 's'} · {hole.events.map(eventCode).join(' ')}
         </div>
-        {hole.par !== 3 && <YesNoRow label="Fairway" value={hole.fairway} onChange={(v) => onSetStat({ fairway: v })} />}
-        <YesNoRow label="Green in reg." value={hole.gir} onChange={(v) => onSetStat({ gir: v })} />
+        {hole.par !== 3 && (
+          <YesNoRow
+            label="Fairway"
+            value={hole.fairway}
+            flagged={warn && unset.includes('Fairway')}
+            onChange={(v) => onSetStat({ fairway: v })}
+          />
+        )}
+        <YesNoRow
+          label="Green in reg."
+          value={hole.gir}
+          flagged={warn && unset.includes('GIR')}
+          onChange={(v) => onSetStat({ gir: v })}
+        />
         {missing.length > 0 && (
           <div className="review-missing">
             <div className="small">
@@ -446,9 +474,28 @@ function HoleReview({
             ))}
           </div>
         )}
-        <button className="btn primary big" onClick={onNext}>
-          {isLast ? 'Finish round' : `Next hole ›`}
-        </button>
+        {warn ? (
+          <div className="unset-warn" role="alert">
+            <div className="small">
+              <strong>{unset.join(' and ')} not set.</strong> Go on anyway?{' '}
+              {unset.length > 1
+                ? "They're left out of your fairway and GIR %."
+                : `It's left out of your ${unset[0] === 'GIR' ? 'GIR' : 'fairway'} %.`}
+            </div>
+            <div className="row-between">
+              <button className="btn" onClick={() => setAsked(false)}>
+                Set it
+              </button>
+              <button className="btn primary" onClick={onNext}>
+                Go on
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button className="btn primary big" onClick={() => (unset.length && !asked ? setAsked(true) : onNext())}>
+            {isLast ? 'Finish round' : `Next hole ›`}
+          </button>
+        )}
       </div>
     </div>
   )
