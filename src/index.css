@@ -164,7 +164,7 @@ h3 { margin: 0.2rem 0 0.6rem; }
 .tut-brand { font-size: 1.9rem !important; font-weight: 800; }
 .tut-tag { font-style: italic; color: var(--green); font-size: 1.05rem; margin-top: 0; }
 .tut-body p { margin: 0 0 0.6rem; line-height: 1.4; font-size: 0.95rem; }
-.tut-pmi { text-align: center; font-weight: 800; letter-spacing: 0.2em; color: #fff; background: var(--green); border-radius: 12px; padding: 22px 8px; margin-top: 12px; }
+.tut-pmi { text-align: center; font-weight: 700; letter-spacing: 0.2em; color: var(--green); font-size: 0.85rem; margin: 18px 0 4px; }
 .tut-art { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px; margin-top: 10px; pointer-events: none; }
 .tut-art .cats { gap: 4px; }
 .tut-art .cat { padding: 6px 2px; }
