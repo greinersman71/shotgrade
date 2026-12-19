@@ -1,7 +1,7 @@
 <!-- ShotGrade Invite email. Paste into Supabase > Authentication > Emails > Templates > Invite user.
      Subject: You're invited to ShotGrade
      The buttons open the app; the golfer signs in there with a typed code (no one-time link,
-     because on iPhone a link opens Safari instead of the home-screen app). -->
+     because on a phone a link opens the browser instead of the home-screen app). -->
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f4;padding:24px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1d2a24">
   <tr>
     <td align="center">
@@ -21,7 +21,7 @@
             <p style="margin:0 0 12px"><strong>You're invited to ShotGrade</strong>, the app where you grade every shot to see why you score what you score.</p>
             <p style="margin:0 0 6px">Getting started takes a minute:</p>
             <ol style="margin:0 0 4px;padding-left:20px">
-              <li style="margin-bottom:6px">On your iPhone, tap <strong>Get Started</strong> below to open ShotGrade in Safari, then tap <strong>Share</strong> and <strong>Add to Home Screen</strong>.</li>
+              <li style="margin-bottom:6px">Tap <strong>Get Started</strong> below on your phone, then add ShotGrade to your home screen.<br><strong>iPhone:</strong> in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.<br><strong>Android:</strong> in Chrome, tap the <strong>&#8942;</strong> menu, then <strong>Add to Home screen</strong> (or <strong>Install app</strong>).</li>
               <li style="margin-bottom:6px">Open ShotGrade from your home screen, go to <strong>Settings &rsaquo; Account</strong>, and sign in with <strong>{{ .Email }}</strong>.</li>
               <li>Type the sign-in code we email you.</li>
             </ol>

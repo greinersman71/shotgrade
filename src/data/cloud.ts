@@ -186,7 +186,7 @@ export function inviteMessage(email: string, appUrl: string): string {
   return [
     `You're invited to ShotGrade, the app where you grade every shot to see why you score what you score.`,
     ``,
-    `1. On your iPhone, open ${appUrl} in Safari, tap Share, then Add to Home Screen.`,
+    `1. Open ${appUrl} on your phone and add it to your home screen. iPhone: in Safari, tap Share, then Add to Home Screen. Android: in Chrome, tap the ⋮ menu, then Add to Home screen (or Install app).`,
     `2. Open ShotGrade from your home screen, go to Settings > Account, and sign in with ${normalizeEmail(email)}.`,
     `3. Type the sign-in code we email you. It may land in your Spam folder.`,
     ``,
