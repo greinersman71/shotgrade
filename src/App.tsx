@@ -8,6 +8,9 @@ import { Report } from './ui/Report'
 import { Trends } from './ui/Trends'
 import { SettingsView } from './ui/SettingsView'
 import { Invites } from './ui/Invites'
+import { HowTo } from './ui/HowTo'
+import { Walkthrough, walkthroughSeen } from './ui/Walkthrough'
+import { HOW_TO_HASH } from './ui/tutorial'
 import { cloud, supabaseApi, useSession } from './data/cloud'
 import { startAutoSync } from './data/syncRunner'
 
@@ -36,6 +39,14 @@ export default function App() {
   const [view, setView] = useState<View>(initialView)
   const settings = useLiveQuery(() => db.settings.get('me'), []) ?? DEFAULT_SETTINGS
 
+  const [howTo, setHowTo] = useState(() => location.hash === HOW_TO_HASH)
+  const [tour, setTour] = useState(() => !walkthroughSeen())
+  useEffect(() => {
+    const onHash = () => setHowTo(location.hash === HOW_TO_HASH)
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+
   const session = useSession()
   const userId = session?.user.id
 
@@ -56,9 +67,16 @@ export default function App() {
   return (
     <>
       {framed && <div className="preview-banner">Preview build. Rounds save in this browser only; export and print are off here.</div>}
-      {screen()}
+      {howTo ? <HowTo onOpenApp={openApp} /> : screen()}
+      {tour && !howTo && <Walkthrough onClose={() => setTour(false)} />}
     </>
   )
+
+  function openApp() {
+    history.replaceState(null, '', location.pathname + location.search)
+    setHowTo(false)
+    window.scrollTo(0, 0)
+  }
 
   function screen() {
   switch (view.name) {
@@ -73,7 +91,7 @@ export default function App() {
     case 'trends':
       return <Trends go={setView} />
     case 'settings':
-      return <SettingsView settings={settings} go={setView} />
+      return <SettingsView settings={settings} go={setView} onWalkthrough={() => setTour(true)} />
     case 'invites':
       return <Invites go={setView} />
   }

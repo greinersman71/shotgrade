@@ -1,0 +1,198 @@
+import type { ReactNode } from 'react'
+import { TAGLINE } from './Brand'
+
+/**
+ * YouTube video id for the optional how-to video (the part after "v=" or "youtu.be/").
+ * Leave empty to hide the video. An unlisted upload works.
+ */
+export const TUTORIAL_VIDEO_ID = ''
+
+/** Path of the public how-to page, relative to the app's URL. */
+export const HOW_TO_HASH = '#/how-to'
+
+export interface TutorialStep {
+  id: string
+  title: string
+  body: ReactNode
+  art: ReactNode
+}
+
+/** The steps shared by the first-run walkthrough and the how-to page. */
+export const STEPS: TutorialStep[] = [
+  {
+    id: 'welcome',
+    title: 'ShotGrade',
+    body: (
+      <>
+        <p className="tut-tag">{TAGLINE}</p>
+        <p>
+          After every shot, give it a grade from <strong>A</strong> to <strong>D</strong> for how well you
+          executed the shot you meant to hit. It takes about two seconds. After the round, ShotGrade shows you
+          why you scored what you scored.
+        </p>
+      </>
+    ),
+    art: <div className="tut-pmi">PLAY. MEASURE. IMPROVE.</div>,
+  },
+  {
+    id: 'grade',
+    title: 'Grade each shot',
+    body: (
+      <>
+        <p>
+          ShotGrade picks the shot type for you: <strong>T</strong>ee, <strong>A</strong>pproach,{' '}
+          <strong>S</strong>hort game, <strong>R</strong>ecovery or <strong>P</strong>utt. Change it with one tap
+          if it guessed wrong.
+        </p>
+        <p>
+          Then tap the grade right after the shot. <strong>A</strong> and <strong>B</strong> save instantly.
+          Grade the execution against your intent, not just where the ball ended up.
+        </p>
+      </>
+    ),
+    art: <GradeArt />,
+  },
+  {
+    id: 'miss',
+    title: 'Add a miss',
+    body: (
+      <>
+        <p>
+          On a <strong>C</strong> or <strong>D</strong>, ShotGrade asks why: left, right, short, long, fat,
+          thin, penalty or a bad decision. Tap one, or skip it and keep playing.
+        </p>
+        <p>Tap any shot chip later to change its grade or reason, or delete it.</p>
+      </>
+    ),
+    art: <MissArt />,
+  },
+  {
+    id: 'hole',
+    title: 'Finish the hole',
+    body: (
+      <>
+        <p>
+          When you hole out, tap <strong>Finish hole</strong>. Check fairway and green in regulation, then go to
+          the next hole. Putts are counted for you.
+        </p>
+        <p>
+          <strong>Undo</strong> removes the last shot. <strong>+1 Penalty</strong> adds a stroke that counts but
+          isn't graded.
+        </p>
+      </>
+    ),
+    art: <HoleArt />,
+  },
+  {
+    id: 'report',
+    title: 'Read your report',
+    body: (
+      <>
+        <p>
+          After the round, the recap tells you in plain words what helped and what cost you strokes. Below it:
+          grades by shot type, why you missed, front vs. back nine, and every shot.
+        </p>
+        <p>
+          <strong>Trends</strong> compares your last 5, 10 and 20 rounds. Spot a mistake? Tap{' '}
+          <strong>Edit</strong> on any report.
+        </p>
+      </>
+    ),
+    art: <ReportArt />,
+  },
+]
+
+/* Small, non-interactive pictures built from the app's own styles, so they always match the real screens. */
+
+function GradeArt() {
+  return (
+    <div className="tut-art" aria-hidden="true">
+      <div className="cats">
+        {(['T', 'A', 'S', 'R', 'P'] as const).map((c) => (
+          <span key={c} className={`cat ${c === 'A' ? 'on' : ''}`}>
+            <span className="cat-code">{c}</span>
+          </span>
+        ))}
+      </div>
+      <div className="tut-grades">
+        {(
+          [
+            ['A', 'Excellent'],
+            ['B', 'Acceptable'],
+            ['C', 'Poor'],
+            ['D', 'Costly'],
+          ] as const
+        ).map(([g, n]) => (
+          <span key={g} className={`grade g-${g}`}>
+            <span className="grade-letter">{g}</span>
+            <span className="grade-name">{n}</span>
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function MissArt() {
+  return (
+    <div className="tut-art" aria-hidden="true">
+      <div className="muted small">Approach · C</div>
+      <div className="miss-grid">
+        {(
+          [
+            ['L', 'Left'],
+            ['R', 'Right'],
+            ['S', 'Short'],
+            ['O', 'Long'],
+            ['F', 'Fat'],
+            ['T', 'Thin'],
+          ] as const
+        ).map(([m, n]) => (
+          <span key={m} className={`miss ${m === 'R' ? 'on' : ''}`}>
+            <strong>{m}</strong>
+            <span>{n}</span>
+          </span>
+        ))}
+      </div>
+      <div className="tut-skip">Skip and save</div>
+    </div>
+  )
+}
+
+function HoleArt() {
+  return (
+    <div className="tut-art" aria-hidden="true">
+      <div className="row-between">
+        <strong>Hole 4 · Par 4</strong>
+        <span className="score-big">4</span>
+      </div>
+      <div className="chips">
+        <span className="chip g-B">TB</span>
+        <span className="chip g-C">ACR</span>
+        <span className="chip g-A">SA</span>
+        <span className="chip g-A">PA</span>
+      </div>
+      <div className="tut-yn">
+        <span>Fairway</span>
+        <span className="tut-pill on">Yes</span>
+      </div>
+      <div className="tut-yn">
+        <span>Green in reg.</span>
+        <span className="tut-pill">No</span>
+      </div>
+      <div className="tut-next">Next hole ›</div>
+    </div>
+  )
+}
+
+function ReportArt() {
+  return (
+    <div className="tut-art" aria-hidden="true">
+      <ul className="recap">
+        <li className="recap-item strength">Short game carried the day: 7 of 8 graded A or B.</li>
+        <li className="recap-item cost">Approaches cost the most: 4 Costly shots, 3 of them short.</li>
+        <li className="recap-item trend">Back nine was cleaner than the front.</li>
+      </ul>
+    </div>
+  )
+}

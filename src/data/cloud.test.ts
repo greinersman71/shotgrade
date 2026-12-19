@@ -31,5 +31,6 @@ describe('invites', () => {
     expect(m).toContain('https://greinersman71.github.io/shotgrade/')
     expect(m).toContain('sign in with buddy@example.com')
     expect(m).toContain('Spam')
+    expect(m).toContain('https://greinersman71.github.io/shotgrade/#/how-to')
   })
 })
