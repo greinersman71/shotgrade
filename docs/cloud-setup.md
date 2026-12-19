@@ -81,11 +81,30 @@ If you later change the function file in the repo, open **Edge Functions > cours
 
 Signed-out golfers can still pick saved courses or add one by hand.
 
+## 9. Invite emails (Send invite in the app)
+
+Tapping **Send invite** on the Invite Golfers screen runs a small Edge Function called `invite-golfer`. It checks that you're an admin, adds the email to the allowlist, and sends Supabase's **Invite user** email through your Gmail sender (step 5). No new secrets are needed.
+
+1. **Run the database update:** **SQL Editor > New query**, paste the whole of `supabase/migrations/0006_invite_emails.sql`, click **Run**. (Sending an invite creates the golfer's account before they sign in, so this keeps them under "Waiting to Sign Up" until they type their first code.)
+2. **Create the function:** **Edge Functions > Functions > Deploy a new function > Via Editor**.
+   - Name it exactly `invite-golfer`.
+   - Delete the sample code, then paste the whole of [`supabase/functions/invite-golfer/index.ts`](../supabase/functions/invite-golfer/index.ts).
+   - Click **Deploy function**, then in its **Details** turn **Verify JWT with legacy secret** off, the same as `course-lookup`. The function checks your sign-in and admin status itself.
+3. **Brand the email:** **Authentication > Emails > Templates > Invite user**.
+   - Subject: `You're invited to ShotGrade`
+   - Body: delete what's there and paste the whole of [`supabase/templates/invite.html`](../supabase/templates/invite.html). Click **Save**.
+   - Its **Get Started** button opens the Site URL (step 5.5), so that must be the Pages URL.
+4. **Try it:** invite a second email address of your own, check that the email arrives (look in Spam), then sign in with that address in the app (Settings > Account, typed code). It should move to **Signed Up**. Remove it afterwards if you like.
+
+How it fits with sign-in: the Invite email links to the app, not to a one-time sign-in link, because on iPhone a link opens Safari instead of the home-screen app. The golfer signs in the usual way and gets a code by the **Confirm signup** email.
+
+Gmail limits: Supabase sends at most about 30 emails an hour through your own sender (Authentication > Rate Limits). If one doesn't go, the app says so and shows the ready-to-send text instead.
+
 ## Inviting a buddy
 
-In the app: **Settings > Account > Invite golfers**, enter their email and tap **Add invite**, then **Copy** or **Share** the invite text and send it to them. Only admins (allowlist rows with `is_admin = true`) see that button.
+In the app: **Settings > Account > Invite golfers**, enter their email and tap **Send invite**. Tell them to check Spam. **Add and send it myself** adds them without an email and shows the invite text to send by Messages. Under **Waiting to Sign Up**, each invite has **Email again**, **Send by text** and **Remove**. Only admins (allowlist rows with `is_admin = true`) see the Invite golfers button.
 
-The same thing by SQL: `insert into public.allowlist (email) values ('buddy@example.com');` (lower case).
+The same thing by SQL: `insert into public.allowlist (email) values ('buddy@example.com');` (lower case). That adds them but sends no email.
 
 ## Database updates
 

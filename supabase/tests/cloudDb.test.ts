@@ -37,8 +37,9 @@ function fails(fn: () => unknown): string {
   throw new Error('expected the statement to fail')
 }
 
+/** A golfer's first sign-in with a code: the account is created and the email confirmed. */
 const signUp = (id: string, email: string) =>
-  admin(`insert into auth.users (id, email) values ('${id}', '${email}');`)
+  admin(`insert into auth.users (id, email, email_confirmed_at) values ('${id}', '${email}', now());`)
 
 const hook = (email: string) =>
   admin(`select public.hook_before_user_created(jsonb_build_object('user', jsonb_build_object('email', :'e')));`, {
@@ -175,5 +176,19 @@ describe.skipIf(!enabled)('cloud database: invite screen', () => {
     as(GARY, `insert into public.allowlist (email) values ('pal@example.com');`)
     expect(admin(`select invited_by from public.allowlist where email = 'pal@example.com';`)).toBe(GARY)
     expect(as(GARY, `delete from public.allowlist where email = 'pal@example.com' returning email;`)).toBe('pal@example.com')
+  })
+
+  it('keeps an emailed invite under Waiting until the golfer first signs in', () => {
+    const PAL = '33333333-3333-3333-3333-333333333333'
+    admin(`insert into public.allowlist (email) values ('pal@example.com');`)
+    // Sending the Invite email creates the account, unconfirmed, and the trigger makes a profile.
+    admin(`insert into auth.users (id, email) values ('${PAL}', 'pal@example.com');`)
+    const pal = () =>
+      JSON.parse(as(GARY, `select coalesce(jsonb_agg(m), '[]') from public.admin_members() m;`)).find(
+        (m: { email: string }) => m.email === 'pal@example.com',
+      )
+    expect(pal().signed_up_at).toBeNull()
+    admin(`update auth.users set email_confirmed_at = now() where id = '${PAL}';`)
+    expect(pal().signed_up_at).toBeTruthy()
   })
 })

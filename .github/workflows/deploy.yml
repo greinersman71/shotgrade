@@ -12,7 +12,8 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  # One group per branch, so a PR run never cancels another PR's run (main deploys still queue in order).
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

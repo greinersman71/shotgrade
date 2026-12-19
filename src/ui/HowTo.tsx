@@ -30,8 +30,10 @@ export function HowTo({ onOpenApp }: { onOpenApp: () => void }) {
       <h2>Get Set Up</h2>
       <ol className="howto-setup">
         <li>
-          On your iPhone, open <strong>{`${location.host}${location.pathname}`.replace(/\/$/, '')}</strong> in Safari. Tap{' '}
-          <strong>Share</strong>, then <strong>Add to Home Screen</strong>.
+          Open <strong>{`${location.host}${location.pathname}`.replace(/\/$/, '')}</strong> on your phone and add it to
+          your home screen. <strong>iPhone:</strong> in Safari, tap <strong>Share</strong>, then{' '}
+          <strong>Add to Home Screen</strong>. <strong>Android:</strong> in Chrome, tap the <strong>⋮</strong> menu,
+          then <strong>Add to Home screen</strong> (or <strong>Install app</strong>).
         </li>
         <li>
           Open ShotGrade from your home screen. Go to <strong>Settings › Account</strong> and sign in with the

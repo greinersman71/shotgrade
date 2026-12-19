@@ -130,7 +130,53 @@ export async function addInvite(email: string, note: string): Promise<void> {
   if (error) throw new Error(error.code === '23505' ? 'That email is already invited.' : error.message)
 }
 
-export async function removeInvite(email: string): Promise<void> {
+/** Calls the invite-golfer Edge Function; returns its status and JSON (status 0 when unreachable). */
+export type InviteInvoke = (body: Record<string, unknown>) => Promise<{ status: number; body: { error?: string; allowed?: boolean } }>
+
+const invokeInvite: InviteInvoke = async (body) => {
+  const { error } = await need().functions.invoke('invite-golfer', { body })
+  if (!error) return { status: 200, body: {} }
+  const ctx = (error as { context?: unknown }).context
+  if (ctx instanceof Response) return { status: ctx.status, body: await ctx.json().catch(() => ({})) }
+  return { status: 0, body: {} }
+}
+
+/** What to tell the admin when the invite email could not be sent. */
+export function inviteEmailError(status: number, code?: string): string {
+  if (code === 'already_member') return 'That golfer has already signed up.'
+  if (code === 'rate_limited' || status === 429)
+    return "Too many emails sent this hour, so this one didn't go. They're on the list: send the invite by text instead."
+  if (code === 'email_failed')
+    return "They're on the list, but the email didn't send. Send the invite by text instead."
+  if (code === 'not_admin' || status === 403) return 'Only admins can send invites.'
+  if (status === 404) return "Invite emails aren't set up yet. Use Add and send it myself."
+  if (status === 0) return 'No connection. Try again when you have signal.'
+  return `Invite email failed (${status}). Use Add and send it myself.`
+}
+
+/** Allowlist the email and send the Invite email from the ShotGrade sender. */
+export async function emailInvite(email: string, note: string, invoke: InviteInvoke = invokeInvite): Promise<void> {
+  const r = await invoke({ action: 'invite', email: normalizeEmail(email), note: note.trim() })
+  if (r.status !== 200) throw new InviteEmailError(inviteEmailError(r.status, r.body?.error), !!r.body?.allowed)
+}
+
+/** The invite email failed; `allowed` is true when the golfer was still added to the list. */
+export class InviteEmailError extends Error {
+  readonly allowed: boolean
+  constructor(message: string, allowed: boolean) {
+    super(message)
+    this.allowed = allowed
+  }
+}
+
+/**
+ * Take an invite back. Goes through the function so the unused account an Invite email creates is
+ * deleted too; falls back to the allowlist alone if the function isn't deployed yet.
+ */
+export async function removeInvite(email: string, invoke: InviteInvoke = invokeInvite): Promise<void> {
+  const r = await invoke({ action: 'remove', email })
+  if (r.status === 200) return
+  if (r.status !== 404) throw new Error(r.body?.error === 'already_member' ? 'That golfer has already signed up.' : `Remove failed (${r.status}).`)
   const { error } = await need().from('allowlist').delete().eq('email', email)
   if (error) throw new Error(error.message)
 }
@@ -140,7 +186,7 @@ export function inviteMessage(email: string, appUrl: string): string {
   return [
     `You're invited to ShotGrade, the app where you grade every shot to see why you score what you score.`,
     ``,
-    `1. On your iPhone, open ${appUrl} in Safari, tap Share, then Add to Home Screen.`,
+    `1. Open ${appUrl} on your phone and add it to your home screen. iPhone: in Safari, tap Share, then Add to Home Screen. Android: in Chrome, tap the ⋮ menu, then Add to Home screen (or Install app).`,
     `2. Open ShotGrade from your home screen, go to Settings > Account, and sign in with ${normalizeEmail(email)}.`,
     `3. Type the sign-in code we email you. It may land in your Spam folder.`,
     ``,
