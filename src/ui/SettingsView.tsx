@@ -3,6 +3,7 @@ import type { MissMode } from '../domain/types'
 import { TopBar } from './NewRound'
 import type { View } from '../App'
 import { Account } from './Account'
+import { HOW_TO_HASH } from './tutorial'
 
 const MODES: { id: MissMode; title: string; desc: string }[] = [
   { id: 'prompt', title: 'Prompt on C/D shots (default)', desc: 'Ask why after a poor or costly shot. You can skip.' },
@@ -11,11 +12,28 @@ const MODES: { id: MissMode; title: string; desc: string }[] = [
   { id: 'off', title: 'Off', desc: 'Record only category and grade.' },
 ]
 
-export function SettingsView({ settings, go }: { settings: Settings; go: (v: View) => void }) {
+export function SettingsView({
+  settings,
+  go,
+  onWalkthrough,
+}: {
+  settings: Settings
+  go: (v: View) => void
+  onWalkthrough: () => void
+}) {
   return (
     <div className="page">
       <TopBar title="Settings" onBack={() => go({ name: 'home' })} />
       <Account go={go} />
+      <h2>How ShotGrade works</h2>
+      <div className="settings-help">
+        <button className="btn" onClick={onWalkthrough}>
+          Show the walkthrough
+        </button>
+        <a className="btn" href={HOW_TO_HASH}>
+          How-to page
+        </a>
+      </div>
       <h2>Miss reasons</h2>
       <div className="list">
         {MODES.map((m) => (
