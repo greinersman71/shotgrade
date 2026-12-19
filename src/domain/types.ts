@@ -1,3 +1,4 @@
+import type { RoundGroup } from './group'
 export type Category = 'T' | 'A' | 'S' | 'R' | 'P'
 export type Grade = 'A' | 'B' | 'C' | 'D'
 /** L left, R right, S short, O long, F fat, T thin/topped, X penalty, M mental/decision, U unknown */
@@ -103,6 +104,8 @@ export interface Round {
   status: 'in_progress' | 'complete'
   currentHole: number
   holes: HoleRecord[]
+  /** Who the golfer played with, for strokes. Absent when playing alone. */
+  group?: RoundGroup
 }
 
 export const RUBRIC_VERSION = 'v1-execution-first'

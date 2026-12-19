@@ -12,6 +12,8 @@ import { BrandBlock } from './Brand'
 import { fmtDate, fmtPct, fmtToPar } from './format'
 import { TopBar } from './NewRound'
 import { ReportIndex } from './ReportIndex'
+import { FORMAT_INFO, groupView, strokesText } from '../domain/group'
+import { fmtIndex } from './useIndex'
 import type { View } from '../App'
 
 const CAT_NAMES: Record<Category, string> = { ...CATEGORY_LABEL, T: 'Tee shots', P: 'Putting' }
@@ -96,6 +98,8 @@ export function ReportBody({ round, go, friend }: { round: Round; go: (v: View) 
           </div>
         )}
       </section>
+
+      <GroupSummary round={round} gross={s.gross} />
 
       {!friend && <ReportIndex round={round} go={go} />}
 
@@ -256,6 +260,48 @@ export function ReportBody({ round, go, friend }: { round: Round; go: (v: View) 
       </>
       )}
     </div>
+  )
+}
+
+function GroupSummary({ round, gross }: { round: Round; gross: number }) {
+  const gv = groupView(round)
+  if (!gv || !round.group) return null
+  const me = gv.rows[0]
+  return (
+    <section>
+      <h2>Playing With</h2>
+      <p className="muted small">
+        {FORMAT_INFO[round.group.format].label} at {round.group.allowance}%. Indexes as of the day of the round.
+      </p>
+      <table className="audit strokes-table">
+        <thead>
+          <tr>
+            <th>Golfer</th>
+            <th>Index</th>
+            <th>Tee</th>
+            <th>Strokes</th>
+          </tr>
+        </thead>
+        <tbody>
+          {gv.rows.map((r) => (
+            <tr key={r.player.id}>
+              <td>{r.player.name}</td>
+              <td>
+                {fmtIndex(r.player.index)}
+                {r.player.kind === 'guest' && <span className="muted small"> typed</span>}
+              </td>
+              <td>{r.player.tee.name}</td>
+              <td>{strokesText(r.strokes)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {round.status === 'complete' && me.playingHandicap !== 0 && (
+        <p className="small">
+          Net score <strong>{gross - me.playingHandicap}</strong> ({gross} less a Playing Handicap of {me.playingHandicap}).
+        </p>
+      )}
+    </section>
   )
 }
 
