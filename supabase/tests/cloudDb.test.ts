@@ -172,6 +172,17 @@ describe.skipIf(!enabled)('cloud database: invite screen', () => {
     expect(fails(() => as(BUDDY, `select * from public.admin_members();`))).toMatch(/Only admins/)
   })
 
+  it('lets golfers set only their own display name, which the admin list shows', () => {
+    as(BUDDY, `update public.profiles set display_name = 'Buddy' where id = '${BUDDY}';`)
+    // Updating someone else's row matches nothing under row-level security.
+    expect(as(BUDDY, `update public.profiles set display_name = 'Hacked' where id = '${GARY}' returning id;`)).toBe('')
+    expect(admin(`select coalesce(display_name, '-') from public.profiles where id = '${GARY}';`)).toBe('-')
+    expect(fails(() => as(BUDDY, `update public.profiles set display_name = '   ' where id = '${BUDDY}';`))).toMatch(/display_name_check/)
+    expect(fails(() => as(BUDDY, `update public.profiles set display_name = repeat('x', 41) where id = '${BUDDY}';`))).toMatch(/display_name_check/)
+    const rows = JSON.parse(as(GARY, `select coalesce(jsonb_agg(m), '[]') from public.admin_members() m;`))
+    expect(rows.find((m: { email: string }) => m.email === 'buddy@example.com').display_name).toBe('Buddy')
+  })
+
   it('records who sent an invite and lets the admin remove one', () => {
     as(GARY, `insert into public.allowlist (email) values ('pal@example.com');`)
     expect(admin(`select invited_by from public.allowlist where email = 'pal@example.com';`)).toBe(GARY)
