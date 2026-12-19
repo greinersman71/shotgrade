@@ -1,10 +1,15 @@
 import { BrandBlock } from './Brand'
+import { TopBar } from './NewRound'
 import { STEPS, TUTORIAL_VIDEO_ID } from './tutorial'
 
-/** Public how-to page (…/shotgrade/#/how-to). Works before sign-in, so it can go in the invite. */
+/**
+ * Public how-to page (…/shotgrade/#/how-to). Works before sign-in, so it can go in the invite.
+ * Back returns to the screen it was opened from: Settings, or Home when opened from the invite link.
+ */
 export function HowTo({ onOpenApp }: { onOpenApp: () => void }) {
   return (
     <div className="page howto">
+      <TopBar title="" onBack={onOpenApp} />
       <BrandBlock />
       <div className="pmi">PLAY. MEASURE. IMPROVE.</div>
       <h1 className="howto-title">How to Use ShotGrade</h1>
