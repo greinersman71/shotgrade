@@ -19,13 +19,15 @@ import { startAutoSync } from './data/syncRunner'
 import { Friends, FriendRoundView, FriendView } from './ui/Friends'
 import { IndexSnapshotSync } from './ui/IndexSnapshotSync'
 
+export type SettingsSection = 'account' | 'miss' | 'help' | 'data'
+
 export type View =
   | { name: 'home' }
   | { name: 'new' }
   | { name: 'play'; roundId: string }
   | { name: 'report'; roundId: string }
   | { name: 'trends' }
-  | { name: 'settings' }
+  | { name: 'settings'; section?: SettingsSection }
   | { name: 'invites' }
   | { name: 'index' }
   | { name: 'index-guide'; back: View }
@@ -103,7 +105,7 @@ export default function App() {
     case 'trends':
       return <Trends go={setView} />
     case 'settings':
-      return <SettingsView settings={settings} go={setView} onWalkthrough={() => setTour(true)} />
+      return <SettingsView settings={settings} section={view.section} go={setView} onWalkthrough={() => setTour(true)} />
     case 'invites':
       return <Invites go={setView} />
     case 'index':
