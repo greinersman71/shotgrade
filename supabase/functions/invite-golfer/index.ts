@@ -71,49 +71,52 @@ export async function handle(input: unknown, deps: Deps): Promise<Result> {
 export default {
   fetch: withSupabase({ auth: 'user' }, async (req: Request, ctx) => {
     if (req.method !== 'POST') return Response.json({ error: 'bad_request' }, { status: 405 })
-    const db = ctx.supabaseAdmin
-    const callerId = ctx.userClaims?.id
+    // Database reads and writes go through the caller's own signed-in client, so the same rules as
+    // the app apply (only admins may touch the allowlist) and no extra table rights are needed.
+    // The project's secret key is used only for Supabase Auth's admin calls (invite, look up, delete).
+    const db = ctx.supabase
     const must = (error: { message: string } | null) => {
       if (error) throw new Error(error.message)
     }
     const deps: Deps = {
       async callerIsAdmin() {
-        if (!callerId) return false
-        const { data } = await db.from('profiles').select('is_admin').eq('id', callerId).maybeSingle()
-        return !!data?.is_admin
+        const { data, error } = await db.rpc('is_admin')
+        must(error)
+        return data === true
       },
       async allow(email, note) {
-        const { error } = await db
-          .from('allowlist')
-          .upsert({ email, note, invited_by: callerId }, { onConflict: 'email', ignoreDuplicates: true })
+        // invited_by defaults to the caller (auth.uid()).
+        const { error } = await db.from('allowlist').upsert({ email, note }, { onConflict: 'email', ignoreDuplicates: true })
         must(error)
       },
       async disallow(email) {
         must((await db.from('allowlist').delete().eq('email', email)).error)
       },
       async findUser(email) {
-        const { data } = await db.from('profiles').select('id').eq('email', email).maybeSingle()
+        const { data, error } = await db.from('profiles').select('id').eq('email', email).maybeSingle()
+        must(error)
         if (!data) return null
-        const { data: u, error } = await db.auth.admin.getUserById(data.id)
-        if (error || !u?.user) return null
-        return { id: data.id, confirmed: !!u.user.email_confirmed_at }
+        const { data: u, error: authError } = await ctx.supabaseAdmin.auth.admin.getUserById(data.id)
+        must(authError)
+        return { id: data.id, confirmed: !!u?.user?.email_confirmed_at }
       },
       async sendInvite(email) {
-        const { error } = await db.auth.admin.inviteUserByEmail(email)
+        const { error } = await ctx.supabaseAdmin.auth.admin.inviteUserByEmail(email)
         if (!error) return null
         const e = error as { status?: number; code?: string; message?: string }
         return { status: e.status, code: e.code, message: e.message }
       },
       async deleteUser(id) {
-        must((await db.auth.admin.deleteUser(id)).error)
+        must((await ctx.supabaseAdmin.auth.admin.deleteUser(id)).error)
       },
     }
     const input = await req.json().catch(() => null)
     try {
       const { status, body } = await handle(input, deps)
       return Response.json(body, { status })
-    } catch {
-      return Response.json({ error: 'server' }, { status: 500 })
+    } catch (e) {
+      // Say what went wrong (never secrets: these are database or Auth error messages).
+      return Response.json({ error: 'server', detail: e instanceof Error ? e.message : String(e) }, { status: 500 })
     }
   }),
 }

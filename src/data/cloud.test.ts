@@ -51,5 +51,6 @@ describe('emailed invites', () => {
     expect(inviteEmailError(429, 'rate_limited')).toMatch(/by text/)
     expect(inviteEmailError(404)).toMatch(/send it myself/)
     expect(inviteEmailError(409, 'already_member')).toMatch(/already signed up/)
+    expect(inviteEmailError(500, 'server', 'permission denied for table profiles')).toContain('permission denied for table profiles')
   })
 })

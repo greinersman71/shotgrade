@@ -133,7 +133,7 @@ export async function addInvite(email: string, note: string): Promise<void> {
 }
 
 /** Calls the invite-golfer Edge Function; returns its status and JSON (status 0 when unreachable). */
-export type InviteInvoke = (body: Record<string, unknown>) => Promise<{ status: number; body: { error?: string; allowed?: boolean } }>
+export type InviteInvoke = (body: Record<string, unknown>) => Promise<{ status: number; body: { error?: string; allowed?: boolean; detail?: string } }>
 
 const invokeInvite: InviteInvoke = async (body) => {
   const { error } = await need().functions.invoke('invite-golfer', { body })
@@ -144,7 +144,7 @@ const invokeInvite: InviteInvoke = async (body) => {
 }
 
 /** What to tell the admin when the invite email could not be sent. */
-export function inviteEmailError(status: number, code?: string): string {
+export function inviteEmailError(status: number, code?: string, detail?: string): string {
   if (code === 'already_member') return 'That golfer has already signed up.'
   if (code === 'rate_limited' || status === 429)
     return "Too many emails sent this hour, so this one didn't go. They're on the list: send the invite by text instead."
@@ -153,13 +153,13 @@ export function inviteEmailError(status: number, code?: string): string {
   if (code === 'not_admin' || status === 403) return 'Only admins can send invites.'
   if (status === 404) return "Invite emails aren't set up yet. Use Add and send it myself."
   if (status === 0) return 'No connection. Try again when you have signal.'
-  return `Invite email failed (${status}). Use Add and send it myself.`
+  return `Invite email failed (${status}${detail ? `: ${detail}` : ''}). Use Add and send it myself.`
 }
 
 /** Allowlist the email and send the Invite email from the ShotGrade sender. */
 export async function emailInvite(email: string, note: string, invoke: InviteInvoke = invokeInvite): Promise<void> {
   const r = await invoke({ action: 'invite', email: normalizeEmail(email), note: note.trim() })
-  if (r.status !== 200) throw new InviteEmailError(inviteEmailError(r.status, r.body?.error), !!r.body?.allowed)
+  if (r.status !== 200) throw new InviteEmailError(inviteEmailError(r.status, r.body?.error, r.body?.detail), !!r.body?.allowed)
 }
 
 /** The invite email failed; `allowed` is true when the golfer was still added to the list. */
