@@ -63,9 +63,15 @@ h3 { margin: 0.2rem 0 0.6rem; }
 .par-grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; }
 .par-cell { display: flex; flex-direction: column; align-items: center; padding: 6px 0; border: 1px solid var(--line); background: #fff; border-radius: 8px; }
 
-.topbar { display: grid; grid-template-columns: 64px 1fr 96px; align-items: center; margin-bottom: 8px; }
+.topbar { display: grid; grid-template-columns: 96px 1fr 96px; align-items: center; margin-bottom: 8px; }
+.topbar > .link { justify-self: start; }
 .topbar-title { text-align: center; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .topbar > div:last-child { text-align: right; }
+.topbar-title.large { font-size: 1.35rem; font-weight: 800; color: var(--green); }
+.settings h2 { padding-bottom: 6px; border-bottom: 1px solid var(--line); margin-top: 1.8rem; }
+.settings-sub { font-size: 0.92rem; margin: 1rem 0 0.3rem; }
+.btn.small-btn { padding: 8px 12px; font-size: 0.9rem; flex: none; }
+.btn.outline { border: 2px solid var(--green); color: var(--green); }
 
 /* Play */
 .play { display: flex; flex-direction: column; min-height: 100dvh; }

@@ -36,7 +36,7 @@ export const STEPS: TutorialStep[] = [
   },
   {
     id: 'grade',
-    title: 'Grade each shot',
+    title: 'Grade Each Shot',
     body: (
       <>
         <p>
@@ -54,7 +54,7 @@ export const STEPS: TutorialStep[] = [
   },
   {
     id: 'miss',
-    title: 'Add a miss',
+    title: 'Add a Miss',
     body: (
       <>
         <p>
@@ -68,7 +68,7 @@ export const STEPS: TutorialStep[] = [
   },
   {
     id: 'hole',
-    title: 'Finish the hole',
+    title: 'Finish the Hole',
     body: (
       <>
         <p>
@@ -85,7 +85,7 @@ export const STEPS: TutorialStep[] = [
   },
   {
     id: 'report',
-    title: 'Read your report',
+    title: 'Read Your Report',
     body: (
       <>
         <p>

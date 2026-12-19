@@ -45,7 +45,7 @@ export function Invites({ go }: { go: (v: View) => void }) {
 
   return (
     <div className="page">
-      <TopBar title="Invite golfers" onBack={() => go({ name: 'settings' })} />
+      <TopBar title="Invite Golfers" onBack={() => go({ name: 'settings' })} />
       <p className="muted small">
         Only emails on this list can create an account. Each golfer sees only their own rounds.
       </p>
@@ -85,7 +85,7 @@ export function Invites({ go }: { go: (v: View) => void }) {
 
       {sent && <InviteShare email={sent} onDone={() => setSent(null)} />}
 
-      <h2>Waiting to sign up ({pending.length})</h2>
+      <h2>Waiting to Sign Up ({pending.length})</h2>
       {members && pending.length === 0 && <p className="muted small">No open invites.</p>}
       {pending.map((m) => (
         <div key={m.email} className="card">
@@ -123,7 +123,7 @@ export function Invites({ go }: { go: (v: View) => void }) {
         </div>
       ))}
 
-      <h2>Signed up ({joined.length})</h2>
+      <h2>Signed Up ({joined.length})</h2>
       {joined.map((m) => (
         <div key={m.email} className="card">
           <div className="row-between">

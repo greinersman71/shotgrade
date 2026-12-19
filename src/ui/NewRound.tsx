@@ -70,8 +70,8 @@ export function NewRound({ go }: { go: (v: View) => void }) {
 
   return (
     <div className="page">
-      <TopBar title="New round" onBack={() => go({ name: 'home' })} />
-      <h2>Course and tees</h2>
+      <TopBar title="New Round" onBack={() => go({ name: 'home' })} />
+      <h2>Course and Tees</h2>
       <div className="list">
         {courses.map((c) => (
           <button key={c.id} className={`card selectable ${c.id === courseId ? 'on' : ''}`} onClick={() => setCourseId(c.id)}>
@@ -112,7 +112,7 @@ export function NewRound({ go }: { go: (v: View) => void }) {
         Date
         <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
       </label>
-      <h2>Conditions (optional)</h2>
+      <h2>Conditions (Optional)</h2>
       <label className="field">
         Temperature
         <input placeholder="e.g. Mid-40s °F" value={temperature} onChange={(e) => setTemperature(e.target.value)} />
@@ -128,7 +128,17 @@ export function NewRound({ go }: { go: (v: View) => void }) {
   )
 }
 
-export function TopBar({ title, onBack, right }: { title: string; onBack?: () => void; right?: React.ReactNode }) {
+export function TopBar({
+  title,
+  onBack,
+  right,
+  large = false,
+}: {
+  title: string
+  onBack?: () => void
+  right?: React.ReactNode
+  large?: boolean
+}) {
   return (
     <div className="topbar">
       {onBack ? (
@@ -138,7 +148,7 @@ export function TopBar({ title, onBack, right }: { title: string; onBack?: () =>
       ) : (
         <span />
       )}
-      <div className="topbar-title">{title}</div>
+      <div className={`topbar-title${large ? ' large' : ''}`}>{title}</div>
       <div>{right}</div>
     </div>
   )
@@ -153,7 +163,7 @@ function CourseEditor({ onSave, onCancel }: { onSave: (c: CourseSnapshot) => voi
   const valid = name.trim() && tee.trim()
   return (
     <div className="page">
-      <TopBar title="Add course" onBack={onCancel} />
+      <TopBar title="Add Course" onBack={onCancel} />
       <p className="muted small">
         Enter the pars from the scorecard. Tip: Find a course can fill this in for you.
       </p>
@@ -175,7 +185,7 @@ function CourseEditor({ onSave, onCancel }: { onSave: (c: CourseSnapshot) => voi
           <input inputMode="numeric" value={slope} onChange={(e) => setSlope(e.target.value)} />
         </label>
       </div>
-      <h2>Pars (tap to change) · Total {pars.reduce((a, b) => a + b, 0)}</h2>
+      <h2>Pars (Tap to Change) · Total {pars.reduce((a, b) => a + b, 0)}</h2>
       <div className="par-grid">
         {pars.map((p, i) => (
           <button

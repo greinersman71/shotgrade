@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db, DEFAULT_SETTINGS, requestPersistentStorage } from './data/db'
+import { db, DEFAULT_SETTINGS, normalizeSettings, requestPersistentStorage } from './data/db'
 import { Home } from './ui/Home'
 import { NewRound } from './ui/NewRound'
 import { Play } from './ui/Play'
@@ -37,7 +37,7 @@ function initialView(): View {
 
 export default function App() {
   const [view, setView] = useState<View>(initialView)
-  const settings = useLiveQuery(() => db.settings.get('me'), []) ?? DEFAULT_SETTINGS
+  const settings = normalizeSettings(useLiveQuery(() => db.settings.get('me'), []) ?? DEFAULT_SETTINGS)
 
   const [howTo, setHowTo] = useState(() => location.hash === HOW_TO_HASH)
   const [tour, setTour] = useState(() => !walkthroughSeen())

@@ -48,7 +48,7 @@ export function CourseSearch({
   if (!signedIn)
     return (
       <div className="page">
-        <TopBar title="Find a course" onBack={onCancel} />
+        <TopBar title="Find a Course" onBack={onCancel} />
         <p>Course search is for signed-in golfers. Sign in under Settings &gt; Account, then come back here.</p>
         <button className="btn primary big" onClick={onSettings}>
           Open Settings
@@ -63,7 +63,7 @@ export function CourseSearch({
     const tees = teeOptions(course)
     return (
       <div className="page">
-        <TopBar title="Pick tees" onBack={() => setCourse(null)} />
+        <TopBar title="Pick Tees" onBack={() => setCourse(null)} />
         <h2>{courseTitle(course)}</h2>
         <p className="muted small">{placeLine(course)}</p>
         {tees.length === 0 && (
@@ -99,7 +99,7 @@ export function CourseSearch({
 
   return (
     <div className="page">
-      <TopBar title="Find a course" onBack={onCancel} />
+      <TopBar title="Find a Course" onBack={onCancel} />
       <form
         onSubmit={(e) => {
           e.preventDefault()

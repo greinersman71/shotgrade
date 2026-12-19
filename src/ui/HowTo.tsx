@@ -7,7 +7,7 @@ export function HowTo({ onOpenApp }: { onOpenApp: () => void }) {
     <div className="page howto">
       <BrandBlock />
       <div className="pmi">PLAY. MEASURE. IMPROVE.</div>
-      <h1 className="howto-title">How to use ShotGrade</h1>
+      <h1 className="howto-title">How to Use ShotGrade</h1>
       <p className="muted">Two minutes to read. About two seconds a shot on the course.</p>
 
       {TUTORIAL_VIDEO_ID && (
@@ -22,7 +22,7 @@ export function HowTo({ onOpenApp }: { onOpenApp: () => void }) {
         </div>
       )}
 
-      <h2>Get set up</h2>
+      <h2>Get Set Up</h2>
       <ol className="howto-setup">
         <li>
           On your iPhone, open <strong>{`${location.host}${location.pathname}`.replace(/\/$/, '')}</strong> in Safari. Tap{' '}
@@ -53,7 +53,7 @@ export function HowTo({ onOpenApp }: { onOpenApp: () => void }) {
         </section>
       ))}
 
-      <h2>Grading guide</h2>
+      <h2>Grading Guide</h2>
       <ul className="small">
         <li>
           <strong>A</strong> Excellent: essentially the shot you intended.

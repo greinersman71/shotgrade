@@ -43,9 +43,14 @@ export function Account({ go }: { go: (v: View) => void }) {
     return (
       <>
         <h2>Account</h2>
-        <div className="card">
-          <div className="card-title">Signed in</div>
-          <div className="muted small">{session.user.email}</div>
+        <div className="card row-between">
+          <div>
+            <div className="card-title">Signed In</div>
+            <div className="muted small">{session.user.email}</div>
+          </div>
+          <button className="btn small-btn" disabled={busy} onClick={() => run(signOut)}>
+            Sign out
+          </button>
         </div>
         <SyncPanel userId={session.user.id} email={session.user.email} />
         {isAdmin && (
@@ -53,10 +58,6 @@ export function Account({ go }: { go: (v: View) => void }) {
             Invite golfers
           </button>
         )}
-        <button className="btn" disabled={busy} onClick={() => run(signOut)}>
-          Sign out
-        </button>
-        <p className="muted small">Signing out keeps your rounds on this device.</p>
       </>
     )
   }
@@ -250,7 +251,7 @@ function SyncPanel({ userId, email }: { userId: string; email?: string }) {
       </div>
       {backups.length > 0 && (
         <>
-          <h3 className="small">Copies replaced by a newer edit</h3>
+          <h3 className="small">Copies Replaced by a Newer Edit</h3>
           <p className="muted small">
             The same round was changed on two devices before syncing, so the newer edit was kept. Restore a copy to make it
             the current version again.

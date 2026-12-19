@@ -1,18 +1,13 @@
 import { useState } from 'react'
 import { saveRound, saveSettings, type Settings } from '../data/db'
 import { parseRoundJson } from '../data/export'
-import type { MissMode } from '../domain/types'
 import { TopBar } from './NewRound'
 import type { View } from '../App'
 import { Account } from './Account'
 import { HOW_TO_HASH } from './tutorial'
 
-const MODES: { id: MissMode; title: string; desc: string }[] = [
-  { id: 'prompt', title: 'Prompt on C/D shots (default)', desc: 'Ask why after a poor or costly shot. You can skip.' },
-  { id: 'required', title: 'Required on C/D shots', desc: 'Pick a reason (or Unknown) before the shot saves.' },
-  { id: 'optional', title: 'Optional', desc: 'Never asked. Tap any recorded shot to add a reason.' },
-  { id: 'off', title: 'Off', desc: 'Record only category and grade.' },
-]
+/** One switch: on = ask after C/D shots (skippable), off = never ask; tap any shot to add a reason. */
+const asksForMiss = (s: Settings) => s.missMode === 'prompt' || s.missMode === 'required'
 
 export function SettingsView({
   settings,
@@ -35,11 +30,40 @@ export function SettingsView({
     }
   }
 
+  const asking = asksForMiss(settings)
+
   return (
-    <div className="page">
-      <TopBar title="Settings" onBack={() => go({ name: 'home' })} />
+    <div className="page settings">
+      <TopBar title="Settings" large onBack={() => go({ name: 'home' })} />
       <Account go={go} />
-      <h2>How ShotGrade works</h2>
+
+      <h2>Miss Reasons</h2>
+      <label className="toggle">
+        <input
+          type="checkbox"
+          checked={asking}
+          onChange={(e) => saveSettings({ ...settings, missMode: e.target.checked ? 'prompt' : 'optional' })}
+        />
+        Ask for a Miss Reason After C/D Shots
+      </label>
+      <p className="muted small">
+        {asking
+          ? 'After a poor or costly shot, ShotGrade asks why. You can skip it.'
+          : 'ShotGrade never asks during play. Tap any recorded shot, of any grade, to add a reason.'}{' '}
+        Either way, the end-of-hole review lists C/D shots that still need a reason.
+      </p>
+      {asking && (
+        <label className="toggle">
+          <input
+            type="checkbox"
+            checked={settings.missOnGood}
+            onChange={(e) => saveSettings({ ...settings, missOnGood: e.target.checked })}
+          />
+          Also allow miss reasons on A/B shots (e.g. a good shot that missed right)
+        </label>
+      )}
+
+      <h2>Help &amp; Guides</h2>
       <div className="settings-help">
         <button className="btn" onClick={onWalkthrough}>
           Show the walkthrough
@@ -48,28 +72,7 @@ export function SettingsView({
           How-to page
         </a>
       </div>
-      <h2>Miss reasons</h2>
-      <div className="list">
-        {MODES.map((m) => (
-          <button
-            key={m.id}
-            className={`card selectable ${settings.missMode === m.id ? 'on' : ''}`}
-            onClick={() => saveSettings({ ...settings, missMode: m.id })}
-          >
-            <div className="card-title">{m.title}</div>
-            <div className="muted small">{m.desc}</div>
-          </button>
-        ))}
-      </div>
-      <label className="toggle">
-        <input
-          type="checkbox"
-          checked={settings.missOnGood}
-          onChange={(e) => saveSettings({ ...settings, missOnGood: e.target.checked })}
-        />
-        Allow miss reasons on A/B shots (e.g. a good shot that missed right)
-      </label>
-      <h2>Grading guide</h2>
+      <h3 className="settings-sub">Grading Guide</h3>
       <p className="small">
         Grade <strong>execution</strong> against the shot you intended, not just where the ball finished.
       </p>
@@ -87,6 +90,7 @@ export function SettingsView({
           <strong>D</strong> Costly: a severe miss or breakdown.
         </li>
       </ul>
+
       <h2>Data</h2>
       <p className="small">
         Restore a round from a file you exported from a report, for example to move it from another device.
