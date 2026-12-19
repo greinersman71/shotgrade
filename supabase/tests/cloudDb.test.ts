@@ -203,3 +203,15 @@ describe.skipIf(!enabled)('cloud database: invite screen', () => {
     expect(pal().signed_up_at).toBeTruthy()
   })
 })
+
+describe.skipIf(!enabled)('cloud database: course cache', () => {
+  it('lets the course-lookup function (secret key) use the cache, and golfers not at all', () => {
+    const asService = (sql: string) => admin(`begin; set local role service_role;\n${sql}\ncommit;`)
+    asService(`insert into public.course_cache (cache_key, body) values ('search:raleigh', '{"courses":[]}')
+               on conflict (cache_key) do update set body = excluded.body, fetched_at = now();`)
+    asService(`insert into public.course_cache (cache_key, body) values ('search:raleigh', '{"courses":[1]}')
+               on conflict (cache_key) do update set body = excluded.body, fetched_at = now();`)
+    expect(asService(`select body->>'courses' from public.course_cache where cache_key = 'search:raleigh';`)).toBe('[1]')
+    expect(fails(() => as(GARY, `select * from public.course_cache;`))).toMatch(/permission denied/)
+  })
+})
