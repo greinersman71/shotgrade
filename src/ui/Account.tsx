@@ -4,15 +4,13 @@ import { db, saveRound } from '../data/db'
 import { claimDevice, resetDeviceFor } from '../data/sync'
 import { syncNow, useSyncStatus } from '../data/syncRunner'
 import { fmtDate } from './format'
-import { cloudConfigured, isValidCode, sendCode, signOut, useIsAdmin, useSession, verifyCode } from '../data/cloud'
-import type { View } from '../App'
+import { cloudConfigured, isValidCode, sendCode, signOut, useSession, verifyCode } from '../data/cloud'
 import { clearFriendsCache } from '../data/friends'
 import { clearCachedName, MAX_NAME, saveDisplayName, useDisplayName } from '../data/profile'
 
 /** Settings > Account: sign in with an emailed code. Invite-only; rounds always stay on this device too. */
-export function Account({ go }: { go: (v: View) => void }) {
+export function Account() {
   const session = useSession()
-  const isAdmin = useIsAdmin(session?.user.id)
   const displayName = useDisplayName(session?.user.id)
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
@@ -23,12 +21,11 @@ export function Account({ go }: { go: (v: View) => void }) {
   if (!cloudConfigured) {
     return (
       <>
-        <h2>Account</h2>
         <p className="muted small">Accounts aren't switched on in this version yet. Your rounds stay on this device.</p>
       </>
     )
   }
-  if (session === undefined) return <h2>Account</h2>
+  if (session === undefined) return null
 
   const run = async (f: () => Promise<void>) => {
     setBusy(true)
@@ -45,14 +42,13 @@ export function Account({ go }: { go: (v: View) => void }) {
   if (session) {
     return (
       <>
-        <h2>Account</h2>
         <div className="card signed-in">
           <div className="signed-in-who">
             <div className="card-title">{displayName ?? 'Signed In'}</div>
             <div className="muted small">{session.user.email}</div>
           </div>
           <button
-            className="btn small-btn"
+            className="btn outline small-btn"
             disabled={busy}
             onClick={() =>
               run(async () => {
@@ -67,18 +63,12 @@ export function Account({ go }: { go: (v: View) => void }) {
         </div>
         <NameField key={displayName ?? ''} userId={session.user.id} current={displayName} />
         <SyncPanel userId={session.user.id} email={session.user.email} />
-        {isAdmin && (
-          <button className="btn wide" onClick={() => go({ name: 'invites' })}>
-            Invite golfers
-          </button>
-        )}
       </>
     )
   }
 
   return (
     <>
-      <h2>Account</h2>
       <p className="muted small">ShotGrade accounts are invite-only. Sign in with the email you were invited with.</p>
       {step === 'email' ? (
         <form
@@ -334,7 +324,7 @@ function NameField({ userId, current }: { userId: string; current: string | null
               setMsg(null)
             }}
           />
-          <button className="btn small-btn" type="submit" disabled={busy || !changed}>
+          <button className="btn outline small-btn" type="submit" disabled={busy || !changed}>
             {busy ? 'Saving…' : 'Save'}
           </button>
         </div>

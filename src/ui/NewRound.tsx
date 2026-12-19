@@ -74,7 +74,7 @@ export function NewRound({ go }: { go: (v: View) => void }) {
           setSearching(false)
           setEditing(true)
         }}
-        onSettings={() => go({ name: 'settings' })}
+        onSettings={() => go({ name: 'settings', section: 'account' })}
         onPick={async (c, all) => {
           await saveCourse(c)
           await saveNewCourses(all)
