@@ -68,7 +68,7 @@ The first emails from a new Gmail sender usually land in **Spam**. Mark one "Not
 
 Course search runs in a small Supabase **Edge Function** called `course-lookup`. The GolfCourseAPI key is stored only as a Supabase secret: it is never in the app, the repo, GitHub or anyone's phone. Only signed-in golfers can use it, and every answer is saved in the database and shared, so the free plan's 35 lookups a day go a long way.
 
-1. **Run the cache table:** **SQL Editor > New query**, paste the whole of `supabase/migrations/0005_course_cache.sql`, click **Run**.
+1. **Run the cache table:** **SQL Editor > New query**, paste the whole of `supabase/migrations/0005_course_cache.sql`, click **Run**. Then do the same with `0009_course_cache_grants.sql`, which lets the function use the table.
 2. **Save the key as a secret:** left sidebar **Edge Functions > Secrets**. Under *Add new secrets*, Key = `GOLFCOURSE_API_KEY`, Value = your GolfCourseAPI key (golfcourseapi.com > your account). Click **Save**.
 3. **Create the function:** **Edge Functions > Functions > Deploy a new function > Via Editor**.
    - Name it exactly `course-lookup`.
