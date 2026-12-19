@@ -47,7 +47,7 @@ export function ReportBody({ round, go, friend }: { round: Round; go: (v: View) 
   const roundId = round.id
   const s = computeRoundStats(round)
   const cats = (['T', 'A', 'S', 'R', 'P'] as Category[]).filter((c) => s.byCategory[c].graded > 0)
-  const recap = buildRecap(round)
+  const recap = buildRecap(round, friend?.name)
   const misses = (Object.entries(s.misses) as [Miss, number][]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1])
   const maxMiss = Math.max(1, ...misses.map(([, n]) => n))
   const base = `ShotGrade_${round.date}_${round.course.name.replace(/\W+/g, '_')}`

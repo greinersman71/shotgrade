@@ -237,7 +237,21 @@ function stretchTrend(holes: HoleRecord[]): Insight | null {
   }
 }
 
-export function buildRecap(round: Pick<Round, 'holes'>): Insight[] {
+/**
+ * Recap for a round. Pass `name` for a friend's round, so the insights speak about them
+ * ("Putting was Mike's MVP") instead of to you.
+ */
+export function buildRecap(round: Pick<Round, 'holes'>, name?: string): Insight[] {
+  const insights = recapInsights(round)
+  return name ? insights.map((x) => ({ ...x, title: aboutFriend(x.title, name), detail: aboutFriend(x.detail, name) })) : insights
+}
+
+/** Rewrites second-person recap wording ("you", "your") to name a friend instead. */
+export function aboutFriend(text: string, name: string): string {
+  return text.replace(/\byour\b/gi, `${name}'s`).replace(/\byou\b/gi, name)
+}
+
+function recapInsights(round: Pick<Round, 'holes'>): Insight[] {
   const holes = playedHoles(round)
   const st = computeRoundStats(round)
   if (st.overall.graded < 10) return []

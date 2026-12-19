@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildRecap } from './recap'
+import { aboutFriend, buildRecap } from './recap'
 import { computeRoundStats } from './stats'
 import { buildRound001 } from './round001'
 import { parseSequence } from './codes'
@@ -108,5 +108,23 @@ describe('recap guards', () => {
   it('says nothing for a barely started round', () => {
     const r = buildRound001()
     expect(buildRecap({ holes: r.holes.slice(0, 2) })).toEqual([])
+  })
+})
+
+describe('recap for a friend’s round', () => {
+  it('names the friend instead of speaking to you', () => {
+    const mine = buildRecap(buildRound001())
+    const theirs = buildRecap(buildRound001(), 'Mike')
+    expect(theirs.map((x) => x.id)).toEqual(mine.map((x) => x.id))
+    const text = theirs.map((x) => `${x.title} ${x.detail}`).join(' ')
+    expect(text).not.toMatch(/\byou(r)?\b/i)
+    expect(mine.some((x) => /your MVP/.test(x.title))).toBe(true)
+    expect(theirs.some((x) => /Mike's MVP/.test(x.title))).toBe(true)
+  })
+  it('rewrites every second-person phrase the recap uses', () => {
+    expect(aboutFriend('Par 3s cost you 5 strokes', 'Mike')).toBe('Par 3s cost Mike 5 strokes')
+    expect(aboutFriend('Holes 10–13 got away from you', 'Mike')).toBe('Holes 10–13 got away from Mike')
+    expect(aboutFriend('You graded 30 of 35 putts A or B', 'Mike')).toBe('Mike graded 30 of 35 putts A or B')
+    expect(aboutFriend('Holes 5–8 were your best stretch', 'Mike')).toBe("Holes 5–8 were Mike's best stretch")
   })
 })
