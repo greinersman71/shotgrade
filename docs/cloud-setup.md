@@ -73,7 +73,8 @@ Course search runs in a small Supabase **Edge Function** called `course-lookup`.
 3. **Create the function:** **Edge Functions > Functions > Deploy a new function > Via Editor**.
    - Name it exactly `course-lookup`.
    - Delete the sample code, then paste the whole of [`supabase/functions/course-lookup/index.ts`](../supabase/functions/course-lookup/index.ts) (open it on GitHub and use the **Raw** or **Copy** button).
-   - Click **Deploy function**. Leave **Verify JWT** turned on (the default): it stops anyone who isn't signed in.
+   - Click **Deploy function**.
+   - In the function's **Details**, turn **Verify JWT with legacy secret** off, as the dashboard recommends. The function checks the golfer's sign-in itself (against the project's signing keys) and turns away anyone who isn't signed in.
 4. **Try it:** in the app (signed in), **New round > Find a course**, search for a course. The first search spends a lookup; the same search again, from any golfer, is answered from the database.
 
 If you later change the function file in the repo, open **Edge Functions > course-lookup > Code**, paste the new version and deploy again. To change the key, edit the secret; no redeploy needed.
