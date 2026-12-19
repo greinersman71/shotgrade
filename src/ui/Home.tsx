@@ -11,6 +11,7 @@ import { useSession } from '../data/cloud'
 import { greeting, useDisplayName } from '../data/profile'
 import { tableLine } from '../domain/sgIndex'
 import { fmtIndex, useIndexSummary } from './useIndex'
+import { FriendRequestsLine } from './Friends'
 
 export function Home({ go }: { go: (v: View) => void }) {
   const rounds = useLiveQuery(() => db.rounds.orderBy('date').reverse().toArray(), [])
@@ -45,6 +46,8 @@ export function Home({ go }: { go: (v: View) => void }) {
           <span className="index-chev" aria-hidden="true">›</span>
         </button>
       )}
+
+      <FriendRequestsLine go={go} />
 
       <button className="btn primary big" onClick={() => go({ name: 'new' })}>
         Start a round

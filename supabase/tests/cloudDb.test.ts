@@ -203,3 +203,96 @@ describe.skipIf(!enabled)('cloud database: invite screen', () => {
     expect(pal().signed_up_at).toBeTruthy()
   })
 })
+
+describe.skipIf(!enabled)('cloud database: friends', () => {
+  const PAL = '33333333-3333-3333-3333-333333333333'
+  type Friend = { friend_id: string; display_name: string | null; status: string; incoming: boolean; i_share: string; they_share: string | null; index_info: { index?: number; rounds: number; entries?: unknown[] } | null }
+  const list = (uid: string): Friend[] => JSON.parse(as(uid, `select coalesce(jsonb_agg(f), '[]') from public.friend_list() f;`))
+  const friendRounds = (uid: string, friend: string): { id: string }[] =>
+    JSON.parse(as(uid, `select coalesce(jsonb_agg(r), '[]') from public.friend_rounds('${friend}') r;`))
+  const snapshot = (uid: string, index: number) =>
+    as(
+      uid,
+      `insert into public.index_snapshots (sg_index, rounds, last_round_date, entries) values (${index}, 5, '2026-12-01', '[{"gross": 90}]')
+       on conflict (owner_id) do update set sg_index = excluded.sg_index;`,
+    )
+
+  it('keeps friendships and snapshots private to their functions', () => {
+    expect(fails(() => as(GARY, `select * from public.friendships;`))).toMatch(/permission denied/)
+    snapshot(GARY, 18.2)
+    snapshot(BUDDY, 12.4)
+    expect(as(BUDDY, `select count(*) from public.index_snapshots;`)).toBe('1')
+    expect(as(BUDDY, `update public.index_snapshots set sg_index = 0 where owner_id = '${GARY}' returning 1;`)).toBe('')
+    expect(fails(() => as(null, `select * from public.friend_list();`))).toMatch(/permission denied/)
+  })
+
+  it('suggests golfers you invited or who invited you', () => {
+    admin(`update public.allowlist set invited_by = '${GARY}' where email = 'buddy@example.com';`)
+    const sugg = (uid: string) =>
+      JSON.parse(as(uid, `select coalesce(jsonb_agg(s.email), '[]') from public.friend_suggestions() s;`))
+    expect(sugg(GARY)).toEqual(['buddy@example.com'])
+    expect(sugg(BUDDY)).toEqual(['gary@example.com'])
+    expect(sugg(PAL)).toEqual([])
+  })
+
+  it('sends a request by email, which the other golfer accepts', () => {
+    expect(fails(() => as(GARY, `select public.request_friend('nobody@example.com');`))).toMatch(/Invite them first/)
+    expect(fails(() => as(GARY, `select public.request_friend('gary@example.com');`))).toMatch(/your own email/)
+    expect(as(GARY, `select public.request_friend(' Buddy@Example.com ');`)).toBe('sent')
+    expect(as(GARY, `select public.request_friend('buddy@example.com');`)).toBe('sent')
+    const g = list(GARY)[0]
+    expect(g).toMatchObject({ friend_id: BUDDY, display_name: 'Buddy', status: 'pending', incoming: false, they_share: null, index_info: null })
+    expect(list(BUDDY)[0]).toMatchObject({ friend_id: GARY, status: 'pending', incoming: true })
+    // Only the golfer who was asked can accept.
+    expect(fails(() => as(GARY, `select public.respond_friend('${BUDDY}', true);`))).toMatch(/No request/)
+    as(BUDDY, `select public.respond_friend('${GARY}', true);`)
+    expect(list(GARY)[0]).toMatchObject({ status: 'accepted', i_share: 'index', they_share: 'index' })
+  })
+
+  it('shows Index Only by default: the number and rounds, no scorecards or rounds', () => {
+    const b = list(GARY)[0].index_info!
+    expect(b.index).toBe(12.4)
+    expect(b.rounds).toBe(5)
+    expect(b.entries).toBeUndefined()
+    expect(friendRounds(GARY, BUDDY)).toEqual([])
+  })
+
+  it('adds scorecards at Index Rounds and full rounds at All Rounds, for that friend only', () => {
+    as(BUDDY, `select public.set_share_level('${GARY}', 'index_rounds');`)
+    expect(list(GARY)[0].index_info!.entries).toEqual([{ gross: 90 }])
+    expect(friendRounds(GARY, BUDDY)).toEqual([])
+    as(BUDDY, `select public.set_share_level('${GARY}', 'all_rounds');`)
+    const rounds = friendRounds(GARY, BUDDY)
+    expect(rounds.length).toBe(1)
+    expect(JSON.parse(as(BUDDY, `select coalesce(jsonb_agg(round), '[]') from public.rounds_since(null);`))).toContainEqual(rounds[0])
+    // Buddy's sharing doesn't open Gary's rounds to Buddy.
+    expect(friendRounds(BUDDY, GARY)).toEqual([])
+    expect(list(BUDDY)[0].index_info!.entries).toBeUndefined()
+    // Nor Buddy's rounds to anyone else.
+    expect(friendRounds(PAL, BUDDY)).toEqual([])
+    expect(fails(() => as(BUDDY, `select public.set_share_level('${GARY}', 'everything');`))).toMatch(/Unknown sharing level/)
+    expect(fails(() => as(BUDDY, `select public.set_share_level('${PAL}', 'all_rounds');`))).toMatch(/Not your friend/)
+  })
+
+  it('never lets a pending request see anything', () => {
+    expect(as(PAL, `select public.request_friend('buddy@example.com');`)).toBe('sent')
+    as(BUDDY, `select public.set_share_level('${PAL}', 'all_rounds');`)
+    expect(friendRounds(PAL, BUDDY)).toEqual([])
+    expect(list(PAL)[0].index_info).toBeNull()
+    as(BUDDY, `select public.respond_friend('${PAL}', false);`)
+    expect(list(PAL)).toEqual([])
+  })
+
+  it('accepts when you ask someone who already asked you', () => {
+    expect(as(PAL, `select public.request_friend('gary@example.com');`)).toBe('sent')
+    expect(as(GARY, `select public.request_friend('pal@example.com');`)).toBe('accepted')
+    expect(list(PAL)[0].status).toBe('accepted')
+  })
+
+  it('cuts off both sides at once when either removes the friend', () => {
+    as(GARY, `select public.remove_friend('${BUDDY}');`)
+    expect(friendRounds(GARY, BUDDY)).toEqual([])
+    expect(list(BUDDY).map((f) => f.friend_id)).toEqual([])
+    expect(list(GARY).map((f) => f.friend_id)).toEqual([PAL])
+  })
+})

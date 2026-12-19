@@ -6,6 +6,7 @@ import { syncNow, useSyncStatus } from '../data/syncRunner'
 import { fmtDate } from './format'
 import { cloudConfigured, isValidCode, sendCode, signOut, useIsAdmin, useSession, verifyCode } from '../data/cloud'
 import type { View } from '../App'
+import { clearFriendsCache } from '../data/friends'
 import { clearCachedName, MAX_NAME, saveDisplayName, useDisplayName } from '../data/profile'
 
 /** Settings > Account: sign in with an emailed code. Invite-only; rounds always stay on this device too. */
@@ -57,6 +58,7 @@ export function Account({ go }: { go: (v: View) => void }) {
               run(async () => {
                 await signOut()
                 clearCachedName()
+                clearFriendsCache()
               })
             }
           >

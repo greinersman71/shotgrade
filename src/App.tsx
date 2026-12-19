@@ -16,6 +16,8 @@ import { Walkthrough, walkthroughSeen } from './ui/Walkthrough'
 import { HOW_TO_HASH } from './ui/tutorial'
 import { cloud, supabaseApi, useSession } from './data/cloud'
 import { startAutoSync } from './data/syncRunner'
+import { Friends, FriendRoundView, FriendView } from './ui/Friends'
+import { IndexSnapshotSync } from './ui/IndexSnapshotSync'
 
 export type View =
   | { name: 'home' }
@@ -28,6 +30,9 @@ export type View =
   | { name: 'index' }
   | { name: 'index-guide'; back: View }
   | { name: 'course-details'; courseId: string; back: View }
+  | { name: 'friends' }
+  | { name: 'friend'; friendId: string }
+  | { name: 'friend-round'; friendId: string; roundId: string }
 
 const KEY = 'shotgrade.view'
 
@@ -74,6 +79,7 @@ export default function App() {
     <>
       {framed && <div className="preview-banner">Preview build. Rounds save in this browser only; export and print are off here.</div>}
       {howTo ? <HowTo onOpenApp={openApp} /> : screen()}
+      {userId && <IndexSnapshotSync userId={userId} />}
       {tour && !howTo && <Walkthrough onClose={() => setTour(false)} />}
     </>
   )
@@ -106,6 +112,12 @@ export default function App() {
       return <IndexGuide back={view.back} go={setView} />
     case 'course-details':
       return <CourseDetails courseId={view.courseId} back={view.back} go={setView} />
+    case 'friends':
+      return <Friends go={setView} />
+    case 'friend':
+      return <FriendView friendId={view.friendId} go={setView} />
+    case 'friend-round':
+      return <FriendRoundView friendId={view.friendId} roundId={view.roundId} go={setView} />
   }
   }
 }
