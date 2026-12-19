@@ -158,3 +158,22 @@ describe.skipIf(!enabled)('cloud database: courses', () => {
     expect(theirs.map((c: { id: string }) => c.id)).not.toContain('my-course')
   })
 })
+
+describe.skipIf(!enabled)('cloud database: invite screen', () => {
+  it('lists invites with sign-up and sync info for the admin only', () => {
+    const rows = JSON.parse(as(GARY, `select coalesce(jsonb_agg(m), '[]') from public.admin_members() m;`))
+    const buddy = rows.find((m: { email: string }) => m.email === 'buddy@example.com')
+    expect(buddy.signed_up_at).toBeTruthy()
+    expect(buddy.rounds).toBe(1)
+    const friend = rows.find((m: { email: string }) => m.email === 'friend@example.com')
+    expect(friend.signed_up_at).toBeNull()
+    expect(Object.keys(buddy)).not.toContain('grade')
+    expect(fails(() => as(BUDDY, `select * from public.admin_members();`))).toMatch(/Only admins/)
+  })
+
+  it('records who sent an invite and lets the admin remove one', () => {
+    as(GARY, `insert into public.allowlist (email) values ('pal@example.com');`)
+    expect(admin(`select invited_by from public.allowlist where email = 'pal@example.com';`)).toBe(GARY)
+    expect(as(GARY, `delete from public.allowlist where email = 'pal@example.com' returning email;`)).toBe('pal@example.com')
+  })
+})

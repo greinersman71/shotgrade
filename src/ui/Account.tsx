@@ -4,11 +4,13 @@ import { db, saveRound } from '../data/db'
 import { claimDevice, resetDeviceFor } from '../data/sync'
 import { syncNow, useSyncStatus } from '../data/syncRunner'
 import { fmtDate } from './format'
-import { cloudConfigured, isValidCode, sendCode, signOut, useSession, verifyCode } from '../data/cloud'
+import { cloudConfigured, isValidCode, sendCode, signOut, useIsAdmin, useSession, verifyCode } from '../data/cloud'
+import type { View } from '../App'
 
 /** Settings > Account: sign in with an emailed code. Invite-only; rounds always stay on this device too. */
-export function Account() {
+export function Account({ go }: { go: (v: View) => void }) {
   const session = useSession()
+  const isAdmin = useIsAdmin(session?.user.id)
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [step, setStep] = useState<'email' | 'code'>('email')
@@ -46,6 +48,11 @@ export function Account() {
           <div className="muted small">{session.user.email}</div>
         </div>
         <SyncPanel userId={session.user.id} email={session.user.email} />
+        {isAdmin && (
+          <button className="btn wide" onClick={() => go({ name: 'invites' })}>
+            Invite golfers
+          </button>
+        )}
         <button className="btn" disabled={busy} onClick={() => run(signOut)}>
           Sign out
         </button>

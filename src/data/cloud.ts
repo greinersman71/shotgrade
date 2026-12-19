@@ -80,3 +80,68 @@ export function supabaseApi(client: SupabaseClient): CloudApi {
     coursesSince: (since) => call('courses_since', { since }),
   }
 }
+
+/** Whether the signed-in golfer can manage invites. */
+export function useIsAdmin(userId: string | undefined): boolean {
+  const [result, setResult] = useState<{ id: string; admin: boolean } | null>(null)
+  useEffect(() => {
+    if (!cloud || !userId) return
+    let live = true
+    cloud
+      .from('profiles')
+      .select('is_admin')
+      .eq('id', userId)
+      .maybeSingle()
+      .then(({ data }) => live && setResult({ id: userId, admin: !!data?.is_admin }))
+    return () => {
+      live = false
+    }
+  }, [userId])
+  return !!userId && result?.id === userId && result.admin
+}
+
+export interface Member {
+  email: string
+  is_admin: boolean
+  invited_at: string
+  note: string | null
+  signed_up_at: string | null
+  rounds: number
+  last_synced_at: string | null
+}
+
+function need(): SupabaseClient {
+  if (!cloud) throw new Error('Accounts are not set up on this build.')
+  return cloud
+}
+
+export async function listMembers(): Promise<Member[]> {
+  const { data, error } = await need().rpc('admin_members')
+  if (error) throw new Error(error.message)
+  return data as Member[]
+}
+
+export const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim())
+
+export async function addInvite(email: string, note: string): Promise<void> {
+  const { error } = await need()
+    .from('allowlist')
+    .insert({ email: normalizeEmail(email), note: note.trim() || null })
+  if (error) throw new Error(error.code === '23505' ? 'That email is already invited.' : error.message)
+}
+
+export async function removeInvite(email: string): Promise<void> {
+  const { error } = await need().from('allowlist').delete().eq('email', email)
+  if (error) throw new Error(error.message)
+}
+
+/** The text to send a new golfer. */
+export function inviteMessage(email: string, appUrl: string): string {
+  return [
+    `You're invited to ShotGrade, the app where you grade every shot to see why you score what you score.`,
+    ``,
+    `1. On your iPhone, open ${appUrl} in Safari, tap Share, then Add to Home Screen.`,
+    `2. Open ShotGrade from your home screen, go to Settings > Account, and sign in with ${normalizeEmail(email)}.`,
+    `3. Type the sign-in code we email you. It may land in your Spam folder.`,
+  ].join('\n')
+}
