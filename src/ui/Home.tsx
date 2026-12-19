@@ -1,11 +1,9 @@
-import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, saveRound } from '../data/db'
 import { buildRound001 } from '../domain/round001'
 import { computeRoundStats } from '../domain/stats'
 import { BrandBlock } from './Brand'
 import { fmtDate, fmtPct, fmtToPar } from './format'
-import { parseRoundJson } from '../data/export'
 import { DeleteRound } from './DeleteRound'
 import type { View } from '../App'
 
@@ -13,21 +11,11 @@ export function Home({ go }: { go: (v: View) => void }) {
   const rounds = useLiveQuery(() => db.rounds.orderBy('date').reverse().toArray(), [])
   const active = rounds?.filter((r) => r.status === 'in_progress') ?? []
   const done = rounds?.filter((r) => r.status === 'complete') ?? []
-  const [err, setErr] = useState<string | null>(null)
   const hasPilot = rounds?.some((r) => r.id === 'round-001')
-
-  const importFile = async (f: File | undefined) => {
-    if (!f) return
-    try {
-      await saveRound(parseRoundJson(await f.text()))
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e))
-    }
-  }
 
   return (
     <div className="page">
-      <BrandBlock />
+      <BrandBlock principles={false} />
       <div className="pmi">PLAY. MEASURE. IMPROVE.</div>
 
       <button className="btn primary big" onClick={() => go({ name: 'new' })}>
@@ -35,19 +23,24 @@ export function Home({ go }: { go: (v: View) => void }) {
       </button>
 
       {active.map((r) => (
-        <div key={r.id}>
+        <div key={r.id} className="resume-row">
           <button className="card resume" onClick={() => go({ name: 'play', roundId: r.id })}>
             <div className="card-title">Resume: {r.course.name}</div>
             <div className="muted">
               {fmtDate(r.date)} · Hole {r.currentHole} · {computeRoundStats(r).gross} strokes so far
             </div>
           </button>
-          <DeleteRound round={r} label="Delete this unfinished round" className="link danger" />
+          <DeleteRound
+            round={r}
+            label={<TrashIcon />}
+            ariaLabel={`Delete unfinished round at ${r.course.name}`}
+            className="trash-btn"
+          />
         </div>
       ))}
 
-      <h2>Rounds</h2>
-      {done.length === 0 && <p className="muted">No finished rounds yet.</p>}
+      <h2>Completed rounds</h2>
+      {done.length === 0 && <p className="muted">No completed rounds yet.</p>}
       {done.map((r) => {
         const s = computeRoundStats(r)
         return (
@@ -71,7 +64,6 @@ export function Home({ go }: { go: (v: View) => void }) {
         )
       })}
 
-      {err && <p className="error small">{err}</p>}
       <div className="footer-actions">
         <button className="btn" onClick={() => go({ name: 'trends' })}>
           Trends
@@ -84,11 +76,18 @@ export function Home({ go }: { go: (v: View) => void }) {
             Add Round 001 (paper)
           </button>
         )}
-        <label className="btn">
-          Import round
-          <input type="file" accept="application/json" hidden onChange={(e) => importFile(e.target.files?.[0])} />
-        </label>
       </div>
     </div>
+  )
+}
+
+function TrashIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 6h18" />
+      <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+      <path d="M10 11v6M14 11v6" />
+    </svg>
   )
 }

@@ -27,12 +27,12 @@ h3 { margin: 0.2rem 0 0.6rem; }
 .error { color: var(--gD); }
 .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 
-.brand { background: var(--green); color: #fff; border-radius: 14px; padding: 18px; margin-bottom: 10px; }
-.brand-name { font-size: 1.7rem; font-weight: 800; letter-spacing: 0.01em; }
-.brand-tag { opacity: 0.9; font-style: italic; }
+.brand { background: var(--green); color: #fff; border-radius: 14px; padding: 18px; margin-bottom: 10px; text-align: center; }
+.brand-name { font-family: 'DM Serif Display', Georgia, 'Times New Roman', serif; font-size: 2.3rem; font-weight: 400; line-height: 1.05; letter-spacing: 0.01em; }
+.brand-tag { opacity: 0.9; font-style: italic; margin-top: 4px; }
 .brand-mission { font-size: 0.85rem; opacity: 0.9; margin: 0.7rem 0 0.4rem; }
-.brand-principles { margin: 0; padding-left: 1.1rem; font-size: 0.85rem; columns: 2; }
-.pmi { text-align: center; font-weight: 700; letter-spacing: 0.2em; color: var(--green); font-size: 0.8rem; margin: 6px 0 14px; }
+.brand-principles { margin: 0; padding-left: 1.1rem; font-size: 0.85rem; columns: 2; text-align: left; }
+.pmi { text-align: center; font-weight: 800; letter-spacing: 0.2em; color: var(--green); font-size: 1.05rem; margin: 10px 0 16px; }
 
 .btn { border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 12px 14px; font-weight: 600; text-align: center; display: inline-block; }
 .btn.primary { background: var(--green); color: #fff; border-color: var(--green); }
@@ -149,6 +149,10 @@ h3 { margin: 0.2rem 0 0.6rem; }
 
 .preview-banner { background: var(--gC); color: #1d1d1d; font-size: 0.8rem; text-align: center; padding: 6px 10px; }
 .edit-banner { background: color-mix(in srgb, var(--gA) 18%, transparent); border: 1px solid var(--gA); font-size: 0.85rem; padding: 8px 12px; border-radius: 8px; margin: 6px 0 10px; }
+.resume-row { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 8px 0; }
+.resume-row .card.resume { flex: 1; width: auto; margin: 0; }
+.resume-row .card.confirm { margin: 0; }
+.trash-btn { flex: none; width: 52px; display: flex; align-items: center; justify-content: center; background: var(--card); border: 1px solid var(--line); border-radius: 12px; color: var(--gD); }
 .link.danger { color: var(--gD); font-size: 0.85rem; }
 .row-between .link { white-space: nowrap; }
 .invite-text { white-space: pre-wrap; font-family: inherit; background: #f6f7f4; border-radius: 8px; padding: 10px; margin: 8px 0; }
@@ -161,7 +165,7 @@ h3 { margin: 0.2rem 0 0.6rem; }
 .tour-track::-webkit-scrollbar { display: none; }
 .tour-card { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; padding: 4px 18px; overflow-y: auto; }
 .tour-card h3 { font-size: 1.35rem; color: var(--green); margin: 4px 0 6px; }
-.tut-brand { font-size: 1.9rem !important; font-weight: 800; }
+.tut-brand { font-family: 'DM Serif Display', Georgia, serif; font-size: 2.2rem !important; font-weight: 400; }
 .tut-tag { font-style: italic; color: var(--green); font-size: 1.05rem; margin-top: 0; }
 .tut-body p { margin: 0 0 0.6rem; line-height: 1.4; font-size: 0.95rem; }
 .tut-pmi { text-align: center; font-weight: 700; letter-spacing: 0.2em; color: var(--green); font-size: 0.85rem; margin: 18px 0 4px; }

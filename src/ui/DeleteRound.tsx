@@ -1,19 +1,20 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { deleteRound } from '../data/db'
 import type { Round } from '../domain/types'
 import { fmtDate } from './format'
 
 /** A Delete button that asks for confirmation before removing the round. */
-export function DeleteRound({ round, onDeleted, label = 'Delete round', className = 'btn danger' }: {
+export function DeleteRound({ round, onDeleted, label = 'Delete round', ariaLabel, className = 'btn danger' }: {
   round: Round
   onDeleted?: () => void
-  label?: string
+  label?: ReactNode
+  ariaLabel?: string
   className?: string
 }) {
   const [asking, setAsking] = useState(false)
   if (!asking) {
     return (
-      <button className={className} onClick={() => setAsking(true)}>
+      <button className={className} aria-label={ariaLabel} onClick={() => setAsking(true)}>
         {label}
       </button>
     )

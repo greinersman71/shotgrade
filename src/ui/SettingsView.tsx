@@ -1,4 +1,6 @@
-import { saveSettings, type Settings } from '../data/db'
+import { useState } from 'react'
+import { saveRound, saveSettings, type Settings } from '../data/db'
+import { parseRoundJson } from '../data/export'
 import type { MissMode } from '../domain/types'
 import { TopBar } from './NewRound'
 import type { View } from '../App'
@@ -21,6 +23,18 @@ export function SettingsView({
   go: (v: View) => void
   onWalkthrough: () => void
 }) {
+  const [importMsg, setImportMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const importFile = async (f: File | undefined) => {
+    if (!f) return
+    try {
+      const round = parseRoundJson(await f.text())
+      await saveRound(round)
+      setImportMsg({ ok: true, text: `Imported ${round.course.name}. It's on Home now.` })
+    } catch (e) {
+      setImportMsg({ ok: false, text: e instanceof Error ? e.message : String(e) })
+    }
+  }
+
   return (
     <div className="page">
       <TopBar title="Settings" onBack={() => go({ name: 'home' })} />
@@ -73,6 +87,23 @@ export function SettingsView({
           <strong>D</strong> Costly: a severe miss or breakdown.
         </li>
       </ul>
+      <h2>Data</h2>
+      <p className="small">
+        Restore a round from a file you exported from a report, for example to move it from another device.
+      </p>
+      <label className="btn">
+        Import round
+        <input
+          type="file"
+          accept="application/json"
+          hidden
+          onChange={(e) => {
+            importFile(e.target.files?.[0])
+            e.target.value = ''
+          }}
+        />
+      </label>
+      {importMsg && <p className={importMsg.ok ? 'muted small' : 'error small'}>{importMsg.text}</p>}
       <p className="muted small">Rounds save on this device first, even with no signal. Signed-in golfers also get a private cloud backup. Export rounds from each report.</p>
     </div>
   )
