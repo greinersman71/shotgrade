@@ -22,7 +22,7 @@ export function DeleteRound({ round, onDeleted, label = 'Delete round', classNam
     <div className="card confirm" role="alertdialog" aria-label="Delete this round?">
       <div className="card-title">Delete this round?</div>
       <p className="small">
-        {round.course.name}, {fmtDate(round.date)}. This removes it and its report from this device and can't be undone.
+        {round.course.name}, {fmtDate(round.date)}. This removes the round and its report, including its cloud backup, and can't be undone.
         Export it first if you want a copy.
       </p>
       <div className="row-between">

@@ -7,6 +7,8 @@ import { Play } from './ui/Play'
 import { Report } from './ui/Report'
 import { Trends } from './ui/Trends'
 import { SettingsView } from './ui/SettingsView'
+import { cloud, supabaseApi, useSession } from './data/cloud'
+import { startAutoSync } from './data/syncRunner'
 
 export type View =
   | { name: 'home' }
@@ -32,9 +34,17 @@ export default function App() {
   const [view, setView] = useState<View>(initialView)
   const settings = useLiveQuery(() => db.settings.get('me'), []) ?? DEFAULT_SETTINGS
 
+  const session = useSession()
+  const userId = session?.user.id
+
   useEffect(() => {
     requestPersistentStorage()
   }, [])
+  // While signed in, keep rounds in sync with the cloud.
+  useEffect(() => {
+    if (!cloud || !userId) return
+    return startAutoSync(supabaseApi(cloud), userId)
+  }, [userId])
   useEffect(() => {
     sessionStorage.setItem(KEY, JSON.stringify(view))
     window.scrollTo(0, 0)

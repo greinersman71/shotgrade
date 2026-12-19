@@ -147,3 +147,14 @@ describe.skipIf(!enabled)('cloud database', () => {
     expect(as(GARY, `select count(*) from public.profiles;`)).toBe('2')
   })
 })
+
+describe.skipIf(!enabled)('cloud database: courses', () => {
+  it('returns only the signed-in golfer’s saved courses, exactly as saved', () => {
+    const course = { ...buildRound001().course, id: 'my-course' }
+    as(GARY, `select public.save_course(:'c'::jsonb);`, { c: JSON.stringify(course) })
+    const mine = JSON.parse(as(GARY, `select coalesce(jsonb_agg(course), '[]') from public.courses_since(null);`))
+    expect(mine).toContainEqual(course)
+    const theirs = JSON.parse(as(BUDDY, `select coalesce(jsonb_agg(course), '[]') from public.courses_since(null);`))
+    expect(theirs.map((c: { id: string }) => c.id)).not.toContain('my-course')
+  })
+})

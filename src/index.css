@@ -39,6 +39,8 @@ h3 { margin: 0.2rem 0 0.6rem; }
 .btn.danger { color: var(--gD); }
 .btn.danger-solid { background: var(--gD); color: #fff; border-color: var(--gD); }
 .card.confirm { border: 2px solid var(--gD); }
+.card.confirm-ok { border: 2px solid var(--green); }
+.card.confirm-ok .row-between .btn { flex: 1; }
 .card.confirm .row-between .btn { flex: 1; }
 .btn.big { width: 100%; padding: 16px; font-size: 1.1rem; margin: 10px 0; }
 .btn.wide { width: 100%; margin-top: 10px; }
@@ -148,3 +150,4 @@ h3 { margin: 0.2rem 0 0.6rem; }
 .preview-banner { background: var(--gC); color: #1d1d1d; font-size: 0.8rem; text-align: center; padding: 6px 10px; }
 .edit-banner { background: color-mix(in srgb, var(--gA) 18%, transparent); border: 1px solid var(--gA); font-size: 0.85rem; padding: 8px 12px; border-radius: 8px; margin: 6px 0 10px; }
 .link.danger { color: var(--gD); font-size: 0.85rem; }
+.row-between .link { white-space: nowrap; }

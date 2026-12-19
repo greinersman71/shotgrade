@@ -1,5 +1,6 @@
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js'
 import { useEffect, useState } from 'react'
+import type { CloudApi } from './sync'
 
 /**
  * Supabase connection for invite-only accounts. Both values are public by design: the key only
@@ -62,4 +63,20 @@ export async function verifyCode(email: string, code: string): Promise<void> {
 export async function signOut(): Promise<void> {
   // Rounds stay on this device; only the sign-in is removed.
   await cloud?.auth.signOut({ scope: 'local' })
+}
+
+/** The sync engine's view of the cloud, backed by the database functions in supabase/migrations. */
+export function supabaseApi(client: SupabaseClient): CloudApi {
+  const call = async <T>(fn: string, args: Record<string, unknown>): Promise<T> => {
+    const { data, error } = await client.rpc(fn, args)
+    if (error) throw new Error(error.message)
+    return data as T
+  }
+  return {
+    saveRound: (r) => call<boolean>('save_round', { r }),
+    deleteRound: (id) => call<void>('delete_round', { round_id: id }),
+    saveCourse: (c) => call<void>('save_course', { c }),
+    roundsSince: (since) => call('rounds_since', { since }),
+    coursesSince: (since) => call('courses_since', { since }),
+  }
 }

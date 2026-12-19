@@ -12,10 +12,37 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = { id: 'me', missMode: 'prompt', missOnGood: false }
 
+/** A local change the cloud hasn't stored yet. key = `${kind}:${id}`. */
+export interface OutboxItem {
+  key: string
+  kind: 'round' | 'course' | 'delete'
+  id: string
+}
+
+/** A local copy of a round that a newer edit from another device replaced, kept so it can be restored. */
+export interface RoundBackup {
+  seq?: number
+  savedAt: string
+  round: Round
+}
+
+/** Sync bookkeeping: which account this device's rounds belong to, and download cursors. */
+export interface SyncMeta {
+  key: 'sync'
+  ownerId?: string
+  ownerEmail?: string
+  roundsCursor?: string
+  coursesCursor?: string
+  lastSyncedAt?: string
+}
+
 class ShotGradeDB extends Dexie {
   rounds!: Table<Round, string>
   courses!: Table<CourseSnapshot, string>
   settings!: Table<Settings, string>
+  outbox!: Table<OutboxItem, string>
+  backups!: Table<RoundBackup, number>
+  meta!: Table<SyncMeta, string>
   constructor() {
     super('shotgrade')
     this.version(1).stores({
@@ -23,15 +50,55 @@ class ShotGradeDB extends Dexie {
       courses: 'id, name',
       settings: 'id',
     })
+    this.version(2).stores({
+      outbox: 'key, kind',
+      backups: '++seq, savedAt',
+      meta: 'key',
+    })
   }
 }
 
 export const db = new ShotGradeDB()
 
-/** Every change is persisted immediately (R08). put() by id is idempotent, so retries never duplicate. */
-export const saveRound = (r: Round) => db.rounds.put(r)
-export const saveCourse = (c: CourseSnapshot) => db.courses.put(c)
-export const deleteRound = (id: string) => db.rounds.delete(id)
+type Listener = () => void
+const changeListeners = new Set<Listener>()
+/** Called after every local change that needs uploading (the sync engine listens). */
+export function onLocalChange(f: Listener): () => void {
+  changeListeners.add(f)
+  return () => changeListeners.delete(f)
+}
+const changed = () => changeListeners.forEach((f) => f())
+
+/**
+ * Every change is persisted immediately (R08) and queued for upload in the same transaction.
+ * put() by id is idempotent, so retries never duplicate.
+ */
+export async function saveRound(r: Round) {
+  await db.transaction('rw', db.rounds, db.outbox, async () => {
+    await db.rounds.put(r)
+    await db.outbox.delete(`delete:${r.id}`)
+    await db.outbox.put({ key: `round:${r.id}`, kind: 'round', id: r.id })
+  })
+  changed()
+}
+export async function saveCourse(c: CourseSnapshot) {
+  await db.transaction('rw', db.courses, db.outbox, async () => {
+    await db.courses.put(c)
+    await db.outbox.put({ key: `course:${c.id}`, kind: 'course', id: c.id })
+  })
+  changed()
+}
+export async function deleteRound(id: string) {
+  await db.transaction('rw', db.rounds, db.outbox, async () => {
+    await db.rounds.delete(id)
+    await db.outbox.delete(`round:${id}`)
+    await db.outbox.put({ key: `delete:${id}`, kind: 'delete', id })
+  })
+  changed()
+}
+export async function loadMeta(): Promise<SyncMeta> {
+  return (await db.meta.get('sync')) ?? { key: 'sync' }
+}
 
 export async function loadSettings(): Promise<Settings> {
   return (await db.settings.get('me')) ?? DEFAULT_SETTINGS
