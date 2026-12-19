@@ -1,0 +1,81 @@
+import { BrandBlock } from './Brand'
+import { STEPS, TUTORIAL_VIDEO_ID } from './tutorial'
+
+/** Public how-to page (…/shotgrade/#/how-to). Works before sign-in, so it can go in the invite. */
+export function HowTo({ onOpenApp }: { onOpenApp: () => void }) {
+  return (
+    <div className="page howto">
+      <BrandBlock />
+      <div className="pmi">PLAY. MEASURE. IMPROVE.</div>
+      <h1 className="howto-title">How to use ShotGrade</h1>
+      <p className="muted">Two minutes to read. About two seconds a shot on the course.</p>
+
+      {TUTORIAL_VIDEO_ID && (
+        <div className="howto-video">
+          <iframe
+            src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(TUTORIAL_VIDEO_ID)}?rel=0&playsinline=1`}
+            title="ShotGrade in 60 seconds"
+            allow="encrypted-media; picture-in-picture; fullscreen"
+            allowFullScreen
+            loading="lazy"
+          />
+        </div>
+      )}
+
+      <h2>Get set up</h2>
+      <ol className="howto-setup">
+        <li>
+          On your iPhone, open <strong>{`${location.host}${location.pathname}`.replace(/\/$/, '')}</strong> in Safari. Tap{' '}
+          <strong>Share</strong>, then <strong>Add to Home Screen</strong>.
+        </li>
+        <li>
+          Open ShotGrade from your home screen. Go to <strong>Settings › Account</strong> and sign in with the
+          email you were invited with.
+        </li>
+        <li>
+          Type the code we email you. Check your <strong>Spam</strong> folder if it doesn't show up.
+        </li>
+      </ol>
+      <p className="muted small">
+        Signing in backs up your rounds privately. Nobody else sees them. You can also use ShotGrade without
+        signing in; rounds then stay on that phone.
+      </p>
+
+      {STEPS.slice(1).map((s, i) => (
+        <section key={s.id} className="howto-step">
+          <h2>
+            {i + 1}. {s.title}
+          </h2>
+          <div className="howto-step-row">
+            <div className="tut-body">{s.body}</div>
+            {s.art}
+          </div>
+        </section>
+      ))}
+
+      <h2>Grading guide</h2>
+      <ul className="small">
+        <li>
+          <strong>A</strong> Excellent: essentially the shot you intended.
+        </li>
+        <li>
+          <strong>B</strong> Acceptable: within reasonable tolerance.
+        </li>
+        <li>
+          <strong>C</strong> Poor: a meaningful departure from the intention.
+        </li>
+        <li>
+          <strong>D</strong> Costly: a severe miss or breakdown.
+        </li>
+      </ul>
+      <p className="small">
+        A good strike that misses because you misread the wind or line is still a C. The grade is the result
+        against what you meant to do.
+      </p>
+
+      <button className="btn primary big" onClick={onOpenApp}>
+        Open ShotGrade
+      </button>
+    </div>
+  )
+}

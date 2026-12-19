@@ -143,5 +143,7 @@ export function inviteMessage(email: string, appUrl: string): string {
     `1. On your iPhone, open ${appUrl} in Safari, tap Share, then Add to Home Screen.`,
     `2. Open ShotGrade from your home screen, go to Settings > Account, and sign in with ${normalizeEmail(email)}.`,
     `3. Type the sign-in code we email you. It may land in your Spam folder.`,
+    ``,
+    `New to ShotGrade? Two-minute how-to: ${appUrl}#/how-to`,
   ].join('\n')
 }
