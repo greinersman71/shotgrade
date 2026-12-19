@@ -13,7 +13,7 @@ Keep these private: the database password and the **secret / service_role** key.
 
 1. Open **SQL Editor > New query**.
 2. Paste the whole of `supabase/migrations/0001_accounts_and_rounds.sql` and click **Run**. It should finish with "Success. No rows returned".
-3. Do the same for each later file in `supabase/migrations/`, in number order (`0002_course_sync.sql`, `0003_explicit_grants.sql`, ...). See "Database updates" below.
+3. Do the same for each later file in `supabase/migrations/`, in number order (`0002_course_sync.sql`, `0003_explicit_grants.sql`, `0004_admin_members.sql`, ...). See "Database updates" below.
 
 ## 3. Add yourself (and later, buddies) to the allowlist
 
@@ -66,8 +66,9 @@ The first emails from a new Gmail sender usually land in **Spam**. Mark one "Not
 
 ## Inviting a buddy
 
-1. SQL editor: `insert into public.allowlist (email) values ('buddy@example.com');` (lower case).
-2. Send them https://greinersman71.github.io/shotgrade/ and ask them to add it to their home screen (Safari > Share > Add to Home Screen), then open **Settings > Account** and sign in with that email. Their code may be in Spam.
+In the app: **Settings > Account > Invite golfers**, enter their email and tap **Add invite**, then **Copy** or **Share** the invite text and send it to them. Only admins (allowlist rows with `is_admin = true`) see that button.
+
+The same thing by SQL: `insert into public.allowlist (email) values ('buddy@example.com');` (lower case).
 
 ## Database updates
 

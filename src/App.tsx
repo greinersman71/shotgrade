@@ -7,6 +7,7 @@ import { Play } from './ui/Play'
 import { Report } from './ui/Report'
 import { Trends } from './ui/Trends'
 import { SettingsView } from './ui/SettingsView'
+import { Invites } from './ui/Invites'
 import { cloud, supabaseApi, useSession } from './data/cloud'
 import { startAutoSync } from './data/syncRunner'
 
@@ -17,6 +18,7 @@ export type View =
   | { name: 'report'; roundId: string }
   | { name: 'trends' }
   | { name: 'settings' }
+  | { name: 'invites' }
 
 const KEY = 'shotgrade.view'
 
@@ -72,6 +74,8 @@ export default function App() {
       return <Trends go={setView} />
     case 'settings':
       return <SettingsView settings={settings} go={setView} />
+    case 'invites':
+      return <Invites go={setView} />
   }
   }
 }

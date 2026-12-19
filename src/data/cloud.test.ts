@@ -17,3 +17,19 @@ describe('sign-in helpers', () => {
     expect(friendlyAuthError('Token has expired or is invalid')).toMatch(/expired/)
   })
 })
+
+import { inviteMessage, isEmail } from './cloud'
+
+describe('invites', () => {
+  it('checks email shape', () => {
+    expect(isEmail('buddy@example.com')).toBe(true)
+    expect(isEmail('buddy@example')).toBe(false)
+    expect(isEmail('not an email')).toBe(false)
+  })
+  it('writes an invite with the link and the exact sign-in email', () => {
+    const m = inviteMessage(' Buddy@Example.com ', 'https://greinersman71.github.io/shotgrade/')
+    expect(m).toContain('https://greinersman71.github.io/shotgrade/')
+    expect(m).toContain('sign in with buddy@example.com')
+    expect(m).toContain('Spam')
+  })
+})

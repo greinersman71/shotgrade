@@ -15,7 +15,7 @@ export function SettingsView({ settings, go }: { settings: Settings; go: (v: Vie
   return (
     <div className="page">
       <TopBar title="Settings" onBack={() => go({ name: 'home' })} />
-      <Account />
+      <Account go={go} />
       <h2>Miss reasons</h2>
       <div className="list">
         {MODES.map((m) => (

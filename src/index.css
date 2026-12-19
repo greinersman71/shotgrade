@@ -151,3 +151,4 @@ h3 { margin: 0.2rem 0 0.6rem; }
 .edit-banner { background: color-mix(in srgb, var(--gA) 18%, transparent); border: 1px solid var(--gA); font-size: 0.85rem; padding: 8px 12px; border-radius: 8px; margin: 6px 0 10px; }
 .link.danger { color: var(--gD); font-size: 0.85rem; }
 .row-between .link { white-space: nowrap; }
+.invite-text { white-space: pre-wrap; font-family: inherit; background: #f6f7f4; border-radius: 8px; padding: 10px; margin: 8px 0; }
