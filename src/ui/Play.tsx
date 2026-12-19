@@ -191,7 +191,7 @@ function PlayInner({ round, settings, go }: { round: Round; settings: Settings; 
       {sheet?.kind === 'penaltyConfirm' && (
         <div className="sheet-bg">
           <div className="sheet">
-            <h3>Add a penalty stroke?</h3>
+            <h3>Add a Penalty Stroke?</h3>
             <p className="muted small">You marked a penalty miss. Penalty strokes count toward the score but aren't graded.</p>
             <div className="actions">
               <button className="btn" onClick={() => setSheet(null)}>
@@ -290,7 +290,7 @@ function MissSheet({
     <div className="sheet-bg" onClick={onCancel}>
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
         <div className="muted small">{title}</div>
-        <h3>Why did you miss?</h3>
+        <h3>Why Did You Miss?</h3>
         <div className="miss-grid">
           {MISSES.map((m) => (
             <button key={m} className="miss" onClick={() => onPick(m)}>
@@ -333,12 +333,12 @@ function EditSheet({
       <div className="sheet" onClick={(ev) => ev.stopPropagation()}>
         {e.kind === 'penalty' ? (
           <>
-            <h3>Penalty stroke</h3>
+            <h3>Penalty Stroke</h3>
             <p className="muted small">Counts toward the score; never graded.</p>
           </>
         ) : (
           <>
-            <h3>Edit shot {shots(hole.events).findIndex((s) => s.id === e.id) + 1}</h3>
+            <h3>Edit Shot {shots(hole.events).findIndex((s) => s.id === e.id) + 1}</h3>
             <div className="seg">
               {availableCategories(hole.par).map((c) => (
                 <button key={c} className={e.category === c ? 'on' : ''} onClick={() => onChange({ category: c })}>

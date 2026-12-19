@@ -44,7 +44,7 @@ export function Report({ roundId, go }: { roundId: string; go: (v: View) => void
     <div className="page report">
       <div className="no-print">
         <TopBar
-          title="Round report"
+          title="Round Report"
           onBack={() => go({ name: 'home' })}
           right={
             round.status === 'in_progress' ? (
@@ -87,7 +87,7 @@ export function Report({ roundId, go }: { roundId: string; go: (v: View) => void
 
       {recap.length > 0 && (
         <section>
-          <h2>Round recap{round.status === 'in_progress' ? ' (so far)' : ''}</h2>
+          <h2>Round Recap{round.status === 'in_progress' ? ' (So Far)' : ''}</h2>
           <ul className="recap">
             {recap.map((r) => (
               <li key={r.id} className={`recap-item ${r.kind}`}>
@@ -100,7 +100,7 @@ export function Report({ roundId, go }: { roundId: string; go: (v: View) => void
       )}
 
       <section>
-        <h2>What drove the score?</h2>
+        <h2>What Drove the Score?</h2>
         {cats.map((c) => (
           <div key={c} className="cat-row">
             <div className="row-between small">
@@ -120,7 +120,7 @@ export function Report({ roundId, go }: { roundId: string; go: (v: View) => void
 
       {s.front && s.back && (
         <section>
-          <h2>Front nine vs. back nine</h2>
+          <h2>Front Nine vs. Back Nine</h2>
           {[
             ['Front 9', s.frontGrades],
             ['Back 9', s.backGrades],
@@ -139,7 +139,7 @@ export function Report({ roundId, go }: { roundId: string; go: (v: View) => void
       )}
 
       <section>
-        <h2>Why you missed</h2>
+        <h2>Why You Missed</h2>
         {misses.length === 0 && <p className="muted small">No miss reasons recorded.</p>}
         {misses.map(([m, n]) => (
           <div key={m} className="miss-bar">
@@ -157,7 +157,7 @@ export function Report({ roundId, go }: { roundId: string; go: (v: View) => void
       </section>
 
       <section>
-        <h2>Traditional stats</h2>
+        <h2>Traditional Stats</h2>
         <div className="stat-grid">
           <Stat label="Fairways" v={`${s.fairways.hit}/${s.fairways.known}`} note={s.fairways.known < s.fairways.eligible ? `${s.fairways.eligible - s.fairways.known} not recorded` : undefined} />
           <Stat label="Greens in reg." v={`${s.gir.hit}/${s.gir.known}`} />
@@ -174,7 +174,7 @@ export function Report({ roundId, go }: { roundId: string; go: (v: View) => void
 
       {s.criticalStretches.length > 0 && (
         <section>
-          <h2>Critical stretches</h2>
+          <h2>Critical Stretches</h2>
           {s.criticalStretches.map((c) => (
             <p key={c.from} className="callout">
               Holes {c.from}–{c.to}: {fmtToPar(c.overPar)} with {c.costly} costly shots.
@@ -185,7 +185,7 @@ export function Report({ roundId, go }: { roundId: string; go: (v: View) => void
       )}
 
       <section>
-        <h2>Shot-level audit</h2>
+        <h2>Shot-Level Audit</h2>
         <table className="audit">
           <tbody>
             {round.holes

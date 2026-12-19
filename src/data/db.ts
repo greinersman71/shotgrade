@@ -12,6 +12,16 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = { id: 'me', missMode: 'prompt', missOnGood: false }
 
+/**
+ * Settings now offer one switch: ask after C/D shots ('prompt') or not ('optional').
+ * Map the retired modes onto it: 'required' asks, 'off' doesn't.
+ */
+export function normalizeSettings(s: Settings): Settings {
+  if (s.missMode === 'required') return { ...s, missMode: 'prompt' }
+  if (s.missMode === 'off') return { ...s, missMode: 'optional' }
+  return s
+}
+
 /** A local change the cloud hasn't stored yet. key = `${kind}:${id}`. */
 export interface OutboxItem {
   key: string

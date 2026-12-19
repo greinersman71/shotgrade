@@ -39,7 +39,7 @@ export function Home({ go }: { go: (v: View) => void }) {
         </div>
       ))}
 
-      <h2>Completed rounds</h2>
+      <h2>Completed Rounds</h2>
       {done.length === 0 && <p className="muted">No completed rounds yet.</p>}
       {done.map((r) => {
         const s = computeRoundStats(r)
@@ -65,10 +65,10 @@ export function Home({ go }: { go: (v: View) => void }) {
       })}
 
       <div className="footer-actions">
-        <button className="btn" onClick={() => go({ name: 'trends' })}>
+        <button className="btn outline" onClick={() => go({ name: 'trends' })}>
           Trends
         </button>
-        <button className="btn" onClick={() => go({ name: 'settings' })}>
+        <button className="btn outline" onClick={() => go({ name: 'settings' })}>
           Settings
         </button>
         {!hasPilot && rounds && (
