@@ -37,6 +37,12 @@ export function SettingsView({
       <TopBar title="Settings" large onBack={() => go({ name: 'home' })} />
       <Account go={go} />
 
+      <h2>Friends</h2>
+      <p className="small">Link up with golfers you play with. Each of you picks what the other sees: your index only, the rounds behind it, or every round.</p>
+      <button className="btn outline wide" onClick={() => go({ name: 'friends' })}>
+        Friends
+      </button>
+
       <h2>Miss Reasons</h2>
       <label className="toggle">
         <input

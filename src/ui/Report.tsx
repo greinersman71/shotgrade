@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../data/db'
 import { computeRoundStats, type SegmentStats } from '../domain/stats'
 import { buildRecap } from '../domain/recap'
-import type { Category, Grade, Miss } from '../domain/types'
+import type { Category, Grade, Miss, Round } from '../domain/types'
 import { CATEGORY_LABEL, MISS_LABEL } from '../domain/types'
 import { eventCode } from '../domain/codes'
 import { holeScore } from '../domain/holeLogic'
@@ -34,9 +34,20 @@ export function GradeBar({ s }: { s: SegmentStats }) {
 export function Report({ roundId, go }: { roundId: string; go: (v: View) => void }) {
   const round = useLiveQuery(() => db.rounds.get(roundId), [roundId])
   if (!round) return <div className="page muted">Loading…</div>
+  return <ReportBody round={round} go={go} />
+}
+
+/** A friend's round, shown read-only: no editing, index line, exports or delete. */
+export interface FriendContext {
+  name: string
+  back: View
+}
+
+export function ReportBody({ round, go, friend }: { round: Round; go: (v: View) => void; friend?: FriendContext }) {
+  const roundId = round.id
   const s = computeRoundStats(round)
   const cats = (['T', 'A', 'S', 'R', 'P'] as Category[]).filter((c) => s.byCategory[c].graded > 0)
-  const recap = buildRecap(round)
+  const recap = buildRecap(round, friend?.name)
   const misses = (Object.entries(s.misses) as [Miss, number][]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1])
   const maxMiss = Math.max(1, ...misses.map(([, n]) => n))
   const base = `ShotGrade_${round.date}_${round.course.name.replace(/\W+/g, '_')}`
@@ -45,10 +56,10 @@ export function Report({ roundId, go }: { roundId: string; go: (v: View) => void
     <div className="page report">
       <div className="no-print">
         <TopBar
-          title="Round Report"
-          onBack={() => go({ name: 'home' })}
+          title={friend ? `${friend.name}'s Round` : 'Round Report'}
+          onBack={() => go(friend ? friend.back : { name: 'home' })}
           right={
-            round.status === 'in_progress' ? (
+            friend ? null : round.status === 'in_progress' ? (
               <button className="link" onClick={() => go({ name: 'play', roundId })}>
                 Resume
               </button>
@@ -86,7 +97,7 @@ export function Report({ roundId, go }: { roundId: string; go: (v: View) => void
         )}
       </section>
 
-      <ReportIndex round={round} go={go} />
+      {!friend && <ReportIndex round={round} go={go} />}
 
       {recap.length > 0 && (
         <section>
@@ -98,7 +109,7 @@ export function Report({ roundId, go }: { roundId: string; go: (v: View) => void
               </li>
             ))}
           </ul>
-          <p className="muted small">Built only from your grades and hole results.</p>
+          <p className="muted small">Built only from {friend ? `${friend.name}'s` : 'your'} grades and hole results.</p>
         </section>
       )}
 
@@ -219,6 +230,10 @@ export function Report({ roundId, go }: { roundId: string; go: (v: View) => void
         </p>
       </section>
 
+      {friend ? (
+        <p className="muted small">Shared by {friend.name}. Only they can change it.</p>
+      ) : (
+      <>
       <div className="footer-actions no-print">
         {round.status === 'complete' && (
           <button className="btn" onClick={() => go({ name: 'play', roundId })}>
@@ -238,6 +253,8 @@ export function Report({ roundId, go }: { roundId: string; go: (v: View) => void
       <div className="no-print">
         <DeleteRound round={round} onDeleted={() => go({ name: 'home' })} />
       </div>
+      </>
+      )}
     </div>
   )
 }
