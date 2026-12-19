@@ -288,7 +288,7 @@ function GroupSummary({ round, gross }: { round: Round; gross: number }) {
               <td>{r.player.name}</td>
               <td>
                 {fmtIndex(r.player.index)}
-                {r.player.kind === 'guest' && <span className="muted small"> typed</span>}
+                {(r.player.kind === 'guest' || r.player.typedIndex) && <span className="muted small"> typed</span>}
               </td>
               <td>{r.player.tee.name}</td>
               <td>{strokesText(r.strokes)}</td>
