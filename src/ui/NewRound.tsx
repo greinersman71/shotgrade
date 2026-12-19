@@ -1,7 +1,9 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db, saveCourse, saveRound } from '../data/db'
-import { RGA_BLUE, RGA_TEES } from '../domain/presets'
+import { db, saveCourse, saveNewCourses, saveRound } from '../data/db'
+import { RGA_TEES } from '../domain/presets'
+import { courseKey, defaultTee, groupCourses, teeLabel } from '../domain/courseTees'
+import { getCourse, teeOptions, toSnapshot } from '../data/courseApi'
 import { coursePar, courseHandicap } from '../domain/sgIndex'
 import { useIndexSummary } from './useIndex'
 import { createRound } from '../domain/roundOps'
@@ -16,10 +18,12 @@ import { buildGroup, EMPTY_DRAFT, PlayingWith, teeChoices, withCourseTees, type 
 
 export function NewRound({ go }: { go: (v: View) => void }) {
   const saved = useLiveQuery(() => db.courses.toArray(), []) ?? []
-  const [rgaTee, setRgaTee] = useState(RGA_BLUE.id)
-  const rga = RGA_TEES.find((t) => t.id === rgaTee) ?? RGA_BLUE
-  const courses = [rga, ...saved.filter((c) => !RGA_TEES.some((t) => t.id === c.id))]
-  const [courseId, setCourseId] = useState(courses[0].id)
+  const lastPlayed = useLiveQuery(lastTeeByCourse, []) ?? {}
+  const groups = groupCourses([...RGA_TEES, ...saved.filter((c) => !RGA_TEES.some((t) => t.id === c.id))])
+  /** The tee picked on this screen, per course. */
+  const [picked, setPicked] = useState<Record<string, string>>({})
+  const shown = groups.map((g) => defaultTee(g, picked[g.key], lastPlayed[g.key]))
+  const [courseKeyChoice, setCourseKey] = useState<string | null>(null)
   const idx = useIndexSummary()
   const [holeChoice, setHoleCount] = useState<9 | 18>(18)
   const [startChoice, setStartHole] = useState<1 | 10>(1)
@@ -32,7 +36,13 @@ export function NewRound({ go }: { go: (v: View) => void }) {
   const signedIn = Boolean(session)
   const myName = useDisplayName(session?.user.id) ?? 'You'
   const [draft, setDraft] = useState<GroupDraft>(EMPTY_DRAFT)
-  const selected = courses.find((c) => c.id === courseId) ?? rga
+  const selectedIdx = Math.max(0, groups.findIndex((g) => g.key === courseKeyChoice))
+  const selected = shown[selectedIdx]
+  const pick = (c: CourseSnapshot) => {
+    setPicked((p) => ({ ...p, [courseKey(c)]: c.id }))
+    setCourseKey(courseKey(c))
+  }
+  useFillTees(selected, signedIn)
   const nineOnly = selected.holes.length < 18
   const holeCount = nineOnly ? 9 : holeChoice
   const startHole = nineOnly ? 1 : startChoice
@@ -65,9 +75,10 @@ export function NewRound({ go }: { go: (v: View) => void }) {
           setEditing(true)
         }}
         onSettings={() => go({ name: 'settings' })}
-        onPick={async (c) => {
+        onPick={async (c, all) => {
           await saveCourse(c)
-          setCourseId(c.id)
+          await saveNewCourses(all)
+          pick(c)
           setSearching(false)
         }}
       />
@@ -79,7 +90,7 @@ export function NewRound({ go }: { go: (v: View) => void }) {
         onCancel={() => setEditing(false)}
         onSave={async (c) => {
           await saveCourse(c)
-          setCourseId(c.id)
+          pick(c)
           setEditing(false)
         }}
       />
@@ -90,34 +101,31 @@ export function NewRound({ go }: { go: (v: View) => void }) {
       <TopBar title="New Round" onBack={() => go({ name: 'home' })} />
       <h2>Course and Tees</h2>
       <div className="list">
-        {courses.map((c) => (
-          <Fragment key={c.id}>
-            <button className={`card selectable ${c.id === courseId ? 'on' : ''}`} onClick={() => setCourseId(c.id)}>
-              <div className="card-title">{c.name}</div>
-              <div className="muted small">
-                {c.tee} tees · Par {c.holes.reduce((n, h) => n + h.par, 0)}
-                {c.yards ? ` · ${c.yards.toLocaleString()} yd` : ''}
-                {c.rating ? ` · ${c.rating}/${c.slope}` : ''}
-              </div>
-            </button>
-          {c.id === rga.id && selected.id === rga.id && (
-            <div className="seg tee-seg" role="group" aria-label="Raleigh Golf Association tees">
-              {RGA_TEES.map((t) => (
-                <button
-                  key={t.id}
-                  className={t.id === rga.id ? 'on' : ''}
-                  onClick={() => {
-                    setRgaTee(t.id)
-                    setCourseId(t.id)
-                  }}
-                >
-                  {t.tee}
-                </button>
-              ))}
-            </div>
-          )}
-          </Fragment>
-        ))}
+        {groups.map((g, i) => {
+          const c = shown[i]
+          const on = i === selectedIdx
+          return (
+            <Fragment key={g.key}>
+              <button className={`card selectable ${on ? 'on' : ''}`} onClick={() => setCourseKey(g.key)}>
+                <div className="card-title">{c.name}</div>
+                <div className="muted small">
+                  {teeLabel(c.tee)} tees · Par {c.holes.reduce((n, h) => n + h.par, 0)}
+                  {c.yards ? ` · ${c.yards.toLocaleString()} yd` : ''}
+                  {c.rating ? ` · ${c.rating}/${c.slope}` : ''}
+                </div>
+              </button>
+              {on && g.tees.length > 1 && (
+                <div className="seg tee-seg" role="group" aria-label={`${c.name} tees`}>
+                  {g.tees.map((t) => (
+                    <button key={t.id} className={t.id === c.id ? 'on' : ''} onClick={() => pick(t)}>
+                      {teeLabel(t.tee)}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </Fragment>
+          )
+        })}
         <button className="btn primary" onClick={() => setSearching(true)}>
           Find a course
         </button>
@@ -149,12 +157,12 @@ export function NewRound({ go }: { go: (v: View) => void }) {
             const ch = courseHandicap(idx.index, selected.slope, selected.rating, coursePar(selected))
             return ch >= 0 ? (
               <>
-                You get <strong>{ch}</strong> stroke{ch === 1 ? '' : 's'} from the {selected.tee} tees today (your Course
+                You get <strong>{ch}</strong> stroke{ch === 1 ? '' : 's'} from the {teeLabel(selected.tee)} tees today (your Course
                 Handicap).
               </>
             ) : (
               <>
-                You give back <strong>{-ch}</strong> stroke{ch === -1 ? '' : 's'} from the {selected.tee} tees today (your
+                You give back <strong>{-ch}</strong> stroke{ch === -1 ? '' : 's'} from the {teeLabel(selected.tee)} tees today (your
                 Course Handicap is +{-ch}).
               </>
             )
@@ -281,4 +289,32 @@ function CourseEditor({ onSave, onCancel }: { onSave: (c: CourseSnapshot) => voi
       </button>
     </div>
   )
+}
+
+/** The tee you last played at each course, keyed by course. */
+async function lastTeeByCourse(): Promise<Record<string, string>> {
+  const out: Record<string, string> = {}
+  for (const r of await db.rounds.orderBy('date').reverse().toArray()) {
+    const k = courseKey(r.course)
+    if (!out[k]) out[k] = r.course.id
+  }
+  return out
+}
+
+/** Looked-up courses already asked about this session, so each is fetched at most once. */
+const filled = new Set<string>()
+
+/**
+ * A course saved before ShotGrade kept every tee has only the tee you picked. When it's selected,
+ * fetch the course again (the server usually has it cached) and save its other tees.
+ */
+function useFillTees(course: CourseSnapshot, signedIn: boolean) {
+  const sourceId = course.source === 'golfcourseapi' ? course.sourceId : undefined
+  useEffect(() => {
+    if (!sourceId || !signedIn || filled.has(sourceId)) return
+    filled.add(sourceId)
+    getCourse(sourceId)
+      .then((c) => saveNewCourses(teeOptions(c).map((o) => toSnapshot(c, o))))
+      .catch(() => filled.delete(sourceId))
+  }, [sourceId, signedIn])
 }
