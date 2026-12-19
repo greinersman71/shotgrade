@@ -39,8 +39,8 @@ export function Home({ go }: { go: (v: View) => void }) {
         </div>
       ))}
 
-      <h2>Rounds</h2>
-      {done.length === 0 && <p className="muted">No finished rounds yet.</p>}
+      <h2>Completed rounds</h2>
+      {done.length === 0 && <p className="muted">No completed rounds yet.</p>}
       {done.map((r) => {
         const s = computeRoundStats(r)
         return (
