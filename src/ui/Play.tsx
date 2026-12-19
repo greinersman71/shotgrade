@@ -17,6 +17,7 @@ import {
 import * as ops from '../domain/roundOps'
 import { eventCode } from '../domain/codes'
 import { computeRoundStats } from '../domain/stats'
+import { groupView, strokesText, type GroupView } from '../domain/group'
 import { fmtToPar } from './format'
 import { TopBar } from './NewRound'
 import type { View } from '../App'
@@ -46,6 +47,7 @@ function PlayInner({ round, settings, go }: { round: Round; settings: Settings; 
 
   // Header shows strokes so far and to-par through completed holes only.
   const stats = useMemo(() => computeRoundStats(round), [round])
+  const gv = useMemo(() => groupView(round), [round])
   const thru = useMemo(() => computeRoundStats({ holes: round.holes.filter((h) => h.completed) }), [round])
   const commit = (r: Round) => saveRound(r)
   const toast = (t: string) => {
@@ -100,7 +102,7 @@ function PlayInner({ round, settings, go }: { round: Round; settings: Settings; 
         </div>
       )}
 
-      <HoleStrip round={round} onPick={(n) => commit(ops.goToHole(round, n))} />
+      <HoleStrip round={round} myStrokes={gv?.rows[0].byHole ?? null} onPick={(n) => commit(ops.goToHole(round, n))} />
 
       <div className="hole-head">
         <div>
@@ -111,6 +113,7 @@ function PlayInner({ round, settings, go }: { round: Round; settings: Settings; 
               ? ` · ${round.course.holes.find((h) => h.number === hole.number)?.yards} yd`
               : ''}
           </div>
+          {gv && <HoleStrokes gv={gv} hole={hole.number} />}
         </div>
         <div className="hole-score">
           <div className="score-big">{holeScore(hole)}</div>
@@ -251,7 +254,33 @@ function PlayInner({ round, settings, go }: { round: Round; settings: Settings; 
   )
 }
 
-function HoleStrip({ round, onPick }: { round: Round; onPick: (n: number) => void }) {
+/** Who gets a stroke on this hole, for a round played with a group. */
+function HoleStrokes({ gv, hole }: { gv: GroupView; hole: number }) {
+  if (!gv.hasHoleHandicaps) {
+    const all = gv.rows.map((r) => r.player.kind === 'me' ? `You ${strokesText(r.strokes).replace(/^(get|give|play)s/, '$1')}` : `${r.player.name} ${strokesText(r.strokes)}`)
+    return <div className="hole-strokes muted small">For the round: {all.join(', ')}</div>
+  }
+  const mine = gv.rows[0].byHole!.get(hole) ?? 0
+  const others = gv.rows.slice(1).filter((r) => (r.byHole!.get(hole) ?? 0) !== 0)
+  const strokeWord = (k: number) => (k === 1 ? 'a stroke' : `${k} strokes`)
+  const theirs = (k: number) => (k > 0 ? `gets ${strokeWord(k)}` : `gives ${-k} back`)
+  return (
+    <div className="hole-strokes small">
+      {mine !== 0 && (
+        <span className="my-stroke">{mine > 0 ? `${'●'.repeat(mine)} You get ${strokeWord(mine)}` : `You give ${-mine} back`}</span>
+      )}
+      {others.length > 0 && (
+        <span className="muted">
+          {mine !== 0 ? ' · ' : ''}
+          {others.map((r) => `${r.player.name} ${theirs(r.byHole!.get(hole)!)}`).join(', ')}
+        </span>
+      )}
+      {mine === 0 && others.length === 0 && <span className="muted">No strokes on this hole</span>}
+    </div>
+  )
+}
+
+function HoleStrip({ round, myStrokes, onPick }: { round: Round; myStrokes: Map<number, number> | null; onPick: (n: number) => void }) {
   return (
     <div className="strip">
       {round.holes.map((h) => {
@@ -263,7 +292,10 @@ function HoleStrip({ round, onPick }: { round: Round; onPick: (n: number) => voi
             className={`strip-h ${h.number === round.currentHole ? 'on' : ''} ${h.completed ? 'done' : ''}`}
             onClick={() => onPick(h.number)}
           >
-            <span className="small">{h.number}</span>
+            <span className="small">
+              {h.number}
+              {(myStrokes?.get(h.number) ?? 0) > 0 && <span className="strip-dot" aria-label="you get a stroke" />}
+            </span>
             <strong className={sc && h.completed ? (rel < 0 ? 'under' : rel === 0 ? 'even' : rel === 1 ? 'bogey' : 'double') : ''}>
               {sc || '·'}
             </strong>

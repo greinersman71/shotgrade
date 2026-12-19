@@ -299,3 +299,18 @@ a.btn { text-decoration: none; color: inherit; }
 .add-friend input { flex: 1; min-width: 0; font-size: 1rem; padding: 10px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: #fff; }
 .friend-request-line { display: flex; justify-content: space-between; align-items: center; border: 2px solid var(--green); }
 .share-levels .card:disabled { opacity: 0.7; }
+
+/* Playing with a group */
+.group-player .seg { margin-bottom: 0; gap: 4px; }
+.group-player .seg button { min-width: 0; padding: 8px 2px; font-size: 0.85rem; }
+.group-add { margin: 8px 0; }
+.group-add .btn { flex: 1; }
+.other-tee { display: flex; gap: 8px; margin: 8px 0; align-items: center; }
+.other-tee input { flex: 1; min-width: 0; font-size: 1rem; padding: 10px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: #fff; }
+.format-seg button { font-size: 0.85rem; padding: 10px 4px; }
+.allowance input { width: 4em; font-size: 0.9rem; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; }
+.strokes-table td:last-child { white-space: nowrap; }
+.hole-strokes { margin-top: 4px; }
+.my-stroke { color: var(--green); font-weight: 700; }
+.strip-dot { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--green); margin-left: 2px; vertical-align: super; }
+.friend-card:disabled { opacity: 0.55; }

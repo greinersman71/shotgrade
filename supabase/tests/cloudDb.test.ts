@@ -308,3 +308,31 @@ describe.skipIf(!enabled)('cloud database: course cache', () => {
     expect(fails(() => as(GARY, `select * from public.course_cache;`))).toMatch(/permission denied/)
   })
 })
+
+describe.skipIf(!enabled)('cloud database: playing with a group', () => {
+  it('keeps the group with the round, and returns rounds without one unchanged', () => {
+    const r = {
+      ...buildRound001(),
+      id: 'with-group',
+      updatedAt: '2026-12-20T10:00:00.000Z',
+      group: {
+        format: 'match' as const,
+        allowance: 100,
+        players: [
+          { id: 'me', name: 'Gary', kind: 'me' as const, index: 18.2, tee: { name: 'Blue', rating: 67.5, slope: 119, par: 71 } },
+          { id: 'g1', name: 'Mike', kind: 'friend' as const, friendId: BUDDY, index: 12.4, indexRounds: 14, tee: { name: 'White', rating: 65.7, slope: 114, par: 71 } },
+          { id: 'g2', name: 'Sam', kind: 'guest' as const, index: -1.2, tee: { name: 'Other', rating: 70.1, slope: 128, par: 71 } },
+        ],
+      },
+    }
+    expect(saveRound(GARY, r)).toBe('t')
+    const back = (roundsSince(GARY) as { id: string }[]).find((x) => x.id === 'with-group')
+    expect(back).toEqual(r)
+    const plain = (roundsSince(BUDDY) as { id: string; group?: unknown }[])[0]
+    expect(plain.group).toBeUndefined()
+    // Editing the round without a group clears it.
+    const { group: _, ...noGroup } = { ...r, updatedAt: '2026-12-20T11:00:00.000Z' }
+    expect(saveRound(GARY, noGroup)).toBe('t')
+    expect((roundsSince(GARY) as { id: string; group?: unknown }[]).find((x) => x.id === 'with-group')!.group).toBeUndefined()
+  })
+})

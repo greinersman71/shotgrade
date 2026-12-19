@@ -11,6 +11,8 @@ import { today } from './format'
 import type { View } from '../App'
 import { CourseSearch } from './CourseSearch'
 import { useSession } from '../data/cloud'
+import { useDisplayName } from '../data/profile'
+import { buildGroup, EMPTY_DRAFT, PlayingWith, teeChoices, withCourseTees, type GroupDraft } from './PlayingWith'
 
 export function NewRound({ go }: { go: (v: View) => void }) {
   const saved = useLiveQuery(() => db.courses.toArray(), []) ?? []
@@ -26,19 +28,29 @@ export function NewRound({ go }: { go: (v: View) => void }) {
   const [wind, setWind] = useState('')
   const [editing, setEditing] = useState(false)
   const [searching, setSearching] = useState(false)
-  const signedIn = Boolean(useSession())
+  const session = useSession()
+  const signedIn = Boolean(session)
+  const myName = useDisplayName(session?.user.id) ?? 'You'
+  const [draft, setDraft] = useState<GroupDraft>(EMPTY_DRAFT)
   const selected = courses.find((c) => c.id === courseId) ?? rga
   const nineOnly = selected.holes.length < 18
   const holeCount = nineOnly ? 9 : holeChoice
   const startHole = nineOnly ? 1 : startChoice
+  const tees = teeChoices(selected, saved)
+  const myTee = tees.find((t) => t.name === selected.tee) ?? null
+  const groupDraft = withCourseTees(draft, tees, myTee)
 
   const start = async () => {
-    const r = createRound(selected, {
-      holeCount,
-      startHole,
-      date,
-      conditions: temperature || wind ? { temperature, wind } : undefined,
-    })
+    const group = buildGroup(groupDraft, { name: myName, index: idx?.index ?? null, tee: myTee })
+    const r = {
+      ...createRound(selected, {
+        holeCount,
+        startHole,
+        date,
+        conditions: temperature || wind ? { temperature, wind } : undefined,
+      }),
+      ...(group ? { group } : {}),
+    }
     await saveRound(r)
     go({ name: 'play', roundId: r.id })
   }
@@ -149,6 +161,16 @@ export function NewRound({ go }: { go: (v: View) => void }) {
           })()}
         </p>
       )}
+      <PlayingWith
+        course={selected}
+        saved={saved}
+        myName={myName}
+        myIndex={idx?.index ?? null}
+        holeCount={holeCount}
+        startHole={startHole}
+        draft={groupDraft}
+        onChange={setDraft}
+      />
       <label className="field">
         Date
         <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
