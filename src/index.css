@@ -286,7 +286,8 @@ a.btn { text-decoration: none; color: inherit; }
 .course-hcp { margin: 6px 0 10px; }
 .hdcp-cell { min-width: 0; }
 .hdcp-cell input { min-width: 0; padding: 0; }
-.tee-seg { margin: -2px 0 4px; }
+.tee-seg { margin: -2px 0 4px; flex-wrap: wrap; }
+.tee-seg button { flex: 1 1 auto; min-width: 18%; }
 
 /* Friends */
 .friend-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; }

@@ -10,9 +10,13 @@ import {
   type ApiCourseSummary,
 } from '../data/courseApi'
 import type { CourseSnapshot } from '../domain/types'
+import { teeLabel } from '../domain/courseTees'
 import { TopBar } from './NewRound'
 
-/** Search courses, pick one, then a tee. The chosen tee is returned as a snapshot to save locally. */
+/**
+ * Search courses, pick one, then a tee. The chosen tee comes back as a snapshot, with every other tee
+ * of the course, so all of them can be saved and picked later without searching again.
+ */
 export function CourseSearch({
   signedIn,
   onPick,
@@ -22,7 +26,7 @@ export function CourseSearch({
 }: {
   /** Course search runs on the ShotGrade server, which only answers signed-in golfers. */
   signedIn: boolean
-  onPick: (c: CourseSnapshot) => void
+  onPick: (chosen: CourseSnapshot, allTees: CourseSnapshot[]) => void
   onCancel: () => void
   onManual: () => void
   onSettings: () => void
@@ -61,6 +65,7 @@ export function CourseSearch({
 
   if (course) {
     const tees = teeOptions(course)
+    const all = tees.map((o) => toSnapshot(course, o))
     return (
       <div className="page">
         <TopBar title="Pick Tees" onBack={() => setCourse(null)} />
@@ -70,11 +75,11 @@ export function CourseSearch({
           <p className="error">This course has no hole-by-hole scorecard in the database. Add it manually instead.</p>
         )}
         <div className="list">
-          {tees.map((o) => {
-            const s = toSnapshot(course, o)
+          {tees.map((o, i) => {
+            const s = all[i]
             return (
-              <button key={o.key} className="card selectable" onClick={() => onPick(s)}>
-                <div className="card-title">{s.tee} tees</div>
+              <button key={o.key} className="card selectable" onClick={() => onPick(s, all)}>
+                <div className="card-title">{teeLabel(s.tee)} tees</div>
                 <div className="muted small">
                   {s.holes.length} holes · Par {s.holes.reduce((n, h) => n + h.par, 0)}
                   {s.yards ? ` · ${s.yards.toLocaleString()} yd` : ''}

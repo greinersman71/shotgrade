@@ -99,6 +99,19 @@ export async function saveCourse(c: CourseSnapshot) {
   })
   changed()
 }
+/** Save several tees at once (e.g. every tee of a looked-up course). Tees already saved are left as they are. */
+export async function saveNewCourses(cs: CourseSnapshot[]) {
+  let added = 0
+  await db.transaction('rw', db.courses, db.outbox, async () => {
+    for (const c of cs) {
+      if (await db.courses.get(c.id)) continue
+      await db.courses.put(c)
+      await db.outbox.put({ key: `course:${c.id}`, kind: 'course', id: c.id })
+      added++
+    }
+  })
+  if (added) changed()
+}
 export async function deleteRound(id: string) {
   await db.transaction('rw', db.rounds, db.outbox, async () => {
     await db.rounds.delete(id)
