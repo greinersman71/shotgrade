@@ -2,6 +2,7 @@ import { saveSettings, type Settings } from '../data/db'
 import type { MissMode } from '../domain/types'
 import { TopBar } from './NewRound'
 import type { View } from '../App'
+import { Account } from './Account'
 
 const MODES: { id: MissMode; title: string; desc: string }[] = [
   { id: 'prompt', title: 'Prompt on C/D shots (default)', desc: 'Ask why after a poor or costly shot. You can skip.' },
@@ -14,6 +15,7 @@ export function SettingsView({ settings, go }: { settings: Settings; go: (v: Vie
   return (
     <div className="page">
       <TopBar title="Settings" onBack={() => go({ name: 'home' })} />
+      <Account />
       <h2>Miss reasons</h2>
       <div className="list">
         {MODES.map((m) => (

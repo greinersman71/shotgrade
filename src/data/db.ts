@@ -31,6 +31,7 @@ export const db = new ShotGradeDB()
 /** Every change is persisted immediately (R08). put() by id is idempotent, so retries never duplicate. */
 export const saveRound = (r: Round) => db.rounds.put(r)
 export const saveCourse = (c: CourseSnapshot) => db.courses.put(c)
+export const deleteRound = (id: string) => db.rounds.delete(id)
 
 export async function loadSettings(): Promise<Settings> {
   return (await db.settings.get('me')) ?? DEFAULT_SETTINGS

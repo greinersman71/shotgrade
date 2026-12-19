@@ -7,6 +7,7 @@ import { CATEGORY_LABEL, MISS_LABEL } from '../domain/types'
 import { eventCode } from '../domain/codes'
 import { holeScore } from '../domain/holeLogic'
 import { download, roundCsv, roundJson } from '../data/export'
+import { DeleteRound } from './DeleteRound'
 import { BrandBlock } from './Brand'
 import { fmtDate, fmtPct, fmtToPar } from './format'
 import { TopBar } from './NewRound'
@@ -230,6 +231,9 @@ export function Report({ roundId, go }: { roundId: string; go: (v: View) => void
         <button className="btn" onClick={() => download(`${base}.csv`, roundCsv(round), 'text/csv')}>
           Export CSV
         </button>
+      </div>
+      <div className="no-print">
+        <DeleteRound round={round} onDeleted={() => go({ name: 'home' })} />
       </div>
     </div>
   )

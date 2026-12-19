@@ -17,6 +17,11 @@ Offline-first PWA (React + TypeScript + Vite, IndexedDB via Dexie). Implements P
 ```
 npm install
 npm test        # vitest, Round 001 golden data
+npm run test:db # cloud schema + owner-only rules against a throwaway local Postgres 16
 npm run dev
 npm run build   # dist/ is a static, installable PWA
 ```
+
+## Cloud accounts (optional)
+
+Invite-only accounts use Supabase (Postgres + Auth). The schema is in `supabase/migrations/`; one-time setup steps are in [docs/cloud-setup.md](docs/cloud-setup.md). Builds without `SUPABASE_URL` / `SUPABASE_KEY` repo variables run on-device only.

@@ -6,6 +6,7 @@ import { computeRoundStats } from '../domain/stats'
 import { BrandBlock } from './Brand'
 import { fmtDate, fmtPct, fmtToPar } from './format'
 import { parseRoundJson } from '../data/export'
+import { DeleteRound } from './DeleteRound'
 import type { View } from '../App'
 
 export function Home({ go }: { go: (v: View) => void }) {
@@ -34,12 +35,15 @@ export function Home({ go }: { go: (v: View) => void }) {
       </button>
 
       {active.map((r) => (
-        <button key={r.id} className="card resume" onClick={() => go({ name: 'play', roundId: r.id })}>
-          <div className="card-title">Resume: {r.course.name}</div>
-          <div className="muted">
-            {fmtDate(r.date)} · Hole {r.currentHole} · {computeRoundStats(r).gross} strokes so far
-          </div>
-        </button>
+        <div key={r.id}>
+          <button className="card resume" onClick={() => go({ name: 'play', roundId: r.id })}>
+            <div className="card-title">Resume: {r.course.name}</div>
+            <div className="muted">
+              {fmtDate(r.date)} · Hole {r.currentHole} · {computeRoundStats(r).gross} strokes so far
+            </div>
+          </button>
+          <DeleteRound round={r} label="Delete this unfinished round" className="link danger" />
+        </div>
       ))}
 
       <h2>Rounds</h2>
