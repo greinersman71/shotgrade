@@ -37,8 +37,9 @@ function fails(fn: () => unknown): string {
   throw new Error('expected the statement to fail')
 }
 
+/** A golfer's first sign-in with a code: the account is created and the email confirmed. */
 const signUp = (id: string, email: string) =>
-  admin(`insert into auth.users (id, email) values ('${id}', '${email}');`)
+  admin(`insert into auth.users (id, email, email_confirmed_at) values ('${id}', '${email}', now());`)
 
 const hook = (email: string) =>
   admin(`select public.hook_before_user_created(jsonb_build_object('user', jsonb_build_object('email', :'e')));`, {

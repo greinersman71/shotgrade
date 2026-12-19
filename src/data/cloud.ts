@@ -108,7 +108,7 @@ export interface Member {
   signed_up_at: string | null
   rounds: number
   last_synced_at: string | null
-  /** Null until they set one, and on databases that haven't run migration 0006. */
+  /** Null until they set one, and on databases that haven't run migration 0007. */
   display_name?: string | null
 }
 
