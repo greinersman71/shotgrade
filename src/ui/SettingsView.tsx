@@ -71,6 +71,9 @@ export function SettingsView({
         <a className="btn" href={HOW_TO_HASH}>
           How-to page
         </a>
+        <button className="btn" onClick={() => go({ name: 'index-guide', back: { name: 'settings' } })}>
+          How the ShotGrade Index Works
+        </button>
       </div>
       <h3 className="settings-sub">Grading Guide</h3>
       <p className="small">

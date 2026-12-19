@@ -55,7 +55,7 @@ h3 { margin: 0.2rem 0 0.6rem; }
 .list { display: flex; flex-direction: column; }
 .field { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--muted); margin: 8px 0; }
 .field input { font-size: 1rem; padding: 10px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: #fff; }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 .toggle { display: flex; gap: 10px; align-items: center; margin: 12px 0; font-size: 0.9rem; }
 .seg { display: flex; gap: 6px; margin: 8px 0; }
 .seg button { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font-weight: 600; }
@@ -224,3 +224,62 @@ a.btn { text-decoration: none; color: inherit; }
   .howto-step-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
   .howto-step-row .tut-art { margin-top: 0; }
 }
+
+/* ShotGrade Index */
+.index-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  width: 100%;
+  margin: 4px 0 12px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--green);
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.index-line strong { font-size: 1.35rem; }
+.index-change { font-size: 0.85rem; font-weight: 600; }
+.index-change.down { color: var(--green); }
+.index-change.up { color: #b3541e; }
+.index-unofficial { margin-left: auto; }
+.index-chev { font-size: 1.3rem; opacity: 0.5; }
+.index-hero { text-align: center; padding: 8px 0 12px; }
+.index-big { font-family: 'DM Serif Display', serif; font-size: 3.6rem; line-height: 1; }
+.index-label { font-weight: 600; margin: 6px 0 2px; }
+.index-progress { font-size: 1.2rem; margin: 8px 0; }
+.index-table td:nth-child(2) { max-width: 9.5em; overflow: hidden; text-overflow: ellipsis; }
+.index-table tr { cursor: pointer; }
+.index-table tr.counts td { background: rgba(35, 130, 78, 0.1); }
+.index-table tr.counts td:first-child { box-shadow: inset 4px 0 0 var(--green); }
+.counts-pill {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--green);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  vertical-align: 1px;
+}
+.card.notice { display: flex; flex-direction: column; gap: 8px; }
+.index-more { margin: 16px 0; }
+.index-more summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+.index-guide h2 { margin-top: 22px; }
+.hdcp-cell input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  text-align: center;
+  font: inherit;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.course-hcp { margin: 6px 0 10px; }
+.hdcp-cell { min-width: 0; }
+.hdcp-cell input { min-width: 0; padding: 0; }
+.tee-seg { margin: -2px 0 4px; }

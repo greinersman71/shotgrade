@@ -1,22 +1,9 @@
-import type { CourseSnapshot, HoleRecord, Round } from './types'
+import type { HoleRecord, Round } from './types'
 import { RUBRIC_VERSION } from './types'
 import { parseSequence } from './codes'
+import { RGA_BLUE } from './presets'
 
-/** Raleigh Golf Association, Blue tees, from Gary's scorecard (Round 001). Hole yardages not yet captured. */
-export const RGA_BLUE: CourseSnapshot = {
-  id: 'preset-rga-blue',
-  name: 'Raleigh Golf Association',
-  tee: 'Blue',
-  rating: 67.5,
-  slope: 119,
-  yards: 5862,
-  source: 'preset',
-  version: 1,
-  holes: [4, 4, 3, 5, 4, 5, 3, 4, 4, 3, 5, 5, 4, 3, 4, 4, 3, 4].map((par, i) => ({
-    number: i + 1,
-    par: par as 3 | 4 | 5,
-  })),
-}
+export { RGA_BLUE }
 
 /**
  * Round 001 shot-level audit (corrected): hole 7 TCS -> ACS confirmed; hole 8 ABR -> ACR provisional.

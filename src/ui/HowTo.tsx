@@ -60,6 +60,14 @@ export function HowTo({ onOpenApp }: { onOpenApp: () => void }) {
         </section>
       ))}
 
+      <h2>Your ShotGrade Index</h2>
+      <p className="small">
+        After three finished 18-hole rounds, ShotGrade works out your <strong>ShotGrade Index</strong>: an unofficial
+        estimate using the same public formula as the World Handicap System. It averages your best 8 of your last 20
+        rounds, so not every round counts, and the app shows you which ones do. Your handicap tells you what you shoot;
+        your grades tell you why.
+      </p>
+
       <h2>Grading Guide</h2>
       <ul className="small">
         <li>

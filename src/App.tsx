@@ -9,6 +9,9 @@ import { Trends } from './ui/Trends'
 import { SettingsView } from './ui/SettingsView'
 import { Invites } from './ui/Invites'
 import { HowTo } from './ui/HowTo'
+import { IndexView } from './ui/IndexView'
+import { IndexGuide } from './ui/IndexGuide'
+import { CourseDetails } from './ui/CourseDetails'
 import { Walkthrough, walkthroughSeen } from './ui/Walkthrough'
 import { HOW_TO_HASH } from './ui/tutorial'
 import { cloud, supabaseApi, useSession } from './data/cloud'
@@ -22,6 +25,9 @@ export type View =
   | { name: 'trends' }
   | { name: 'settings' }
   | { name: 'invites' }
+  | { name: 'index' }
+  | { name: 'index-guide'; back: View }
+  | { name: 'course-details'; courseId: string; back: View }
 
 const KEY = 'shotgrade.view'
 
@@ -94,6 +100,12 @@ export default function App() {
       return <SettingsView settings={settings} go={setView} onWalkthrough={() => setTour(true)} />
     case 'invites':
       return <Invites go={setView} />
+    case 'index':
+      return <IndexView go={setView} />
+    case 'index-guide':
+      return <IndexGuide back={view.back} go={setView} />
+    case 'course-details':
+      return <CourseDetails courseId={view.courseId} back={view.back} go={setView} />
   }
   }
 }

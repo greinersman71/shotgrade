@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie'
 import type { CourseSnapshot, MissMode, Round } from '../domain/types'
+import { upgradePresetSnapshot } from '../domain/presets'
 
 export interface Settings {
   id: 'me'
@@ -106,6 +107,25 @@ export async function deleteRound(id: string) {
   })
   changed()
 }
+/**
+ * Save a course's rating, slope or hole handicaps, and give every round played on it the new snapshot.
+ * Rounds carry their own copy of the course, and an upload of an old copy would otherwise undo the change.
+ */
+export async function updateCourseDetails(course: CourseSnapshot) {
+  const next: CourseSnapshot = { ...course, version: course.version + 1 }
+  const at = new Date().toISOString()
+  const rounds = await db.rounds.filter((r) => r.course.id === course.id).toArray()
+  await saveCourse(next)
+  for (const r of rounds) await saveRound({ ...r, course: next, updatedAt: at })
+}
+
+/** Rounds played on an older built-in course (e.g. RGA Blue before it had yardages and hole handicaps) get the current one. */
+export async function upgradePresetRounds() {
+  const rounds = await db.rounds.filter((r) => upgradePresetSnapshot(r.course) !== null).toArray()
+  const at = new Date().toISOString()
+  for (const r of rounds) await saveRound({ ...r, course: upgradePresetSnapshot(r.course)!, updatedAt: at })
+}
+
 export async function loadMeta(): Promise<SyncMeta> {
   return (await db.meta.get('sync')) ?? { key: 'sync' }
 }
