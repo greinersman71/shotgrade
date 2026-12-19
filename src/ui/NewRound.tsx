@@ -8,6 +8,7 @@ import { newId } from '../domain/ids'
 import { today } from './format'
 import type { View } from '../App'
 import { CourseSearch } from './CourseSearch'
+import { useSession } from '../data/cloud'
 
 export function NewRound({ go }: { go: (v: View) => void }) {
   const saved = useLiveQuery(() => db.courses.toArray(), []) ?? []
@@ -20,7 +21,7 @@ export function NewRound({ go }: { go: (v: View) => void }) {
   const [wind, setWind] = useState('')
   const [editing, setEditing] = useState(false)
   const [searching, setSearching] = useState(false)
-  const apiKey = useLiveQuery(() => db.settings.get('me'), [])?.courseApiKey
+  const signedIn = Boolean(useSession())
   const selected = courses.find((c) => c.id === courseId) ?? RGA_BLUE
   const nineOnly = selected.holes.length < 18
   const holeCount = nineOnly ? 9 : holeChoice
@@ -40,7 +41,7 @@ export function NewRound({ go }: { go: (v: View) => void }) {
   if (searching)
     return (
       <CourseSearch
-        apiKey={apiKey}
+        signedIn={signedIn}
         onCancel={() => setSearching(false)}
         onManual={() => {
           setSearching(false)

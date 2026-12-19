@@ -1,9 +1,14 @@
+/// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
   base: './',
+  test: {
+    // The course-lookup Edge Function imports a Deno package; tests swap in a stub.
+    alias: { 'npm:@supabase/server@1': new URL('./supabase/tests/supabase_server_stub.ts', import.meta.url).pathname },
+  },
   plugins: [
     react(),
     VitePWA({
