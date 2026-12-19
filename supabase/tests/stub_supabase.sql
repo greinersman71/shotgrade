@@ -3,6 +3,8 @@
 create role anon nologin;
 create role authenticated nologin;
 create role supabase_auth_admin nologin;
+-- The secret key's role: skips row-level security, but still needs table rights.
+create role service_role nologin bypassrls;
 create schema auth;
 create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz);
 -- Supabase reads the signed-in user from the request's JWT; tests set the same setting.
