@@ -357,3 +357,33 @@ a.btn { text-decoration: none; color: inherit; }
 .card.clash { border: 2px solid var(--green); }
 .seg button.soon { opacity: 1; color: #7b8781; background: #eceeed; border-color: #c9cfcc; border-style: dashed; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; }
 .soon-tag { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin-top: 2px; }
+
+/* New Round: recent courses, Playing With steps */
+.center { text-align: center; }
+.ink { color: var(--ink); }
+.course-links { margin: 2px 0 0; }
+.more-row, .group-summary-card { margin-top: 12px; }
+.more-fields { margin-top: -2px; }
+.step-dots { display: flex; gap: 6px; justify-content: center; margin: 0 0 6px; }
+.step-dots i { width: 28px; height: 4px; border-radius: 2px; background: var(--line); }
+.step-dots i.on { background: var(--green); }
+.step-label { font-size: 0.8rem; color: var(--muted); text-align: center; margin-bottom: 8px; }
+.card.pick.on { border: 2px solid var(--green); background: #eef5f0; }
+.pick-check { width: 24px; height: 24px; flex: none; border-radius: 50%; border: 2px solid var(--line); display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 14px; font-weight: 700; }
+.pick-check.on { background: var(--green); border-color: var(--green); }
+.card.invite-note { background: #fff8e6; border-color: #ecd59a; margin-top: -2px; }
+.live-tag { font-size: 0.7rem; font-weight: 700; color: var(--green); background: #e3efe7; border-radius: 6px; padding: 2px 6px; margin-left: 8px; text-transform: uppercase; letter-spacing: 0.04em; vertical-align: 2px; }
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; }
+.switch { appearance: none; -webkit-appearance: none; width: 46px; height: 28px; flex: none; border-radius: 14px; background: #cfd5d1; position: relative; transition: background 0.15s; margin: 0; cursor: pointer; }
+.switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: left 0.15s; }
+.switch:checked { background: var(--green); }
+.switch:checked::after { left: 21px; }
+.allowance-row { margin: 10px 0; }
+.group-summary { margin: 4px 0 6px; }
+.tee-select { font: inherit; font-weight: 600; font-size: 0.9rem; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); max-width: 8.5em; }
+.stroke-holes { padding-left: 1.1rem; margin: 8px 0; }
+.wizard { min-height: 100dvh; display: flex; flex-direction: column; }
+.wizard-bottom { margin-top: auto; padding-top: 16px; position: sticky; bottom: 0; background: var(--bg); }
+.tut-course { border: 2px solid var(--green); background: #eef5f0; border-radius: 10px; padding: 6px 10px; font-size: 0.9rem; margin-bottom: 6px; }
+.tut-course.off { border: 1px solid var(--line); background: var(--card); }
+.tut-outline { text-align: center; border: 2px solid var(--green); color: var(--green); border-radius: 10px; padding: 7px; font-weight: 600; font-size: 0.9rem; margin-top: 6px; }
