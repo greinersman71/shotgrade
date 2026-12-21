@@ -171,10 +171,10 @@ export function HowTo({ onOpenApp }: { onOpenApp: () => void }) {
             <strong>Stroke Play</strong> (95%): everyone plays off 95% of their Course Handicap.
           </li>
           <li>
-            <strong>Skins</strong> (100%): everyone plays off their full Course Handicap.
+            <strong>Skins</strong> (coming soon, 100%): everyone plays off their full Course Handicap.
           </li>
           <li>
-            <strong>Four-Ball Match</strong> (90%): two vs. two, best ball, then off the low handicap.
+            <strong>Four-Ball Match</strong> (coming soon, 90%): two vs. two, best ball, then off the low handicap.
           </li>
         </ul>
         <p className="small">

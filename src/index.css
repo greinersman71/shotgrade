@@ -355,3 +355,5 @@ a.btn { text-decoration: none; color: inherit; }
 .match-table td.lb-under { color: var(--green); font-weight: 800; }
 .match-table td.lb-over { color: var(--gD); }
 .card.clash { border: 2px solid var(--green); }
+.seg button.soon { opacity: 1; color: #7b8781; background: #eceeed; border-color: #c9cfcc; border-style: dashed; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; }
+.soon-tag { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin-top: 2px; }
