@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { incomingInvites, markScoresSent, scoresToSend, sendMatchScores } from './matches'
+import { incomingInvites, inviteWithAny, markScoresSent, scoresToSend, sendMatchScores } from './matches'
 import { buildRound001 } from '../domain/round001'
 import { createRound } from '../domain/roundOps'
 import { RGA_BLUE } from '../domain/presets'
@@ -72,6 +72,12 @@ describe('match invites', () => {
   it('lists only invites from others that are waiting for you', () => {
     const rows = [m('gary', 'invited', false), m('gary', 'active', true), m('me', 'invited', true), m('tom', 'cancelled', false)]
     expect(incomingInvites(rows, 'me').map((x) => x.id)).toEqual(['garyinvited'])
+  })
+  it('finds an open invite that involves a friend in your group', () => {
+    const rows = [m('gary', 'invited', false), m('tom', 'invited', false)]
+    expect(inviteWithAny(rows, 'me', ['tom'])?.id).toBe('tominvited')
+    expect(inviteWithAny(rows, 'me', ['ace'])).toBeUndefined()
+    expect(inviteWithAny([m('gary', 'invited', true)], 'me', ['gary'])).toBeUndefined()
   })
   it('keeps a stroke play invite open after the game has started, until you answer', () => {
     const late = { ...m('ace', 'active', false), format: 'stroke' } as MatchState

@@ -88,6 +88,13 @@ export const canAnswer = (m: MatchState, userId: string | undefined) =>
 export const incomingInvites = (rows: MatchState[] | undefined, userId: string | undefined) =>
   (rows ?? []).filter((m) => m.createdBy !== userId && canAnswer(m, userId))
 
+/**
+ * An open invite that involves any of these friends, so you can join it instead of starting a
+ * second, separate game with the same golfers.
+ */
+export const inviteWithAny = (rows: MatchState[] | undefined, userId: string | undefined, friendIds: string[]) =>
+  incomingInvites(rows, userId).find((m) => m.players.some((p) => friendIds.includes(p.playerId) && !p.leftAt))
+
 // ---------------------------------------------------------------------------
 // One live match: loaded, then kept current by Realtime, reconnects and a slow poll.
 // ---------------------------------------------------------------------------
