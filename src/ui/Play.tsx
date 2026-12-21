@@ -20,6 +20,7 @@ import { computeRoundStats } from '../domain/stats'
 import { groupView, strokesText, type GroupView } from '../domain/group'
 import { fmtToPar } from './format'
 import { TopBar } from './NewRound'
+import { MatchStrip } from './Match'
 import type { View } from '../App'
 
 type Sheet =
@@ -102,6 +103,7 @@ function PlayInner({ round, settings, go }: { round: Round; settings: Settings; 
         </div>
       )}
 
+      <MatchStrip round={round} go={go} />
       <HoleStrip round={round} myStrokes={gv?.rows[0].byHole ?? null} onPick={(n) => commit(ops.goToHole(round, n))} />
 
       <div className="hole-head">

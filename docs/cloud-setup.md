@@ -13,7 +13,7 @@ Keep these private: the database password and the **secret / service_role** key.
 
 1. Open **SQL Editor > New query**.
 2. Paste the whole of `supabase/migrations/0001_accounts_and_rounds.sql` and click **Run**. It should finish with "Success. No rows returned".
-3. Do the same for each later file in `supabase/migrations/`, in number order (`0002_course_sync.sql`, `0003_explicit_grants.sql`, `0004_admin_members.sql`, `0005_course_cache.sql`, `0006_invite_emails.sql`, `0007_display_names.sql`, `0008_friends.sql`, `0009_course_cache_grants.sql`, `0010_round_groups.sql`, ...). See "Database updates" below.
+3. Do the same for each later file in `supabase/migrations/`, in number order (`0002_course_sync.sql`, `0003_explicit_grants.sql`, `0004_admin_members.sql`, `0005_course_cache.sql`, `0006_invite_emails.sql`, `0007_display_names.sql`, `0008_friends.sql`, `0009_course_cache_grants.sql`, `0010_round_groups.sql`, `0011_matches.sql`, ...). See "Database updates" below.
 
 ## 3. Add yourself (and later, buddies) to the allowlist
 

@@ -99,7 +99,7 @@ export function ReportBody({ round, go, friend }: { round: Round; go: (v: View) 
         )}
       </section>
 
-      <GroupSummary round={round} gross={s.gross} />
+      <GroupSummary round={round} gross={s.gross} go={friend ? undefined : go} />
 
       {!friend && <ReportIndex round={round} go={go} />}
 
@@ -263,13 +263,21 @@ export function ReportBody({ round, go, friend }: { round: Round; go: (v: View) 
   )
 }
 
-function GroupSummary({ round, gross }: { round: Round; gross: number }) {
+function GroupSummary({ round, gross, go }: { round: Round; gross: number; go?: (v: View) => void }) {
   const gv = groupView(round)
   if (!gv || !round.group) return null
   const me = gv.rows[0]
   return (
     <section>
       <h2>Playing With</h2>
+      {round.group.match && go && (
+        <button className="card friend-request-line" onClick={() => go({ name: 'match', matchId: round.group!.match!.id, roundId: round.id })}>
+          <span>
+            <strong>Live match</strong> scoreboard{round.status === 'complete' ? ' and Why You Won' : ''}
+          </span>
+          <span className="index-chev" aria-hidden="true">›</span>
+        </button>
+      )}
       <p className="muted small">
         {FORMAT_INFO[round.group.format].label} at {round.group.allowance}%. Indexes as of the day of the round.
       </p>

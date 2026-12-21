@@ -329,3 +329,21 @@ a.btn { text-decoration: none; color: inherit; }
 .my-stroke { color: var(--green); font-weight: 700; }
 .strip-dot { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--green); margin-left: 2px; vertical-align: super; }
 .friend-card:disabled { opacity: 0.55; }
+
+/* Live match */
+.match-strip { display: flex; align-items: center; gap: 4px; width: 100%; text-align: left; background: var(--card); border: 2px solid var(--line); border-radius: 12px; padding: 8px 12px; margin: 6px 0; }
+.match-strip-text { flex: 1; min-width: 0; }
+.match-strip.up { border-color: var(--green); }
+.match-strip.down { border-color: var(--gD); }
+.match-strip .index-chev { margin-left: auto; }
+.match-hero { text-align: center; padding: 10px 0 14px; }
+.match-status { font-family: 'DM Serif Display', serif; font-size: 2rem; line-height: 1.15; margin-bottom: 6px; }
+.match-hero.up .match-status { color: var(--green); }
+.match-hero.down .match-status { color: var(--gD); }
+.match-table td, .match-table th { text-align: center; }
+.match-table tr.w-me td:nth-child(3) { font-weight: 800; color: var(--green); }
+.match-table tr.w-them td:nth-child(4) { font-weight: 800; color: var(--gD); }
+.stroke-dot { color: var(--green); font-weight: 800; margin-left: 2px; }
+.why-won { border: 2px solid var(--green); border-radius: 12px; padding: 4px 14px 10px; margin: 10px 0; background: #fff; }
+.swing-list { padding-left: 18px; }
+.swing-list li { margin: 4px 0; }

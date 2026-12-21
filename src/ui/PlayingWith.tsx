@@ -17,9 +17,11 @@ export interface GroupDraft {
   allowance: number
   /** Your index typed in, when you don't have a ShotGrade Index yet. */
   myIndex: string
+  /** Play it as a live match with the one friend (both phones keep score). */
+  live: boolean
 }
 
-export const EMPTY_DRAFT: GroupDraft = { others: [], format: 'match', allowance: FORMAT_INFO.match.allowance, myIndex: '' }
+export const EMPTY_DRAFT: GroupDraft = { others: [], format: 'match', allowance: FORMAT_INFO.match.allowance, myIndex: '', live: true }
 export const MAX_OTHERS = 3
 
 const teeOf = (c: CourseSnapshot): PlayerTee | null =>
@@ -46,6 +48,9 @@ export function parseIndex(raw: string): number | null {
   const v = s.startsWith('+') ? -n : n
   return v > 54 || v < -10 ? null : v
 }
+
+/** A live match needs exactly one other golfer, a real friend, playing match play. */
+export const canPlayLive = (d: GroupDraft) => d.others.length === 1 && d.others[0].kind === 'friend' && !!d.others[0].friendId && d.format === 'match'
 
 /**
  * Keeps each golfer's tee in step with the chosen course: a tee of the same name takes this
@@ -300,6 +305,19 @@ export function PlayingWith({
             </label>
           </p>
 
+          {canPlayLive(draft) && userId && (
+            <>
+              <label className="toggle">
+                <input type="checkbox" checked={draft.live} onChange={(e) => set({ live: e.target.checked })} />
+                Live scoreboard with {draft.others[0].name}
+              </label>
+              <p className="muted small">
+                {draft.live
+                  ? `${draft.others[0].name} gets an invite on their phone. You each grade your own shots, and both phones show the match as you finish holes. Starting needs signal; after that it copes without.`
+                  : `Strokes only: ${draft.others[0].name} won't see a scoreboard.`}
+              </p>
+            </>
+          )}
           {group ? (
             <table className="audit strokes-table">
               <thead>

@@ -12,6 +12,7 @@ import { greeting, useDisplayName } from '../data/profile'
 import { tableLine } from '../domain/sgIndex'
 import { fmtIndex, useIndexSummary } from './useIndex'
 import { FriendRequestsLine } from './Friends'
+import { MatchInvitesLine } from './Match'
 
 export function Home({ go }: { go: (v: View) => void }) {
   const rounds = useLiveQuery(() => db.rounds.orderBy('date').reverse().toArray(), [])
@@ -47,6 +48,7 @@ export function Home({ go }: { go: (v: View) => void }) {
         </button>
       )}
 
+      <MatchInvitesLine go={go} />
       <FriendRequestsLine go={go} />
 
       <button className="btn primary big" onClick={() => go({ name: 'new' })}>
