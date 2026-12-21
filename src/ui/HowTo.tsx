@@ -158,10 +158,15 @@ export function HowTo({ onOpenApp }: { onOpenApp: () => void }) {
 
       <Section id="howto-playing-with" title="Playing With">
         <p className="small">
-          Playing with friends or guests? When you start a round, use <strong>Playing With (Optional)</strong> on the
-          New Round screen to add up to three others. <strong>+ Add a Friend</strong> uses their ShotGrade Index;{' '}
-          <strong>+ Add a Guest</strong> takes a name and the index they tell you. Set each golfer's tee, then pick the
-          game:
+          Playing alone? New Round has your last three courses with your usual tees picked, so it's just{' '}
+          <strong>Tee Off</strong>. <strong>Find a Course</strong> looks up a new one, and <strong>All My Courses</strong> lists
+          the rest. Date and conditions are tucked under <strong>Date and Conditions</strong>.
+        </p>
+        <p className="small">
+          Playing with friends or guests? Tap <strong>Playing With Others?</strong> and go through three short steps:{' '}
+          <strong>Who</strong> (up to three friends or guests; friends you played with last are at the top),{' '}
+          <strong>Game</strong> (it starts on the game you played last) and <strong>Tees and Strokes</strong>. A friend
+          uses their ShotGrade Index; a guest takes a name and the index they tell you. The games:
         </p>
         <ul className="small">
           <li>
@@ -188,8 +193,8 @@ export function HowTo({ onOpenApp }: { onOpenApp: () => void }) {
 
       <Section id="howto-live-match" title="Live Match">
         <p className="small">
-          Playing a match against one friend? Add them under <strong>Playing With</strong>, pick{' '}
-          <strong>Match Play</strong>, and leave <strong>Live scoreboard</strong> on. Your friend sees the invite on
+          Playing a match against one friend? Pick them under <strong>Playing With Others?</strong>, choose{' '}
+          <strong>Match Play</strong>, and leave <strong>Live Scoreboard</strong> on. Your friend sees the invite on
           their Home screen, checks the strokes, and taps <strong>Accept and Tee Off</strong>.
         </p>
         <p className="small">
@@ -206,8 +211,8 @@ export function HowTo({ onOpenApp }: { onOpenApp: () => void }) {
 
       <Section id="howto-live-stroke" title="Live Stroke Play">
         <p className="small">
-          Playing stroke play with one to three friends? Add them under <strong>Playing With</strong>, pick{' '}
-          <strong>Stroke Play</strong>, and leave <strong>Live leaderboard</strong> on. Each friend gets an invite on their
+          Playing stroke play with one to three friends? Pick them under <strong>Playing With Others?</strong>, choose{' '}
+          <strong>Stroke Play</strong>, and leave <strong>Live Leaderboard</strong> on. Each friend gets an invite on their
           Home screen. The game starts as soon as one of them accepts, and the others can still join after it starts.
         </p>
         <p className="small">
