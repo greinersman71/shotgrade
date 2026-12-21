@@ -110,10 +110,12 @@ function PlayInner({ round, settings, go }: { round: Round; settings: Settings; 
         <div>
           <div className="hole-num">Hole {hole.number}</div>
           <div className="muted">
-            Par {hole.par}
-            {round.course.holes.find((h) => h.number === hole.number)?.yards
-              ? ` · ${round.course.holes.find((h) => h.number === hole.number)?.yards} yd`
-              : ''}
+            {(() => {
+              const def = round.course.holes.find((h) => h.number === hole.number)
+              return [`Par ${hole.par}`, def?.yards ? `${def.yards} yd` : null, def?.strokeIndex ? `Hcp ${def.strokeIndex}` : null]
+                .filter(Boolean)
+                .join(' · ')
+            })()}
           </div>
           {gv && <HoleStrokes gv={gv} hole={hole.number} />}
         </div>
