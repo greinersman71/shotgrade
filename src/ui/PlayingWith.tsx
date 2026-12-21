@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useSession } from '../data/cloud'
 import { useFriends } from '../data/friends'
 import { friendName, trustBadge } from '../domain/friends'
-import { FORMAT_INFO, GAME_FORMATS, groupStrokes, strokesByHole, strokesText, type GameFormat, type GroupPlayer, type PlayerTee, type RoundGroup } from '../domain/group'
+import { courseHandicapExact, FORMAT_INFO, GAME_FORMATS, groupStrokes, roundWhole, strokesByHole, strokesText, type GameFormat, type GroupPlayer, type PlayerTee, type RoundGroup } from '../domain/group'
 import { newId } from '../domain/ids'
 import { RGA_TEES } from '../domain/presets'
 import { coursePar } from '../domain/sgIndex'
@@ -461,7 +461,7 @@ export function StrokesStep({
                             {teeLabel(t.name)}
                           </option>
                         ))}
-                        <option value="__other">{isOther ? `Other (${r.player.tee.rating}/${r.player.tee.slope})` : 'Other…'}</option>
+                        <option value="__other">{isOther ? "Other" : "Other…"}</option>
                       </select>
                     )}
                   </td>
@@ -502,6 +502,21 @@ export function StrokesStep({
             </button>
           </div>
         </div>
+      )}
+
+      {group && group.allowance !== 100 && (
+        <p className="muted small">
+          {group.allowance}% is taken from each golfer's exact Course Handicap, before rounding, as the USGA recommends
+          {(() => {
+            const ex = strokes
+              .map((r) => ({ r, exact: courseHandicapExact(r.player.index, r.player.tee, holeCount, ninePar) }))
+              .find(({ r }) => r.playingHandicap !== roundWhole((r.courseHandicap * group.allowance) / 100))
+            if (!ex) return '.'
+            const fmt = (n: number) => (n < 0 ? `+${(-n).toFixed(1)}` : n.toFixed(1))
+            const who = ex.r.player.kind === 'me' ? 'yours' : `${ex.r.player.name}'s`
+            return `: ${who} is ${fmt(ex.exact)}, and ${fmt(ex.exact)} × ${group.allowance}% = ${fmt((ex.exact * group.allowance) / 100)}, so ${Math.abs(ex.r.playingHandicap)}.`
+          })()}
+        </p>
       )}
 
       {group && hasHcps && (

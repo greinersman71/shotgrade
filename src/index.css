@@ -380,7 +380,7 @@ a.btn { text-decoration: none; color: inherit; }
 .switch:checked::after { left: 21px; }
 .allowance-row { margin: 10px 0; }
 .group-summary { margin: 4px 0 6px; }
-.tee-select { font: inherit; font-weight: 600; font-size: 0.9rem; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); max-width: 8.5em; }
+.tee-select { font: inherit; font-weight: 600; font-size: 0.9rem; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); width: 6.6em; }
 .stroke-holes { padding-left: 1.1rem; margin: 8px 0; }
 .wizard { min-height: 100dvh; display: flex; flex-direction: column; }
 .wizard-bottom { margin-top: auto; padding-top: 16px; position: sticky; bottom: 0; background: var(--bg); }
