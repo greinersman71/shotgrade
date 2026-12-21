@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, DEFAULT_SETTINGS, normalizeSettings, requestPersistentStorage } from './data/db'
-import { Home } from './ui/Home'
+import { AllRounds, Home } from './ui/Home'
 import { NewRound } from './ui/NewRound'
 import { Play } from './ui/Play'
 import { Report } from './ui/Report'
@@ -26,7 +26,8 @@ export type View =
   | { name: 'home' }
   | { name: 'new' }
   | { name: 'play'; roundId: string }
-  | { name: 'report'; roundId: string }
+  | { name: 'report'; roundId: string; back?: View }
+  | { name: 'rounds' }
   | { name: 'trends' }
   | { name: 'settings'; section?: SettingsSection }
   | { name: 'invites' }
@@ -105,7 +106,9 @@ export default function App() {
     case 'play':
       return <Play roundId={view.roundId} settings={settings} go={setView} />
     case 'report':
-      return <Report roundId={view.roundId} go={setView} />
+      return <Report roundId={view.roundId} back={view.back} go={setView} />
+    case 'rounds':
+      return <AllRounds go={setView} />
     case 'trends':
       return <Trends go={setView} />
     case 'settings':
