@@ -15,3 +15,5 @@ grant usage on schema auth, public to anon, authenticated, supabase_auth_admin;
 grant execute on function auth.uid() to anon, authenticated;
 -- Newer Supabase projects grant no table rights to these roles by default, so the migrations
 -- must grant what the app needs. The stub matches that, so a missing grant fails the tests.
+-- Supabase's Realtime publication; migrations add tables to it.
+create publication supabase_realtime;

@@ -28,6 +28,7 @@ const FEATURES: Feature[] = [
   { id: 'howto-index', name: 'ShotGrade Index', blurb: 'your unofficial handicap' },
   { id: 'howto-friends', name: 'Friends', blurb: 'share your index and rounds with golfers you choose' },
   { id: 'howto-playing-with', name: 'Playing With', blurb: 'who gets strokes, and on which holes' },
+  { id: 'howto-live-match', name: 'Live Match', blurb: 'a match scoreboard on both phones, and Why You Won' },
   { id: 'howto-grading', name: 'Grading Guide', blurb: 'what A, B, C and D mean' },
 ]
 
@@ -181,6 +182,24 @@ export function HowTo({ onOpenApp }: { onOpenApp: () => void }) {
           and the round report keeps a <strong>Playing With</strong> table. Strokes go on the hardest holes first, so
           the course needs its rating and slope, plus hole handicaps for hole-by-hole strokes. You still record only
           your own shots.
+        </p>
+      </Section>
+
+      <Section id="howto-live-match" title="Live Match">
+        <p className="small">
+          Playing a match against one friend? Add them under <strong>Playing With</strong>, pick{' '}
+          <strong>Match Play</strong>, and leave <strong>Live scoreboard</strong> on. Your friend sees the invite on
+          their Home screen, checks the strokes, and taps <strong>Accept and Tee Off</strong>.
+        </p>
+        <p className="small">
+          You each grade your own shots as usual. When either of you finishes a hole, its score goes to the match
+          scoreboard on both phones (with no signal it waits and goes when you have some). The bar at the top of each
+          hole shows where the match stands; tap it for the full board, hole by hole, with handicap strokes marked.
+        </p>
+        <p className="small">
+          When the match is over, the <strong>Why You Won</strong> card compares both golfers' grades: which part of
+          the game decided it, where the loser gave strokes away, and the holes that swung it. Accepting a match
+          shares that round's grades with your opponent for this card. Score only, no money.
         </p>
       </Section>
 

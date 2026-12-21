@@ -7,14 +7,17 @@ import { getCourse, teeOptions, toSnapshot } from '../data/courseApi'
 import { coursePar, courseHandicap } from '../domain/sgIndex'
 import { useIndexSummary } from './useIndex'
 import { createRound } from '../domain/roundOps'
-import type { CourseSnapshot } from '../domain/types'
+import type { CourseSnapshot, Round } from '../domain/types'
 import { newId } from '../domain/ids'
 import { today } from './format'
 import type { View } from '../App'
 import { CourseSearch } from './CourseSearch'
 import { useSession } from '../data/cloud'
 import { useDisplayName } from '../data/profile'
-import { buildGroup, EMPTY_DRAFT, PlayingWith, teeChoices, withCourseTees, type GroupDraft } from './PlayingWith'
+import { buildGroup, canPlayLive, EMPTY_DRAFT, PlayingWith, teeChoices, withCourseTees, type GroupDraft } from './PlayingWith'
+import { createMatch, refreshMatches } from '../data/matches'
+import { groupStrokes } from '../domain/group'
+import type { MatchSetup } from '../domain/match'
 
 export function NewRound({ go }: { go: (v: View) => void }) {
   const saved = useLiveQuery(() => db.courses.toArray(), []) ?? []
@@ -36,6 +39,8 @@ export function NewRound({ go }: { go: (v: View) => void }) {
   const signedIn = Boolean(session)
   const myName = useDisplayName(session?.user.id) ?? 'You'
   const [draft, setDraft] = useState<GroupDraft>(EMPTY_DRAFT)
+  const [starting, setStarting] = useState(false)
+  const [startErr, setStartErr] = useState<string | null>(null)
   const selectedIdx = Math.max(0, groups.findIndex((g) => g.key === courseKeyChoice))
   const selected = shown[selectedIdx]
   const pick = (c: CourseSnapshot) => {
@@ -52,7 +57,7 @@ export function NewRound({ go }: { go: (v: View) => void }) {
 
   const start = async () => {
     const group = buildGroup(groupDraft, { name: myName, index: idx?.index ?? null, tee: myTee })
-    const r = {
+    const r: Round = {
       ...createRound(selected, {
         holeCount,
         startHole,
@@ -60,6 +65,33 @@ export function NewRound({ go }: { go: (v: View) => void }) {
         conditions: temperature || wind ? { temperature, wind } : undefined,
       }),
       ...(group ? { group } : {}),
+    }
+    const userId = session?.user.id
+    if (group && userId && groupDraft.live && canPlayLive(groupDraft)) {
+      const friend = group.players[1]
+      const ninePar = holeCount === 9 ? r.holes.reduce((n, h) => n + h.par, 0) : undefined
+      const [mine, theirs] = groupStrokes(group, holeCount, ninePar)
+      const setup: MatchSetup = {
+        course: selected,
+        holeCount,
+        startHole,
+        allowance: group.allowance,
+        golfers: {
+          [userId]: { name: myName, index: group.players[0].index, tee: group.players[0].tee },
+          [friend.friendId!]: { name: friend.name, index: friend.index, tee: friend.tee, typedIndex: friend.typedIndex },
+        },
+      }
+      setStarting(true)
+      setStartErr(null)
+      try {
+        const id = await createMatch(friend.friendId!, setup, r.id, mine.strokes, theirs.strokes)
+        r.group = { ...group, match: { id, opponentId: friend.friendId! } }
+        void refreshMatches(userId).catch(() => {})
+      } catch (e) {
+        setStartErr(e instanceof Error ? e.message : String(e))
+        setStarting(false)
+        return
+      }
     }
     await saveRound(r)
     go({ name: 'play', roundId: r.id })
@@ -192,7 +224,8 @@ export function NewRound({ go }: { go: (v: View) => void }) {
         Wind
         <input placeholder="e.g. Gusts to 20 mph" value={wind} onChange={(e) => setWind(e.target.value)} />
       </label>
-      <button className="btn primary big" onClick={start}>
+      {startErr && <p className="error small">{startErr}</p>}
+      <button className="btn primary big" disabled={starting} onClick={start}>
         Tee off
       </button>
     </div>

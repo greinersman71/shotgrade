@@ -336,3 +336,70 @@ describe.skipIf(!enabled)('cloud database: playing with a group', () => {
     expect((roundsSince(GARY) as { id: string; group?: unknown }[]).find((x) => x.id === 'with-group')!.group).toBeUndefined()
   })
 })
+
+describe.skipIf(!enabled)('cloud database: live matches', () => {
+  const PAL = '33333333-3333-3333-3333-333333333333'
+  type State = { status: string; players: { playerId: string; name: string; strokes: number; roundId?: string }[]; scores: { playerId: string; hole: number; gross: number }[] }
+  const state = (uid: string, m: string): State | null => JSON.parse(as(uid, `select coalesce(public.match_state('${m}'), 'null');`))
+  const setup = JSON.stringify({ course: { name: 'RGA' }, holeCount: 18, startHole: 1 })
+  const post = (uid: string, m: string, scores: unknown) =>
+    as(uid, `select public.post_scores('${m}', :'s'::jsonb);`, { s: JSON.stringify(scores) })
+  let m = ''
+
+  it('starts a match only with a friend', () => {
+    // From the friends tests: Gary and Pal are friends; Buddy is no longer Gary's friend.
+    expect(fails(() => as(GARY, `select public.create_match('${BUDDY}', :'s'::jsonb, 'r-gary', 0, 6);`, { s: setup }))).toMatch(/only start a match with a friend/)
+    m = as(GARY, `select public.create_match('${PAL}', :'s'::jsonb, 'r-gary', 0, 6);`, { s: setup })
+    expect(m).toMatch(/^[0-9a-f-]{36}$/)
+    const s = state(PAL, m)!
+    expect(s.status).toBe('invited')
+    expect(s.players.map((p) => [p.playerId, p.strokes])).toEqual([[GARY, 0], [PAL, 6]])
+  })
+
+  it('shows a match to its two golfers only', () => {
+    expect(state(BUDDY, m)).toBeNull()
+    expect(as(BUDDY, `select count(*) from public.matches;`)).toBe('0')
+    expect(as(BUDDY, `select count(*) from public.match_players;`)).toBe('0')
+    expect(as(PAL, `select count(*) from public.matches;`)).toBe('1')
+    expect(fails(() => as(PAL, `update public.match_players set strokes = 20;`))).toMatch(/permission denied/)
+    expect(fails(() => as(PAL, `insert into public.match_scores (match_id, player_id, hole, gross) values ('${m}', '${GARY}', 1, 9);`))).toMatch(/permission denied/)
+  })
+
+  it('takes no scores until the friend accepts', () => {
+    expect(fails(() => post(GARY, m, [{ hole: 1, gross: 5 }]))).toMatch(/isn't live/)
+    expect(fails(() => as(GARY, `select public.respond_match('${m}', true, 'r-x');`))).toMatch(/No open invite/)
+    as(PAL, `select public.respond_match('${m}', true, 'r-pal');`)
+    expect(state(GARY, m)!.status).toBe('active')
+    expect(JSON.parse(as(GARY, `select coalesce(jsonb_agg(x), '[]') from public.my_matches() x;`))).toHaveLength(1)
+  })
+
+  it('keeps each golfer’s own scores, and re-sending is harmless', () => {
+    post(GARY, m, [{ hole: 1, gross: 5 }, { hole: 2, gross: 4 }])
+    post(GARY, m, [{ hole: 1, gross: 5 }, { hole: 2, gross: 4 }])
+    post(PAL, m, [{ hole: 1, gross: 6 }])
+    post(GARY, m, [{ hole: 2, gross: 6 }])
+    const s = state(PAL, m)!
+    expect(s.scores.map((x) => [x.playerId === GARY ? 'g' : 'p', x.hole, x.gross])).toEqual([['g', 1, 5], ['p', 1, 6], ['g', 2, 6]].sort((a, b) => (a[1] as number) - (b[1] as number)))
+    // A reopened hole clears its score.
+    post(GARY, m, [{ hole: 2, gross: null }])
+    expect(state(GARY, m)!.scores.filter((x) => x.playerId === GARY).map((x) => x.hole)).toEqual([1])
+    expect(fails(() => post(BUDDY, m, [{ hole: 1, gross: 3 }]))).toMatch(/isn't live/)
+  })
+
+  it('shares the opponent’s round for Why You Won, and only with the opponent', () => {
+    const r = { ...buildRound001(), id: 'r-pal', updatedAt: '2026-12-21T10:00:00.000Z' }
+    expect(saveRound(PAL, r)).toBe('t')
+    expect(JSON.parse(as(GARY, `select public.match_opponent_round('${m}');`))).toEqual(r)
+    expect(as(BUDDY, `select coalesce(public.match_opponent_round('${m}')::text, 'none');`)).toBe('none')
+    // Pal asking gets Gary's round (not synced in this test, so nothing), never their own.
+    expect(as(PAL, `select coalesce(public.match_opponent_round('${m}')::text, 'none');`)).toBe('none')
+  })
+
+  it('lets either golfer call the match off', () => {
+    as(PAL, `select public.cancel_match('${m}');`)
+    expect(state(GARY, m)!.status).toBe('cancelled')
+    expect(fails(() => post(GARY, m, [{ hole: 3, gross: 4 }]))).toMatch(/isn't live/)
+    expect(fails(() => as(BUDDY, `select public.cancel_match('${m}');`))).toMatch(/Not your match/)
+    expect(admin(`select count(*) from pg_publication_tables where pubname = 'supabase_realtime' and tablename in ('match_scores', 'matches');`)).toBe('2')
+  })
+})

@@ -18,6 +18,7 @@ import { cloud, supabaseApi, useSession } from './data/cloud'
 import { startAutoSync } from './data/syncRunner'
 import { Friends, FriendRoundView, FriendView } from './ui/Friends'
 import { IndexSnapshotSync } from './ui/IndexSnapshotSync'
+import { MatchInvite, MatchScoreSync, MatchView } from './ui/Match'
 
 export type SettingsSection = 'account' | 'miss' | 'help' | 'data'
 
@@ -35,6 +36,8 @@ export type View =
   | { name: 'friends' }
   | { name: 'friend'; friendId: string }
   | { name: 'friend-round'; friendId: string; roundId: string }
+  | { name: 'match'; matchId: string; roundId?: string }
+  | { name: 'match-invite'; matchId: string }
 
 const KEY = 'shotgrade.view'
 
@@ -82,6 +85,7 @@ export default function App() {
       {framed && <div className="preview-banner">Preview build. Rounds save in this browser only; export and print are off here.</div>}
       {howTo ? <HowTo onOpenApp={openApp} /> : screen()}
       {userId && <IndexSnapshotSync userId={userId} />}
+      {userId && <MatchScoreSync />}
       {tour && !howTo && <Walkthrough onClose={() => setTour(false)} />}
     </>
   )
@@ -120,6 +124,10 @@ export default function App() {
       return <FriendView friendId={view.friendId} go={setView} />
     case 'friend-round':
       return <FriendRoundView friendId={view.friendId} roundId={view.roundId} go={setView} />
+    case 'match':
+      return <MatchView matchId={view.matchId} roundId={view.roundId} go={setView} />
+    case 'match-invite':
+      return <MatchInvite matchId={view.matchId} go={setView} />
   }
   }
 }

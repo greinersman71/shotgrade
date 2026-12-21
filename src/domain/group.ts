@@ -54,6 +54,8 @@ export interface RoundGroup {
   allowance: number
   /** The golfer recording the round is first. */
   players: GroupPlayer[]
+  /** A live match with one friend, scored on both phones. */
+  match?: { id: string; opponentId: string }
 }
 
 export interface PlayerStrokes {
