@@ -73,4 +73,10 @@ describe('match invites', () => {
     const rows = [m('gary', 'invited', false), m('gary', 'active', true), m('me', 'invited', true), m('tom', 'cancelled', false)]
     expect(incomingInvites(rows, 'me').map((x) => x.id)).toEqual(['garyinvited'])
   })
+  it('keeps a stroke play invite open after the game has started, until you answer', () => {
+    const late = { ...m('ace', 'active', false), format: 'stroke' } as MatchState
+    const lateMatch = { ...m('bo', 'active', false), format: 'match' } as MatchState
+    const left = { ...late, id: 'left', players: late.players.map((p) => (p.playerId === 'me' ? { ...p, leftAt: 'x' } : p)) }
+    expect(incomingInvites([late, lateMatch, left], 'me').map((x) => x.id)).toEqual(['aceactive'])
+  })
 })

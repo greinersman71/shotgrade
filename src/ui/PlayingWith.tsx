@@ -49,8 +49,25 @@ export function parseIndex(raw: string): number | null {
   return v > 54 || v < -10 ? null : v
 }
 
-/** A live match needs exactly one other golfer, a real friend, playing match play. */
-export const canPlayLive = (d: GroupDraft) => d.others.length === 1 && d.others[0].kind === 'friend' && !!d.others[0].friendId && d.format === 'match'
+/** Games that can be played live: match play with one friend, stroke play with one to three. */
+export const canPlayLive = (d: GroupDraft) =>
+  d.others.length >= 1 &&
+  d.others.every((o) => o.kind === 'friend' && !!o.friendId) &&
+  ((d.format === 'match' && d.others.length === 1) || d.format === 'stroke')
+
+/** Why a group can't be played live, when it nearly can. */
+export function liveBlocker(d: GroupDraft): string | null {
+  if (canPlayLive(d) || !d.others.length) return null
+  if (d.format !== 'match' && d.format !== 'stroke') return null
+  if (d.others.some((o) => o.kind !== 'friend' || !o.friendId))
+    return 'A live scoreboard needs every golfer to be a ShotGrade friend, so guests keep strokes only.'
+  if (d.format === 'match') return 'A live match is one against one. For three or four golfers, pick Stroke Play.'
+  return null
+}
+
+/** "Mike", "Mike and Joe", "Mike, Joe and Ace" */
+export const namesText = (names: string[]) =>
+  names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
 
 /**
  * Keeps each golfer's tee in step with the chosen course: a tee of the same name takes this
@@ -309,15 +326,18 @@ export function PlayingWith({
             <>
               <label className="toggle">
                 <input type="checkbox" checked={draft.live} onChange={(e) => set({ live: e.target.checked })} />
-                Live scoreboard with {draft.others[0].name}
+                {draft.format === 'stroke' ? 'Live leaderboard' : 'Live scoreboard'} with {namesText(draft.others.map((o) => o.name))}
               </label>
               <p className="muted small">
                 {draft.live
-                  ? `${draft.others[0].name} gets an invite on their phone. You each grade your own shots, and both phones show the match as you finish holes. Starting needs signal; after that it copes without.`
-                  : `Strokes only: ${draft.others[0].name} won't see a scoreboard.`}
+                  ? draft.format === 'stroke'
+                    ? `Each friend gets an invite on their phone. You each grade your own shots, and every phone shows the net leaderboard as you finish holes. Starting needs signal; after that it copes without.`
+                    : `${draft.others[0].name} gets an invite on their phone. You each grade your own shots, and both phones show the match as you finish holes. Starting needs signal; after that it copes without.`
+                  : `Strokes only: nobody else sees a scoreboard.`}
               </p>
             </>
           )}
+          {userId && liveBlocker(draft) && <p className="muted small">{liveBlocker(draft)}</p>}
           {group ? (
             <table className="audit strokes-table">
               <thead>

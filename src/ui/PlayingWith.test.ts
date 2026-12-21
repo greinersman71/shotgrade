@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildGroup, EMPTY_DRAFT, parseIndex, teeChoices, withCourseTees } from './PlayingWith'
+import { buildGroup, canPlayLive, EMPTY_DRAFT, liveBlocker, namesText, parseIndex, teeChoices, withCourseTees } from './PlayingWith'
 import { RGA_BLUE, RGA_TEES } from '../domain/presets'
 import type { GroupPlayer } from '../domain/group'
 
@@ -37,5 +37,22 @@ describe('setting up a group', () => {
     const lost = { ...mike, id: 'l', tee: { name: 'Purple', rating: 70, slope: 130, par: 72 } }
     const d = withCourseTees({ ...EMPTY_DRAFT, others: [mike, other, lost] }, [BLUE, { ...mike.tee, rating: 66.0 }], BLUE)
     expect(d.others.map((p) => [p.tee.name, p.tee.rating])).toEqual([['White', 66.0], ['Other', 70], ['Blue', 67.5]])
+  })
+})
+
+describe('playing live', () => {
+  const joe: GroupPlayer = { ...mike, id: 'j', name: 'Joe', friendId: 'y' }
+  const guest: GroupPlayer = { ...mike, id: 'g', name: 'Sam', kind: 'guest', friendId: undefined }
+  it('plays match play live with one friend, stroke play with up to three', () => {
+    expect(canPlayLive({ ...EMPTY_DRAFT, others: [mike] })).toBe(true)
+    expect(canPlayLive({ ...EMPTY_DRAFT, others: [mike, joe] })).toBe(false)
+    expect(canPlayLive({ ...EMPTY_DRAFT, format: 'stroke', others: [mike, joe] })).toBe(true)
+    expect(canPlayLive({ ...EMPTY_DRAFT, format: 'skins', others: [mike] })).toBe(false)
+  })
+  it('says why a group can’t be live', () => {
+    expect(liveBlocker({ ...EMPTY_DRAFT, format: 'stroke', others: [mike, guest] })).toMatch(/every golfer to be a ShotGrade friend/)
+    expect(liveBlocker({ ...EMPTY_DRAFT, others: [mike, joe] })).toMatch(/pick Stroke Play/)
+    expect(liveBlocker({ ...EMPTY_DRAFT, format: 'skins', others: [mike] })).toBeNull()
+    expect(namesText(['Mike', 'Joe', 'Ace'])).toBe('Mike, Joe and Ace')
   })
 })

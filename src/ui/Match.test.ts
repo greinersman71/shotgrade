@@ -51,4 +51,39 @@ describe('accepting a match invite', () => {
     expect(fromHost[1]).toBe(0)
     expect(fromHost[0]).toBeGreaterThan(0)
   })
+
+  it('builds a stroke play round with every other golfer still in the game', () => {
+    const m = {
+      id: 'g1',
+      status: 'active',
+      format: 'stroke',
+      createdBy: 'gary',
+      createdAt: '',
+      setup: {
+        course: RGA_BLUE,
+        holeCount: 18,
+        startHole: 1,
+        allowance: 95,
+        golfers: {
+          gary: { name: 'Gary', index: 18.2, tee: BLUE },
+          mike: { name: 'Mike', index: 12.4, tee: WHITE },
+          ace: { name: 'Ace', index: 4, tee: BLUE },
+          joe: { name: 'Joe', index: 20, tee: BLUE },
+        },
+      },
+      players: [
+        { playerId: 'gary', name: 'Gary', strokes: 15, acceptedAt: 'x' },
+        { playerId: 'mike', name: 'Mike', strokes: 7 },
+        { playerId: 'ace', name: 'Ace', strokes: 1, acceptedAt: 'x' },
+        { playerId: 'joe', name: 'Joe', strokes: 18, leftAt: 'x' },
+      ],
+      scores: [],
+    } as MatchState
+    const r = roundForInvite(m, 'mike')
+    expect(r.group!.format).toBe('stroke')
+    expect(r.group!.allowance).toBe(95)
+    expect(r.group!.players.map((p) => p.name)).toEqual(['Mike', 'Gary', 'Ace'])
+    // Same Playing Handicaps the host's phone sent.
+    expect(groupView(r)!.rows.map((x) => x.strokes)).toEqual([7, 15, 1])
+  })
 })

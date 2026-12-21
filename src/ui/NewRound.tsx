@@ -15,7 +15,7 @@ import { CourseSearch } from './CourseSearch'
 import { useSession } from '../data/cloud'
 import { useDisplayName } from '../data/profile'
 import { buildGroup, canPlayLive, EMPTY_DRAFT, PlayingWith, teeChoices, withCourseTees, type GroupDraft } from './PlayingWith'
-import { createMatch, refreshMatches } from '../data/matches'
+import { createGame, refreshMatches } from '../data/matches'
 import { groupStrokes } from '../domain/group'
 import type { MatchSetup } from '../domain/match'
 
@@ -68,9 +68,9 @@ export function NewRound({ go }: { go: (v: View) => void }) {
     }
     const userId = session?.user.id
     if (group && userId && groupDraft.live && canPlayLive(groupDraft)) {
-      const friend = group.players[1]
       const ninePar = holeCount === 9 ? r.holes.reduce((n, h) => n + h.par, 0) : undefined
-      const [mine, theirs] = groupStrokes(group, holeCount, ninePar)
+      const [mine, ...theirs] = groupStrokes(group, holeCount, ninePar)
+      const others = group.players.slice(1)
       const setup: MatchSetup = {
         course: selected,
         holeCount,
@@ -78,14 +78,21 @@ export function NewRound({ go }: { go: (v: View) => void }) {
         allowance: group.allowance,
         golfers: {
           [userId]: { name: myName, index: group.players[0].index, tee: group.players[0].tee },
-          [friend.friendId!]: { name: friend.name, index: friend.index, tee: friend.tee, typedIndex: friend.typedIndex },
+          ...Object.fromEntries(others.map((f) => [f.friendId!, { name: f.name, index: f.index, tee: f.tee, typedIndex: f.typedIndex }])),
         },
       }
+      const format = group.format === 'stroke' ? 'stroke' : 'match'
       setStarting(true)
       setStartErr(null)
       try {
-        const id = await createMatch(friend.friendId!, setup, r.id, mine.strokes, theirs.strokes)
-        r.group = { ...group, match: { id, opponentId: friend.friendId! } }
+        const id = await createGame(
+          format,
+          setup,
+          r.id,
+          mine.strokes,
+          theirs.map((t) => ({ id: t.player.friendId!, strokes: t.strokes })),
+        )
+        r.group = { ...group, match: { id, opponentId: others[0].friendId! } }
         void refreshMatches(userId).catch(() => {})
       } catch (e) {
         setStartErr(e instanceof Error ? e.message : String(e))

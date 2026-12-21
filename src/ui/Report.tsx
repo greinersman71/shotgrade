@@ -273,7 +273,15 @@ function GroupSummary({ round, gross, go }: { round: Round; gross: number; go?: 
       {round.group.match && go && (
         <button className="card friend-request-line" onClick={() => go({ name: 'match', matchId: round.group!.match!.id, roundId: round.id })}>
           <span>
-            <strong>Live match</strong> scoreboard{round.status === 'complete' ? ' and Why You Won' : ''}
+            {round.group.format === 'stroke' ? (
+              <>
+                <strong>Live stroke play</strong> leaderboard
+              </>
+            ) : (
+              <>
+                <strong>Live match</strong> scoreboard{round.status === 'complete' ? ' and Why You Won' : ''}
+              </>
+            )}
           </span>
           <span className="index-chev" aria-hidden="true">›</span>
         </button>

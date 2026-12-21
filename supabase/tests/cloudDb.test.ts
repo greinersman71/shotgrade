@@ -403,3 +403,70 @@ describe.skipIf(!enabled)('cloud database: live matches', () => {
     expect(admin(`select count(*) from pg_publication_tables where pubname = 'supabase_realtime' and tablename in ('match_scores', 'matches');`)).toBe('2')
   })
 })
+
+describe.skipIf(!enabled)('cloud database: live stroke play', () => {
+  const PAL = '33333333-3333-3333-3333-333333333333'
+  const ACE = '44444444-4444-4444-4444-444444444444'
+  type State = { status: string; format: string; players: { playerId: string; strokes: number; acceptedAt?: string; leftAt?: string }[] }
+  const state = (uid: string, m: string): State | null => JSON.parse(as(uid, `select coalesce(public.match_state('${m}'), 'null');`))
+  const setup = JSON.stringify({ course: { name: 'RGA' }, holeCount: 18, startHole: 1 })
+  const create = (uid: string, fmt: string, others: unknown) =>
+    as(uid, `select public.create_game('${fmt}', :'s'::jsonb, 'r-host', 9, :'o'::jsonb);`, { s: setup, o: JSON.stringify(others) })
+  const post = (uid: string, m: string, scores: unknown) =>
+    as(uid, `select public.post_scores('${m}', :'s'::jsonb);`, { s: JSON.stringify(scores) })
+  let m = ''
+
+  it('starts stroke play with up to three friends', () => {
+    admin(`insert into auth.users (id, email) values ('${ACE}', 'ace@example.com');`)
+    admin(`insert into public.friendships (owner_id, friend_id, status, requested_by) values
+      ('${GARY}', '${ACE}', 'accepted', '${GARY}'), ('${ACE}', '${GARY}', 'accepted', '${GARY}');`)
+    expect(fails(() => create(GARY, 'stroke', [{ id: PAL, strokes: 5 }, { id: BUDDY, strokes: 3 }]))).toMatch(/only start a match with a friend/)
+    expect(fails(() => create(GARY, 'match', [{ id: PAL, strokes: 5 }, { id: ACE, strokes: 3 }]))).toMatch(/Match play is one friend/)
+    expect(fails(() => create(GARY, 'stroke', [{ id: PAL, strokes: 5 }, { id: PAL, strokes: 5 }]))).toMatch(/only be in the game once/)
+    m = create(GARY, 'stroke', [{ id: PAL, strokes: 14 }, { id: ACE, strokes: 2 }])
+    const s = state(ACE, m)!
+    expect(s.format).toBe('stroke')
+    expect(s.players[0].playerId).toBe(GARY)
+    expect(Object.fromEntries(s.players.map((p) => [p.playerId, p.strokes]))).toEqual({ [GARY]: 9, [PAL]: 14, [ACE]: 2 })
+    expect(state(BUDDY, m)).toBeNull()
+  })
+
+  it('goes live on the first accept, and a late golfer can still join', () => {
+    as(PAL, `select public.respond_match('${m}', true, 'r-pal');`)
+    expect(state(GARY, m)!.status).toBe('active')
+    post(PAL, m, [{ hole: 1, gross: 5 }])
+    expect(fails(() => post(ACE, m, [{ hole: 1, gross: 4 }]))).toMatch(/isn't live/)
+    as(ACE, `select public.respond_match('${m}', true, 'r-ace');`)
+    post(ACE, m, [{ hole: 1, gross: 4 }])
+    expect(JSON.parse(as(GARY, `select public.match_state('${m}')`)).scores).toHaveLength(2)
+  })
+
+  it('shares each accepted golfer’s round with the others in the game', () => {
+    const r = { ...buildRound001(), id: 'r-ace', updatedAt: '2026-12-21T10:00:00.000Z' }
+    expect(saveRound(ACE, r)).toBe('t')
+    expect(JSON.parse(as(PAL, `select public.match_player_round('${m}', '${ACE}');`))).toEqual(r)
+    expect(as(BUDDY, `select coalesce(public.match_player_round('${m}', '${ACE}')::text, 'none');`)).toBe('none')
+    expect(as(ACE, `select coalesce(public.match_player_round('${m}', '${ACE}')::text, 'none');`)).toBe('none')
+  })
+
+  it('lets a golfer leave while the rest play on; the host ends it for everyone', () => {
+    as(ACE, `select public.cancel_match('${m}');`)
+    let s = state(GARY, m)!
+    expect(s.status).toBe('active')
+    expect(s.players.find((p) => p.playerId === ACE)!.leftAt).toBeTruthy()
+    expect(fails(() => post(ACE, m, [{ hole: 2, gross: 4 }]))).toMatch(/isn't live/)
+    expect(as(ACE, `select count(*) from public.my_matches();`)).toBe('0')
+    post(PAL, m, [{ hole: 2, gross: 4 }])
+    as(GARY, `select public.cancel_match('${m}');`)
+    s = state(PAL, m)!
+    expect(s.status).toBe('cancelled')
+  })
+
+  it('calls the game off when every friend declines', () => {
+    const g = create(GARY, 'stroke', [{ id: PAL, strokes: 1 }, { id: ACE, strokes: 2 }])
+    as(PAL, `select public.respond_match('${g}', false, null);`)
+    expect(state(GARY, g)!.status).toBe('invited')
+    as(ACE, `select public.respond_match('${g}', false, null);`)
+    expect(state(GARY, g)!.status).toBe('cancelled')
+  })
+})

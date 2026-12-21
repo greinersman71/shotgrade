@@ -46,7 +46,21 @@ function worstShot(h: HoleRecord | undefined): ShotEvent | null {
  * Build the card from your side. `standing` is the match from your side; `mine` and `theirs`
  * are the two golfers' rounds. Only the match holes count.
  */
-export function whyYouWon(standing: MatchStanding, mine: Pick<Round, 'holes'>, theirs: Pick<Round, 'holes'>, theirName: string): WhyWon | null {
+export interface WhyWonOptions {
+  /** What was won, for "it didn't swing the match". */
+  contest?: 'match' | 'round'
+  /** Which won holes to show: the latest (match play), or the biggest net margins (stroke play). */
+  swingOrder?: 'latest' | 'margin'
+}
+
+export function whyYouWon(
+  standing: Pick<MatchStanding, 'result' | 'up' | 'holes'>,
+  mine: Pick<Round, 'holes'>,
+  theirs: Pick<Round, 'holes'>,
+  theirName: string,
+  opts: WhyWonOptions = {},
+): WhyWon | null {
+  const contest = opts.contest ?? 'match'
   if (!standing.result) return null
   const played = new Set(standing.holes.filter((h) => h.winner).map((h) => h.number))
   const only = (r: Pick<Round, 'holes'>) => ({ holes: r.holes.filter((h) => played.has(h.number)) })
@@ -60,7 +74,7 @@ export function whyYouWon(standing: MatchStanding, mine: Pick<Round, 'holes'>, t
   const wStats = W === 'You' ? me : them
   const lStats = W === 'You' ? them : me
 
-  const headline = halved ? 'The match was halved.' : `${standing.result}.`
+  const headline = halved ? `The ${contest} was ${contest === 'match' ? 'halved' : 'tied'}.` : `${standing.result}.`
   const lines: string[] = []
 
   const usable = CATS.filter((c) => wStats.byCategory[c].graded >= MIN_SHOTS && lStats.byCategory[c].graded >= MIN_SHOTS)
@@ -100,7 +114,7 @@ export function whyYouWon(standing: MatchStanding, mine: Pick<Round, 'holes'>, t
     const l = lStats.byCategory[theirEdge]
     const w = wStats.byCategory[theirEdge]
     lines.push(
-      `${L} ${verb(L, 'were', 'was')} better ${WHERE[theirEdge]}, ${l.quality} of ${l.graded} A or B to ${w.quality} of ${w.graded}${halved ? '.' : `, but it didn't swing the match.`}`,
+      `${L} ${verb(L, 'were', 'was')} better ${WHERE[theirEdge]}, ${l.quality} of ${l.graded} A or B to ${w.quality} of ${w.graded}${halved ? '.' : `, but it didn't swing the ${contest}.`}`,
     )
   }
 
@@ -108,7 +122,9 @@ export function whyYouWon(standing: MatchStanding, mine: Pick<Round, 'holes'>, t
   const swings: string[] = []
   if (!halved) {
     const winnerSide = iWon ? 'me' : 'them'
+    const margin = (h: (typeof standing.holes)[number]) => Math.abs((h.mine ?? 0) - h.myStroke - ((h.theirs ?? 0) - h.theirStroke))
     const wonHoles = standing.holes.filter((h) => h.winner === winnerSide).reverse()
+    if (opts.swingOrder === 'margin') wonHoles.sort((a, b) => margin(b) - margin(a))
     for (const h of wonHoles) {
       const loserRound = L === 'You' ? mine : theirs
       const loserHole = loserRound.holes.find((x) => x.number === h.number)

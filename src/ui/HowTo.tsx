@@ -29,6 +29,7 @@ const FEATURES: Feature[] = [
   { id: 'howto-friends', name: 'Friends', blurb: 'share your index and rounds with golfers you choose' },
   { id: 'howto-playing-with', name: 'Playing With', blurb: 'who gets strokes, and on which holes' },
   { id: 'howto-live-match', name: 'Live Match', blurb: 'a match scoreboard on both phones, and Why You Won' },
+  { id: 'howto-live-stroke', name: 'Live Stroke Play', blurb: 'a net leaderboard for up to four golfers' },
   { id: 'howto-grading', name: 'Grading Guide', blurb: 'what A, B, C and D mean' },
 ]
 
@@ -200,6 +201,25 @@ export function HowTo({ onOpenApp }: { onOpenApp: () => void }) {
           When the match is over, the <strong>Why You Won</strong> card compares both golfers' grades: which part of
           the game decided it, where the loser gave strokes away, and the holes that swung it. Accepting a match
           shares that round's grades with your opponent for this card. Score only, no money.
+        </p>
+      </Section>
+
+      <Section id="howto-live-stroke" title="Live Stroke Play">
+        <p className="small">
+          Playing stroke play with one to three friends? Add them under <strong>Playing With</strong>, pick{' '}
+          <strong>Stroke Play</strong>, and leave <strong>Live leaderboard</strong> on. Each friend gets an invite on their
+          Home screen. The game starts as soon as one of them accepts, and the others can still join after it starts.
+        </p>
+        <p className="small">
+          Everyone plays off 95% of their Course Handicap, with strokes on the hardest holes. As each golfer finishes a hole,
+          the leaderboard on every phone updates, net to par with how many holes each golfer has played. The bar at the top of each
+          hole shows where you stand; tap it for the full leaderboard and scorecard. Lowest net total wins.
+        </p>
+        <p className="small">
+          After the round, a card compares your grades with the winner's (or, if you won, the runner-up's): where the strokes went,
+          and the holes with the biggest gap. Everyone in the game needs to be a ShotGrade friend of the golfer who starts it.
+          Guests can still be in your group for strokes, without the live leaderboard. If you need to stop, <strong>Leave game</strong>{' '}
+          lets the others play on.
         </p>
       </Section>
 

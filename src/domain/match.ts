@@ -23,6 +23,8 @@ export interface MatchPlayer {
   strokes: number
   roundId?: string
   acceptedAt?: string
+  /** Declined, or left a stroke play game. */
+  leftAt?: string
 }
 
 export interface MatchScore {
@@ -35,7 +37,7 @@ export interface MatchScore {
 export interface MatchState {
   id: string
   status: 'invited' | 'active' | 'cancelled'
-  format: 'match'
+  format: 'match' | 'stroke'
   createdBy: string
   createdAt: string
   setup: MatchSetup
