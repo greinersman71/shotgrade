@@ -7,12 +7,63 @@ import { BrandBlock } from './Brand'
 import { fmtDate, fmtPct, fmtToPar } from './format'
 import { DeleteRound } from './DeleteRound'
 import type { View } from '../App'
+import type { Round } from '../domain/types'
+import { TopBar } from './NewRound'
 import { useSession } from '../data/cloud'
 import { greeting, useDisplayName } from '../data/profile'
 import { tableLine } from '../domain/sgIndex'
 import { fmtIndex, useIndexSummary } from './useIndex'
 import { FriendRequestsLine } from './Friends'
 import { MatchInvitesLine } from './Match'
+
+/** Completed rounds shown on Home; the rest are one tap away. */
+const HOME_ROUNDS = 5
+
+/** One completed round: course, date, score and grade quality. */
+function RoundCard({ round: r, onOpen }: { round: Round; onOpen: () => void }) {
+  const s = computeRoundStats(r)
+  return (
+    <button className="card" onClick={onOpen}>
+      <div className="row-between">
+        <div>
+          <div className="card-title">{r.course.name}</div>
+          <div className="muted">
+            {fmtDate(r.date)} · {r.course.tee} · {r.holeCount} holes
+          </div>
+        </div>
+        <div className="score-pill">
+          <div className="score-big">{s.gross}</div>
+          <div className="muted small">{fmtToPar(s.toPar)}</div>
+        </div>
+      </div>
+      <div className="muted small">
+        Quality {fmtPct(s.overall.qualityPct)} · Costly {s.overall.grades.D}
+      </div>
+    </button>
+  )
+}
+
+/** Every completed round, newest first. */
+export function AllRounds({ go }: { go: (v: View) => void }) {
+  const rounds = useLiveQuery(() => db.rounds.orderBy('date').reverse().filter((r) => r.status === 'complete').toArray(), [])
+  return (
+    <div className="page">
+      <TopBar title="All Rounds" onBack={() => go({ name: 'home' })} />
+      {!rounds ? (
+        <p className="muted">Loading…</p>
+      ) : (
+        <>
+          <p className="muted small">
+            {rounds.length} completed {rounds.length === 1 ? 'round' : 'rounds'}, newest first.
+          </p>
+          {rounds.map((r) => (
+            <RoundCard key={r.id} round={r} onOpen={() => go({ name: 'report', roundId: r.id, back: { name: 'rounds' } })} />
+          ))}
+        </>
+      )}
+    </div>
+  )
+}
 
 export function Home({ go }: { go: (v: View) => void }) {
   const rounds = useLiveQuery(() => db.rounds.orderBy('date').reverse().toArray(), [])
@@ -74,28 +125,14 @@ export function Home({ go }: { go: (v: View) => void }) {
 
       <h2>Completed Rounds</h2>
       {done.length === 0 && <p className="muted">No completed rounds yet.</p>}
-      {done.map((r) => {
-        const s = computeRoundStats(r)
-        return (
-          <button key={r.id} className="card" onClick={() => go({ name: 'report', roundId: r.id })}>
-            <div className="row-between">
-              <div>
-                <div className="card-title">{r.course.name}</div>
-                <div className="muted">
-                  {fmtDate(r.date)} · {r.course.tee} · {r.holeCount} holes
-                </div>
-              </div>
-              <div className="score-pill">
-                <div className="score-big">{s.gross}</div>
-                <div className="muted small">{fmtToPar(s.toPar)}</div>
-              </div>
-            </div>
-            <div className="muted small">
-              Quality {fmtPct(s.overall.qualityPct)} · Costly {s.overall.grades.D}
-            </div>
-          </button>
-        )
-      })}
+      {done.slice(0, HOME_ROUNDS).map((r) => (
+        <RoundCard key={r.id} round={r} onOpen={() => go({ name: 'report', roundId: r.id })} />
+      ))}
+      {done.length > HOME_ROUNDS && (
+        <button className="btn outline wide" onClick={() => go({ name: 'rounds' })}>
+          See All Rounds ({done.length})
+        </button>
+      )}
 
       <div className="footer-actions">
         <button className="btn outline" onClick={() => go({ name: 'trends' })}>

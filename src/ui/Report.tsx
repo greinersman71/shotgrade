@@ -33,10 +33,10 @@ export function GradeBar({ s }: { s: SegmentStats }) {
   )
 }
 
-export function Report({ roundId, go }: { roundId: string; go: (v: View) => void }) {
+export function Report({ roundId, back, go }: { roundId: string; back?: View; go: (v: View) => void }) {
   const round = useLiveQuery(() => db.rounds.get(roundId), [roundId])
   if (!round) return <div className="page muted">Loading…</div>
-  return <ReportBody round={round} go={go} />
+  return <ReportBody round={round} go={go} back={back} />
 }
 
 /** A friend's round, shown read-only: no editing, index line, exports or delete. */
@@ -45,7 +45,7 @@ export interface FriendContext {
   back: View
 }
 
-export function ReportBody({ round, go, friend }: { round: Round; go: (v: View) => void; friend?: FriendContext }) {
+export function ReportBody({ round, go, friend, back }: { round: Round; go: (v: View) => void; friend?: FriendContext; back?: View }) {
   const roundId = round.id
   const s = computeRoundStats(round)
   const cats = (['T', 'A', 'S', 'R', 'P'] as Category[]).filter((c) => s.byCategory[c].graded > 0)
@@ -59,7 +59,7 @@ export function ReportBody({ round, go, friend }: { round: Round; go: (v: View) 
       <div className="no-print">
         <TopBar
           title={friend ? `${friend.name}'s Round` : 'Round Report'}
-          onBack={() => go(friend ? friend.back : { name: 'home' })}
+          onBack={() => go(friend ? friend.back : (back ?? { name: 'home' }))}
           right={
             friend ? null : round.status === 'in_progress' ? (
               <button className="link" onClick={() => go({ name: 'play', roundId })}>
