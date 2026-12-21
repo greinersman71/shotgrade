@@ -49,6 +49,9 @@ export function parseIndex(raw: string): number | null {
   return v > 54 || v < -10 ? null : v
 }
 
+/** Games shown grayed out until they're built. */
+const COMING_SOON: GameFormat[] = ['skins', 'fourball']
+
 /** Games that can be played live: match play with one friend, stroke play with one to three. */
 export const canPlayLive = (d: GroupDraft) =>
   d.others.length >= 1 &&
@@ -300,11 +303,18 @@ export function PlayingWith({
         <>
           <h3 className="settings-sub">Game</h3>
           <div className="seg format-seg">
-            {GAME_FORMATS.map((f) => (
-              <button key={f} className={draft.format === f ? 'on' : ''} onClick={() => set({ format: f, allowance: FORMAT_INFO[f].allowance })}>
-                {FORMAT_INFO[f].label}
-              </button>
-            ))}
+            {GAME_FORMATS.map((f) =>
+              COMING_SOON.includes(f) ? (
+                <button key={f} className="soon" disabled aria-label={`${FORMAT_INFO[f].label}, coming soon`}>
+                  {FORMAT_INFO[f].label}
+                  <span className="soon-tag">Soon</span>
+                </button>
+              ) : (
+                <button key={f} className={draft.format === f ? 'on' : ''} onClick={() => set({ format: f, allowance: FORMAT_INFO[f].allowance })}>
+                  {FORMAT_INFO[f].label}
+                </button>
+              ),
+            )}
           </div>
           <p className="muted small">
             {FORMAT_INFO[draft.format].detail}{' '}
