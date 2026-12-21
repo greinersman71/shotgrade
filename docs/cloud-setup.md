@@ -13,7 +13,7 @@ Keep these private: the database password and the **secret / service_role** key.
 
 1. Open **SQL Editor > New query**.
 2. Paste the whole of `supabase/migrations/0001_accounts_and_rounds.sql` and click **Run**. It should finish with "Success. No rows returned".
-3. Do the same for each later file in `supabase/migrations/`, in number order (`0002_course_sync.sql`, `0003_explicit_grants.sql`, `0004_admin_members.sql`, `0005_course_cache.sql`, `0006_invite_emails.sql`, `0007_display_names.sql`, `0008_friends.sql`, `0009_course_cache_grants.sql`, `0010_round_groups.sql`, `0011_matches.sql`, `0012_stroke_play.sql`, ...). See "Database updates" below.
+3. Do the same for each later file in `supabase/migrations/`, in number order (`0002_course_sync.sql`, `0003_explicit_grants.sql`, `0004_admin_members.sql`, `0005_course_cache.sql`, `0006_invite_emails.sql`, `0007_display_names.sql`, `0008_friends.sql`, `0009_course_cache_grants.sql`, `0010_round_groups.sql`, `0011_matches.sql`, `0012_stroke_play.sql`, `0013_delete_account.sql`, ...). See "Database updates" below.
 
 ## 3. Add yourself (and later, buddies) to the allowlist
 
@@ -99,6 +99,17 @@ Tapping **Send invite** on the Invite Golfers screen runs a small Edge Function 
 How it fits with sign-in: the Invite email links to the app, not to a one-time sign-in link, because on iPhone a link opens Safari instead of the home-screen app. The golfer signs in the usual way and gets a code by the **Confirm signup** email.
 
 Gmail limits: Supabase sends at most about 30 emails an hour through your own sender (Authentication > Rate Limits). If one doesn't go, the app says so and shows the ready-to-send text instead.
+
+## 10. Delete My Account (Settings > Account)
+
+App stores require that golfers can delete their account from inside the app. **Delete My Account** runs a small Edge Function called `delete-account`. It takes the golfer off the allowlist, then deletes their Supabase Auth user; every ShotGrade table is linked to the profile with `on delete cascade`, so all of their rounds, courses, friends, index snapshot and live games go with it. Admins can't delete themselves in the app.
+
+1. **Run the database update:** **SQL Editor > New query**, paste the whole of `supabase/migrations/0013_delete_account.sql`, click **Run**.
+2. **Create the function:** **Edge Functions > Functions > Deploy a new function > Via Editor**.
+   - Name it exactly `delete-account`.
+   - Delete the sample code, then paste the whole of [`supabase/functions/delete-account/index.ts`](../supabase/functions/delete-account/index.ts).
+   - Click **Deploy function**, then in its **Details** turn **Verify JWT with legacy secret** off, the same as the other two. The function checks your sign-in itself and can only ever delete the signed-in golfer.
+3. **Try it:** invite a spare email of your own, sign in with it on a phone or browser, play or import a round, then **Settings > Account > Delete My Account > Delete Forever**. It should vanish from **Invite Golfers**, and `select count(*) from public.rounds where owner_id = '<that id>'` should be 0.
 
 ## Inviting a buddy
 

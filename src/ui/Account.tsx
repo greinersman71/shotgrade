@@ -1,13 +1,16 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, saveRound } from '../data/db'
-import { claimDevice, resetDeviceFor } from '../data/sync'
+import { claimDevice, forgetThisDevice, resetDeviceFor } from '../data/sync'
 import { syncNow, useSyncStatus } from '../data/syncRunner'
 import { fmtDate } from './format'
-import { cloudConfigured, isValidCode, sendCode, signOut, useSession, verifyCode } from '../data/cloud'
+import { cloudConfigured, deleteAccount, isValidCode, sendCode, signOut, useIsAdmin, useSession, verifyCode } from '../data/cloud'
 import { clearFriendsCache } from '../data/friends'
 import { clearMatchesCache } from '../data/matches'
 import { clearCachedName, MAX_NAME, saveDisplayName, useDisplayName } from '../data/profile'
+
+/** Set after Delete My Account, so the signed-out screen can say it worked. */
+let justDeleted = false
 
 /** Settings > Account: sign in with an emailed code. Invite-only; rounds always stay on this device too. */
 export function Account() {
@@ -65,12 +68,16 @@ export function Account() {
         </div>
         <NameField key={displayName ?? ''} userId={session.user.id} current={displayName} />
         <SyncPanel userId={session.user.id} email={session.user.email} />
+        <DeleteAccount userId={session.user.id} />
       </>
     )
   }
 
   return (
     <>
+      {justDeleted && (
+        <p className="callout small">Your account and all of its data were deleted. Thanks for playing ShotGrade.</p>
+      )}
       <p className="muted small">ShotGrade accounts are invite-only. Sign in with the email you were invited with.</p>
       {step === 'email' ? (
         <form
@@ -333,5 +340,77 @@ function NameField({ userId, current }: { userId: string; current: string | null
       </label>
       {msg && <p className={msg.ok ? 'muted small' : 'error small'}>{msg.text}</p>}
     </form>
+  )
+}
+
+/**
+ * Settings > Account: delete the account and all of its data, for good (app stores require this).
+ * Two steps: the red outline button opens a card that says what goes; only its solid red button deletes.
+ */
+function DeleteAccount({ userId }: { userId: string }) {
+  const isAdmin = useIsAdmin(userId)
+  const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+
+  if (isAdmin) {
+    return (
+      <div className="delete-account">
+        <h3 className="small">Delete My Account</h3>
+        <p className="muted small">Admins can't delete their own account in the app, so the invite list always has one.</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="delete-account">
+      {!open ? (
+        <button className="btn danger-outline wide" onClick={() => setOpen(true)}>
+          Delete My Account
+        </button>
+      ) : (
+        <div className="card confirm">
+          <div className="card-title">Delete Your Account for Good?</div>
+          <p className="small">This permanently deletes, and can't be undone:</p>
+          <ul className="small">
+            <li>Your sign-in, name and email</li>
+            <li>Every round, shot grade and course in your cloud backup</li>
+            <li>Your friends, your shared ShotGrade Index and your live games</li>
+            <li>The rounds saved on this device</li>
+          </ul>
+          <p className="muted small">
+            Want to keep a round? Export it from its report first. To use ShotGrade again later, you'll need a new invite.
+          </p>
+          <div className="row-between">
+            <button className="btn" disabled={busy} onClick={() => setOpen(false)}>
+              Cancel
+            </button>
+            <button
+              className="btn danger-solid"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true)
+                setErr(null)
+                try {
+                  await deleteAccount()
+                  justDeleted = true
+                  await signOut()
+                  await forgetThisDevice()
+                  clearCachedName()
+                  clearFriendsCache()
+                  clearMatchesCache()
+                } catch (e) {
+                  setErr(e instanceof Error ? e.message : String(e))
+                  setBusy(false)
+                }
+              }}
+            >
+              {busy ? 'Deleting…' : 'Delete Forever'}
+            </button>
+          </div>
+          {err && <p className="error small">{err}</p>}
+        </div>
+      )}
+    </div>
   )
 }

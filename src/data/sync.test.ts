@@ -4,7 +4,7 @@ import { buildRound001 } from '../domain/round001'
 import { addShot, createRound } from '../domain/roundOps'
 import type { CourseSnapshot, Round } from '../domain/types'
 import { db, deleteRound, saveCourse, saveRound } from './db'
-import { claimDevice, resetDeviceFor, syncOnce, type CloudApi } from './sync'
+import { claimDevice, forgetThisDevice, resetDeviceFor, syncOnce, type CloudApi } from './sync'
 
 const GARY = 'gary-id'
 
@@ -157,5 +157,15 @@ describe('sync', () => {
     await resetDeviceFor(GARY, 'gary@example.com')
     expect(await db.rounds.count()).toBe(0)
     expect(await syncOnce(cloud, GARY)).toMatchObject({ state: 'synced' })
+  })
+
+  it('forgets everything on this device after the account is deleted', async () => {
+    await claimDevice(GARY, 'gary@example.com')
+    await saveRound(buildRound001())
+    await forgetThisDevice()
+    expect(await db.rounds.count()).toBe(0)
+    expect(await db.courses.count()).toBe(0)
+    expect(await db.outbox.count()).toBe(0)
+    expect(await db.meta.count()).toBe(0)
   })
 })

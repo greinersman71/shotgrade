@@ -2,6 +2,7 @@ import type { View } from '../App'
 import { differentialToLower, INELIGIBLE_TEXT, scoreForDifferential, tableLine, type RoundEntry } from '../domain/sgIndex'
 import { fmtDate, fmtShortDate } from './format'
 import { TopBar } from './NewRound'
+import { IndexDisclaimer } from './IndexGuide'
 import { fmtDiff, fmtIndex, useIndexSummary } from './useIndex'
 
 export function IndexView({ go }: { go: (v: View) => void }) {
@@ -101,6 +102,7 @@ export function IndexView({ go }: { go: (v: View) => void }) {
       <button className="btn outline wide" onClick={() => go({ name: 'index-guide', back: here })}>
         How Is This Calculated?
       </button>
+      <IndexDisclaimer />
     </div>
   )
 }

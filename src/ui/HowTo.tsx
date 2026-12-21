@@ -26,11 +26,12 @@ const FEATURES: Feature[] = [
   { id: stepId('miss'), name: 'Miss Reasons', blurb: 'why a C or D went wrong' },
   { id: stepId('hole'), name: 'Hole Review', blurb: 'fairway, green in regulation and putts' },
   { id: stepId('report'), name: 'Round Report and Recap', blurb: 'where you gained and lost strokes, plus Trends' },
-  { id: 'howto-index', name: 'ShotGrade Index', blurb: 'your unofficial handicap' },
+  { id: 'howto-index', name: 'ShotGrade Index', blurb: 'an unofficial handicap estimate' },
   { id: 'howto-friends', name: 'Friends', blurb: 'share your index and rounds with golfers you choose' },
   { id: 'howto-playing-with', name: 'Playing With', blurb: 'who gets strokes, and on which holes' },
   { id: 'howto-live-match', name: 'Live Match', blurb: 'a match scoreboard on both phones, and Why You Won' },
   { id: 'howto-live-stroke', name: 'Live Stroke Play', blurb: 'a net leaderboard for up to four golfers' },
+  { id: 'howto-account', name: 'Your Account', blurb: 'sign out, or delete your account and data' },
   { id: 'howto-grading', name: 'Grading Guide', blurb: 'what A, B, C and D mean' },
 ]
 
@@ -124,8 +125,12 @@ export function HowTo({ onOpenApp }: { onOpenApp: () => void }) {
       <p className="small">
         After three finished 18-hole rounds, ShotGrade works out your <strong>ShotGrade Index</strong>: an unofficial
         estimate using the same public formula as the World Handicap System. It averages your best 8 of your last 20
-        rounds, so not every round counts, and the app shows you which ones do. Your handicap tells you what you shoot;
+        rounds, so not every round counts, and the app shows you which ones do. Your index tells you what you shoot;
         your grades tell you why.
+      </p>
+      <p className="small">
+        It's for your own use: it isn't a USGA Handicap Index, isn't connected to GHIN, and can't be used to enter
+        handicapped events or competitions.
       </p>
       </Section>
 
@@ -226,6 +231,19 @@ export function HowTo({ onOpenApp }: { onOpenApp: () => void }) {
           and the holes with the biggest gap. Everyone in the game needs to be a ShotGrade friend of the golfer who starts it.
           Guests can still be in your group for strokes, without the live leaderboard. If you need to stop, <strong>Leave game</strong>{' '}
           lets the others play on.
+        </p>
+      </Section>
+
+      <Section id="howto-account" title="Your Account">
+        <p className="small">
+          <strong>Settings › Account</strong> shows who you're signed in as, lets you change the name ShotGrade greets you
+          with, and shows when your rounds last backed up. <strong>Sign out</strong> keeps your rounds on the phone.
+        </p>
+        <p className="small">
+          <strong>Delete My Account</strong>, at the bottom of that screen, permanently deletes your sign-in and everything
+          stored with it: your rounds and shot grades, courses, friends, shared index and live games, plus the rounds on
+          that phone. It can't be undone, so export any round you want to keep from its report first. To come back later,
+          you'll need a new invite.
         </p>
       </Section>
 
