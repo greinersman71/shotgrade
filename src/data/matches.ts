@@ -18,8 +18,14 @@ async function rpc<T>(fn: string, args?: Record<string, unknown>, client: Supaba
   return data as T
 }
 
-export const createMatch = (friendId: string, setup: MatchSetup, myRoundId: string, myStrokes: number, theirStrokes: number) =>
-  rpc<string>('create_match', { friend: friendId, setup, my_round: myRoundId, my_strokes: myStrokes, their_strokes: theirStrokes })
+/** Start a live game: match play with one friend, or stroke play with one to three. */
+export const createGame = (
+  format: MatchState['format'],
+  setup: MatchSetup,
+  myRoundId: string,
+  myStrokes: number,
+  others: { id: string; strokes: number }[],
+) => rpc<string>('create_game', { fmt: format, setup, my_round: myRoundId, my_strokes: myStrokes, others })
 
 export const respondMatch = (matchId: string, accept: boolean, roundId: string | null) =>
   rpc<void>('respond_match', { m: matchId, accept, my_round: roundId })
@@ -29,6 +35,9 @@ export const cancelMatch = (matchId: string) => rpc<void>('cancel_match', { m: m
 export const fetchMatch = (matchId: string) => rpc<MatchState | null>('match_state', { m: matchId })
 
 export const opponentRound = (matchId: string) => rpc<Round | null>('match_opponent_round', { m: matchId })
+
+/** Another golfer's round in your game, once it has synced. */
+export const playerRound = (matchId: string, playerId: string) => rpc<Round | null>('match_player_round', { m: matchId, player: playerId })
 
 // ---------------------------------------------------------------------------
 // Your matches (invites and live), shared by Home and the invite screen.
@@ -70,9 +79,21 @@ export const clearMatchesCache = () => {
   emit()
 }
 
+/** True when this golfer has an invite to the game they can still answer (stroke play can be joined after it starts). */
+export const canAnswer = (m: MatchState, userId: string | undefined) =>
+  (m.status === 'invited' || (m.status === 'active' && m.format === 'stroke')) &&
+  m.players.some((p) => p.playerId === userId && !p.acceptedAt && !p.leftAt)
+
 /** Invites someone sent you that you haven't answered. */
 export const incomingInvites = (rows: MatchState[] | undefined, userId: string | undefined) =>
-  (rows ?? []).filter((m) => m.status === 'invited' && m.createdBy !== userId && m.players.some((p) => p.playerId === userId && !p.acceptedAt))
+  (rows ?? []).filter((m) => m.createdBy !== userId && canAnswer(m, userId))
+
+/**
+ * An open invite that involves any of these friends, so you can join it instead of starting a
+ * second, separate game with the same golfers.
+ */
+export const inviteWithAny = (rows: MatchState[] | undefined, userId: string | undefined, friendIds: string[]) =>
+  incomingInvites(rows, userId).find((m) => m.players.some((p) => friendIds.includes(p.playerId) && !p.leftAt))
 
 // ---------------------------------------------------------------------------
 // One live match: loaded, then kept current by Realtime, reconnects and a slow poll.

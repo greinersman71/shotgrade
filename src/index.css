@@ -347,3 +347,11 @@ a.btn { text-decoration: none; color: inherit; }
 .why-won { border: 2px solid var(--green); border-radius: 12px; padding: 4px 14px 10px; margin: 10px 0; background: #fff; }
 .swing-list { padding-left: 18px; }
 .swing-list li { margin: 4px 0; }
+
+/* Live stroke play */
+.leaderboard td, .leaderboard th { text-align: center; }
+.leaderboard .lb-name { text-align: left; }
+.leaderboard tr.lb-me td { background: #eef5f0; }
+.match-table td.lb-under { color: var(--green); font-weight: 800; }
+.match-table td.lb-over { color: var(--gD); }
+.card.clash { border: 2px solid var(--green); }

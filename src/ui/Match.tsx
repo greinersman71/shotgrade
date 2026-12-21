@@ -4,6 +4,7 @@ import type { View } from '../App'
 import { useSession } from '../data/cloud'
 import { db, deleteRound, saveRound } from '../data/db'
 import {
+  canAnswer,
   cancelMatch,
   incomingInvites,
   markScoresSent,
@@ -22,6 +23,7 @@ import type { CourseSnapshot, Round } from '../domain/types'
 import { whyYouWon } from '../domain/whyWon'
 import { today } from './format'
 import { TopBar } from './NewRound'
+import { StrokeBoardView, StrokeStrip } from './StrokeBoard'
 import { fmtIndex } from './useIndex'
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -87,7 +89,7 @@ export function MatchInvitesLine({ go }: { go: (v: View) => void }) {
       {invites.map((m) => (
         <button key={m.id} className="card friend-request-line" onClick={() => go({ name: 'match-invite', matchId: m.id })}>
           <span>
-            <strong>{m.players[0].name}</strong> invited you to a live match at {m.setup.course.name}
+            <strong>{m.players[0].name}</strong> invited you to {m.format === 'stroke' ? 'live stroke play' : 'a live match'} at {m.setup.course.name}
           </span>
           <span className="index-chev" aria-hidden="true">›</span>
         </button>
@@ -113,19 +115,22 @@ export function courseForTee(course: CourseSnapshot, tee: { name: string; rating
   }
 }
 
-/** Build the invited golfer's own round for a match: their tee, the same holes, the group seen from their side. */
+/** Build the invited golfer's own round for a game: their tee, the same holes, the group seen from their side. */
 export function roundForInvite(m: MatchState, me: string): Round {
   const s = m.setup
   const mine = s.golfers[me]
   const host = m.players[0]
-  const hostGolfer = s.golfers[host.playerId]
   const course = courseForTee(s.course, mine.tee)
+  const others = m.players.filter((p) => p.playerId !== me && !p.leftAt && s.golfers[p.playerId])
   const group: RoundGroup = {
-    format: 'match',
+    format: m.format,
     allowance: s.allowance,
     players: [
       { id: 'me', name: mine.name, kind: 'me', index: mine.index, tee: mine.tee },
-      { id: host.playerId, name: host.name, kind: 'friend', friendId: host.playerId, index: hostGolfer.index, typedIndex: hostGolfer.typedIndex, tee: hostGolfer.tee },
+      ...others.map((p) => {
+        const g = s.golfers[p.playerId]
+        return { id: p.playerId, name: p.name, kind: 'friend' as const, friendId: p.playerId, index: g.index, typedIndex: g.typedIndex, tee: g.tee }
+      }),
     ],
     match: { id: m.id, opponentId: host.playerId },
   }
@@ -141,7 +146,7 @@ export function MatchInvite({ matchId, go }: { matchId: string; go: (v: View) =>
   if (!userId) return <div className="page muted">Loading…</div>
   if (match === undefined) return <div className="page muted">{error ?? 'Loading…'}</div>
   const me = match?.players.find((p) => p.playerId === userId)
-  if (!match || !me || match.status !== 'invited' || me.acceptedAt) {
+  if (!match || !me || !canAnswer(match, userId)) {
     return (
       <div className="page">
         <TopBar title="Live Match" onBack={home} />
@@ -152,6 +157,7 @@ export function MatchInvite({ matchId, go }: { matchId: string; go: (v: View) =>
   const host = match.players[0]
   const s = match.setup
   const holes = matchHoles(s)
+  const stroke = match.format === 'stroke'
 
   const accept = async () => {
     setBusy(true)
@@ -171,12 +177,13 @@ export function MatchInvite({ matchId, go }: { matchId: string; go: (v: View) =>
 
   return (
     <div className="page">
-      <TopBar title="Live Match" onBack={home} />
+      <TopBar title={stroke ? 'Live Stroke Play' : 'Live Match'} onBack={home} />
       <h2>{host.name} Invited You</h2>
       <div className="card">
         <div className="card-title">{s.course.name}</div>
         <div className="muted small">
-          {s.holeCount === 18 ? '18 holes' : s.startHole === 1 ? 'Front nine' : 'Back nine'} · Match play at {s.allowance}%
+          {s.holeCount === 18 ? '18 holes' : s.startHole === 1 ? 'Front nine' : 'Back nine'} · {stroke ? 'Stroke' : 'Match'} play at {s.allowance}%
+          {stroke && match.status === 'active' && ' · already under way'}
         </div>
       </div>
       <table className="audit strokes-table">
@@ -189,7 +196,7 @@ export function MatchInvite({ matchId, go }: { matchId: string; go: (v: View) =>
           </tr>
         </thead>
         <tbody>
-          {match.players.map((p) => {
+          {match.players.filter((p) => !p.leftAt).map((p) => {
             const g = s.golfers[p.playerId]
             return (
               <tr key={p.playerId}>
@@ -205,11 +212,19 @@ export function MatchInvite({ matchId, go }: { matchId: string; go: (v: View) =>
           })}
         </tbody>
       </table>
-      <p className="muted small">
-        You each grade your own shots as usual. When you finish a hole, its score goes to the match scoreboard on both phones; with
-        no signal it waits and goes when you have some. Accepting shares this round's grades with {host.name} for the Why You Won card
-        after the match. {holes.some((h) => !h.strokeIndex) && 'This course has no hole handicaps, so holes are compared on gross score.'}
-      </p>
+      {stroke ? (
+        <p className="muted small">
+          You each grade your own shots as usual. When you finish a hole, its score goes to the leaderboard on every phone; with no
+          signal it waits and goes when you have some. Lowest net total wins. Accepting shares this round's grades with the others in
+          the game for the card after the round.
+        </p>
+      ) : (
+        <p className="muted small">
+          You each grade your own shots as usual. When you finish a hole, its score goes to the match scoreboard on both phones; with
+          no signal it waits and goes when you have some. Accepting shares this round's grades with {host.name} for the Why You Won card
+          after the match. {holes.some((h) => !h.strokeIndex) && 'This course has no hole handicaps, so holes are compared on gross score.'}
+        </p>
+      )}
       {err && <p className="error small">{err}</p>}
       <div className="row-between">
         <button
@@ -260,6 +275,8 @@ export function MatchStrip({ round, go }: { round: Round; go: (v: View) => void 
       </button>
     )
   }
+  const stale = loadedAt !== null && Date.now() - loadedAt > 3 * 60_000
+  if (match.format === 'stroke') return <StrokeStrip match={match} userId={userId} stale={stale} open={open} />
   const opp = opponentOf(match, userId)
   if (match.status === 'cancelled') return <div className="match-strip muted small">The live match with {opp?.name} was called off.</div>
   if (match.status === 'invited')
@@ -270,7 +287,6 @@ export function MatchStrip({ round, go }: { round: Round; go: (v: View) => void 
     )
   const st = matchStanding(match, userId, opp?.name)
   const theirs = opp ? lastUpdate(match, opp.playerId) : null
-  const stale = loadedAt !== null && Date.now() - loadedAt > 3 * 60_000
   return (
     <button className={`match-strip small ${st.up > 0 ? 'up' : st.up < 0 ? 'down' : ''}`} onClick={open}>
       <span className="match-strip-text">
@@ -312,6 +328,13 @@ export function MatchView({ matchId, roundId, go }: { matchId: string; roundId?:
       </div>
     )
 
+  if (match.format === 'stroke')
+    return (
+      <div className="page match-page">
+        <TopBar title="Stroke Play" onBack={back} />
+        <StrokeBoardView match={match} userId={userId} myRound={myRound} stale={!!loadedAt && Date.now() - loadedAt > 3 * 60_000} reload={reload} />
+      </div>
+    )
   const opp = opponentOf(match, userId)!
   const me = match.players.find((p) => p.playerId === userId)!
   const st = matchStanding(match, userId, opp.name)

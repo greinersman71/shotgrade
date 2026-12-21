@@ -14,8 +14,9 @@ import type { View } from '../App'
 import { CourseSearch } from './CourseSearch'
 import { useSession } from '../data/cloud'
 import { useDisplayName } from '../data/profile'
-import { buildGroup, canPlayLive, EMPTY_DRAFT, PlayingWith, teeChoices, withCourseTees, type GroupDraft } from './PlayingWith'
-import { createMatch, refreshMatches } from '../data/matches'
+import { buildGroup, canPlayLive, EMPTY_DRAFT, namesText, PlayingWith, teeChoices, withCourseTees, type GroupDraft } from './PlayingWith'
+import { createGame, inviteWithAny, refreshMatches, useMyMatches } from '../data/matches'
+import type { MatchState } from '../domain/match'
 import { groupStrokes } from '../domain/group'
 import type { MatchSetup } from '../domain/match'
 
@@ -41,6 +42,9 @@ export function NewRound({ go }: { go: (v: View) => void }) {
   const [draft, setDraft] = useState<GroupDraft>(EMPTY_DRAFT)
   const [starting, setStarting] = useState(false)
   const [startErr, setStartErr] = useState<string | null>(null)
+  /** A friend in this group already invited you to a live game. */
+  const [clash, setClash] = useState<MatchState | null>(null)
+  const { rows: myMatches } = useMyMatches(session?.user.id)
   const selectedIdx = Math.max(0, groups.findIndex((g) => g.key === courseKeyChoice))
   const selected = shown[selectedIdx]
   const pick = (c: CourseSnapshot) => {
@@ -55,7 +59,7 @@ export function NewRound({ go }: { go: (v: View) => void }) {
   const myTee = tees.find((t) => t.name === selected.tee) ?? null
   const groupDraft = withCourseTees(draft, tees, myTee)
 
-  const start = async () => {
+  const start = async (startOwn = false) => {
     const group = buildGroup(groupDraft, { name: myName, index: idx?.index ?? null, tee: myTee })
     const r: Round = {
       ...createRound(selected, {
@@ -68,9 +72,20 @@ export function NewRound({ go }: { go: (v: View) => void }) {
     }
     const userId = session?.user.id
     if (group && userId && groupDraft.live && canPlayLive(groupDraft)) {
-      const friend = group.players[1]
+      if (!startOwn) {
+        setStarting(true)
+        const rows = await refreshMatches(userId).catch(() => myMatches)
+        setStarting(false)
+        const open = inviteWithAny(rows, userId, groupDraft.others.map((o) => o.friendId!))
+        if (open) {
+          setClash(open)
+          return
+        }
+      }
+      setClash(null)
       const ninePar = holeCount === 9 ? r.holes.reduce((n, h) => n + h.par, 0) : undefined
-      const [mine, theirs] = groupStrokes(group, holeCount, ninePar)
+      const [mine, ...theirs] = groupStrokes(group, holeCount, ninePar)
+      const others = group.players.slice(1)
       const setup: MatchSetup = {
         course: selected,
         holeCount,
@@ -78,14 +93,21 @@ export function NewRound({ go }: { go: (v: View) => void }) {
         allowance: group.allowance,
         golfers: {
           [userId]: { name: myName, index: group.players[0].index, tee: group.players[0].tee },
-          [friend.friendId!]: { name: friend.name, index: friend.index, tee: friend.tee, typedIndex: friend.typedIndex },
+          ...Object.fromEntries(others.map((f) => [f.friendId!, { name: f.name, index: f.index, tee: f.tee, typedIndex: f.typedIndex }])),
         },
       }
+      const format = group.format === 'stroke' ? 'stroke' : 'match'
       setStarting(true)
       setStartErr(null)
       try {
-        const id = await createMatch(friend.friendId!, setup, r.id, mine.strokes, theirs.strokes)
-        r.group = { ...group, match: { id, opponentId: friend.friendId! } }
+        const id = await createGame(
+          format,
+          setup,
+          r.id,
+          mine.strokes,
+          theirs.map((t) => ({ id: t.player.friendId!, strokes: t.strokes })),
+        )
+        r.group = { ...group, match: { id, opponentId: others[0].friendId! } }
         void refreshMatches(userId).catch(() => {})
       } catch (e) {
         setStartErr(e instanceof Error ? e.message : String(e))
@@ -209,7 +231,10 @@ export function NewRound({ go }: { go: (v: View) => void }) {
         holeCount={holeCount}
         startHole={startHole}
         draft={groupDraft}
-        onChange={setDraft}
+        onChange={(d) => {
+          setDraft(d)
+          setClash(null)
+        }}
       />
       <label className="field">
         Date
@@ -225,9 +250,29 @@ export function NewRound({ go }: { go: (v: View) => void }) {
         <input placeholder="e.g. Gusts to 20 mph" value={wind} onChange={(e) => setWind(e.target.value)} />
       </label>
       {startErr && <p className="error small">{startErr}</p>}
-      <button className="btn primary big" disabled={starting} onClick={start}>
-        Tee off
-      </button>
+      {clash ? (
+        <div className="card clash" role="alertdialog" aria-label="Join the game you were invited to?">
+          <div className="card-title">{clash.players[0].name} Already Invited You</div>
+          <p className="small">
+            {clash.players[0].name} started {clash.format === 'stroke' ? 'live stroke play' : 'a live match'} at {clash.setup.course.name}
+            {clash.players.length > 2 &&
+              ` with ${namesText(clash.players.slice(1).filter((p) => p.playerId !== session?.user.id && !p.leftAt).map((p) => p.name).concat('you'))}`}
+            . Join that instead, so you're all in one game?
+          </p>
+          <div className="row-between">
+            <button className="btn" disabled={starting} onClick={() => start(true)}>
+              Start My Own
+            </button>
+            <button className="btn primary" onClick={() => go({ name: 'match-invite', matchId: clash.id })}>
+              Join {clash.players[0].name}'s Game
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button className="btn primary big" disabled={starting} onClick={() => start()}>
+          Tee off
+        </button>
+      )}
     </div>
   )
 }
