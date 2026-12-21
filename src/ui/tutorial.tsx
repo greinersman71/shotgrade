@@ -35,6 +35,23 @@ export const STEPS: TutorialStep[] = [
     art: <div className="tut-pmi">PLAY. MEASURE. IMPROVE.</div>,
   },
   {
+    id: 'start',
+    title: 'Start a Round',
+    body: (
+      <>
+        <p>
+          Tap <strong>Start a round</strong>. Your last three courses are listed, with the one you played last and
+          its tees already picked, so on your own it's just <strong>Tee Off</strong>.
+        </p>
+        <p>
+          New course? <strong>Find a Course</strong> looks it up. Playing with friends or guests? Tap{' '}
+          <strong>Playing With Others?</strong> for strokes, a game and a live scoreboard.
+        </p>
+      </>
+    ),
+    art: <StartArt />,
+  },
+  {
     id: 'grade',
     title: 'Grade Each Shot',
     body: (
@@ -104,6 +121,22 @@ export const STEPS: TutorialStep[] = [
 ]
 
 /* Small, non-interactive pictures built from the app's own styles, so they always match the real screens. */
+
+function StartArt() {
+  return (
+    <div className="tut-art" aria-hidden="true">
+      <div className="tut-course">
+        <strong>Raleigh Golf Association</strong>
+        <div className="muted small">Blue tees · Last played Dec 17</div>
+      </div>
+      <div className="tut-course off">
+        <strong>Lochmere Golf Club</strong>
+      </div>
+      <div className="tut-next">Tee Off</div>
+      <div className="tut-outline">Playing With Others?</div>
+    </div>
+  )
+}
 
 function GradeArt() {
   return (

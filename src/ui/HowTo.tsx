@@ -21,6 +21,7 @@ const stepId = (id: string) => `howto-${id}`
 /** The feature list at the top of the guide, in page order. */
 const FEATURES: Feature[] = [
   { id: 'howto-setup', name: 'Get Set Up', blurb: 'install on your phone and sign in' },
+  { id: stepId('start'), name: 'Start a Round', blurb: 'two taps on your own, or set up a group' },
   { id: stepId('grade'), name: 'Grade Each Shot', blurb: 'A to D in about two seconds' },
   { id: stepId('miss'), name: 'Miss Reasons', blurb: 'why a C or D went wrong' },
   { id: stepId('hole'), name: 'Hole Review', blurb: 'fairway, green in regulation and putts' },

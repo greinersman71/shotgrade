@@ -384,3 +384,6 @@ a.btn { text-decoration: none; color: inherit; }
 .stroke-holes { padding-left: 1.1rem; margin: 8px 0; }
 .wizard { min-height: 100dvh; display: flex; flex-direction: column; }
 .wizard-bottom { margin-top: auto; padding-top: 16px; position: sticky; bottom: 0; background: var(--bg); }
+.tut-course { border: 2px solid var(--green); background: #eef5f0; border-radius: 10px; padding: 6px 10px; font-size: 0.9rem; margin-bottom: 6px; }
+.tut-course.off { border: 1px solid var(--line); background: var(--card); }
+.tut-outline { text-align: center; border: 2px solid var(--green); color: var(--green); border-radius: 10px; padding: 7px; font-weight: 600; font-size: 0.9rem; margin-top: 6px; }
