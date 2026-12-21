@@ -103,7 +103,7 @@ export function Home({ go }: { go: (v: View) => void }) {
       <FriendRequestsLine go={go} />
 
       <button className="btn primary big" onClick={() => go({ name: 'new' })}>
-        Start a round
+        Start a Round
       </button>
 
       {active.map((r) => (

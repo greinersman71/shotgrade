@@ -40,7 +40,7 @@ export const STEPS: TutorialStep[] = [
     body: (
       <>
         <p>
-          Tap <strong>Start a round</strong>. Your last three courses are listed, with the one you played last and
+          Tap <strong>Start a Round</strong>. Your last three courses are listed, with the one you played last and
           its tees already picked, so on your own it's just <strong>Tee Off</strong>.
         </p>
         <p>
