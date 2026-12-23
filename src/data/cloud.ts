@@ -216,7 +216,7 @@ export function inviteMessage(email: string, appUrl: string): string {
     ``,
     `1. Open ${appUrl} on your phone and add it to your home screen. iPhone: in Safari, tap Share, then Add to Home Screen. Android: in Chrome, tap the ⋮ menu, then Add to Home screen (or Install app).`,
     `2. Open ShotGrade from your home screen, go to Settings > Account, and sign in with ${normalizeEmail(email)}.`,
-    `3. Type the sign-in code we email you. It may land in your Spam folder.`,
+    `3. Type the sign-in code we email you from codes@mail.shotgradegolf.com. If it doesn't arrive, check Spam.`,
     ``,
     `New to ShotGrade? Read the How-To Guide: ${appUrl}#/how-to`,
   ].join('\n')
