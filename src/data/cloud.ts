@@ -183,6 +183,32 @@ export async function removeInvite(email: string, invoke: InviteInvoke = invokeI
   if (error) throw new Error(error.message)
 }
 
+/** Calls the delete-account Edge Function (status 0 when unreachable). */
+export type DeleteInvoke = (body: Record<string, unknown>) => Promise<{ status: number; body: { error?: string; detail?: string } }>
+
+const invokeDelete: DeleteInvoke = async (body) => {
+  const { error } = await need().functions.invoke('delete-account', { body })
+  if (!error) return { status: 200, body: {} }
+  const ctx = (error as { context?: unknown }).context
+  if (ctx instanceof Response) return { status: ctx.status, body: await ctx.json().catch(() => ({})) }
+  return { status: 0, body: {} }
+}
+
+/** What to tell the golfer when their account could not be deleted. */
+export function deleteAccountError(status: number, code?: string, detail?: string): string {
+  if (code === 'admin') return "Admins can't delete their own account in the app. Remove your admin role in Supabase first."
+  if (status === 0) return 'No connection. Try again when you have signal.'
+  if (status === 404) return "Account deletion isn't set up yet. Try again later."
+  if (status === 401) return 'Your sign-in has expired. Sign out, sign in again, then try again.'
+  return `Couldn't delete your account (${status}${detail ? `: ${detail}` : ''}). Try again.`
+}
+
+/** Delete the signed-in golfer's account and every bit of their cloud data, for good. */
+export async function deleteAccount(invoke: DeleteInvoke = invokeDelete): Promise<void> {
+  const r = await invoke({ confirm: 'delete' })
+  if (r.status !== 200) throw new Error(deleteAccountError(r.status, r.body?.error, r.body?.detail))
+}
+
 /** The text to send a new golfer. */
 export function inviteMessage(email: string, appUrl: string): string {
   return [
@@ -190,7 +216,7 @@ export function inviteMessage(email: string, appUrl: string): string {
     ``,
     `1. Open ${appUrl} on your phone and add it to your home screen. iPhone: in Safari, tap Share, then Add to Home Screen. Android: in Chrome, tap the ⋮ menu, then Add to Home screen (or Install app).`,
     `2. Open ShotGrade from your home screen, go to Settings > Account, and sign in with ${normalizeEmail(email)}.`,
-    `3. Type the sign-in code we email you. It may land in your Spam folder.`,
+    `3. Type the sign-in code we email you from codes@mail.shotgradegolf.com. If it doesn't arrive, check Spam.`,
     ``,
     `New to ShotGrade? Read the How-To Guide: ${appUrl}#/how-to`,
   ].join('\n')

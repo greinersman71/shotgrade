@@ -125,7 +125,7 @@ export function Invites({ go }: { go: (v: View) => void }) {
         <div className="card confirm-ok">
           <div className="card-title">Invite emailed to {emailed}</div>
           <p className="small">
-            It comes from the ShotGrade address and may land in their <strong>Spam</strong> folder, so give them a heads-up.
+            It comes from codes@mail.shotgradegolf.com. If it isn't in their inbox in a minute or two, have them check <strong>Spam</strong>.
           </p>
           <div className="row-between">
             <button className="btn outline" onClick={() => setSent(emailed)}>

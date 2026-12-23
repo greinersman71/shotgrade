@@ -13,7 +13,7 @@ Keep these private: the database password and the **secret / service_role** key.
 
 1. Open **SQL Editor > New query**.
 2. Paste the whole of `supabase/migrations/0001_accounts_and_rounds.sql` and click **Run**. It should finish with "Success. No rows returned".
-3. Do the same for each later file in `supabase/migrations/`, in number order (`0002_course_sync.sql`, `0003_explicit_grants.sql`, `0004_admin_members.sql`, `0005_course_cache.sql`, `0006_invite_emails.sql`, `0007_display_names.sql`, `0008_friends.sql`, `0009_course_cache_grants.sql`, `0010_round_groups.sql`, `0011_matches.sql`, `0012_stroke_play.sql`, ...). See "Database updates" below.
+3. Do the same for each later file in `supabase/migrations/`, in number order (`0002_course_sync.sql`, `0003_explicit_grants.sql`, `0004_admin_members.sql`, `0005_course_cache.sql`, `0006_invite_emails.sql`, `0007_display_names.sql`, `0008_friends.sql`, `0009_course_cache_grants.sql`, `0010_round_groups.sql`, `0011_matches.sql`, `0012_stroke_play.sql`, `0013_delete_account.sql`, ...). See "Database updates" below.
 
 ## 3. Add yourself (and later, buddies) to the allowlist
 
@@ -33,8 +33,8 @@ Buddies later: `insert into public.allowlist (email) values ('buddy@example.com'
 
 Supabase's built-in email only reaches project team members and is limited to 2 per hour, so connect your own sender.
 
-1. **Gmail option**: turn on 2-Step Verification for the Gmail account, then create an app password at myaccount.google.com > Security > App passwords. Make sure you actually finish creating it and copy the 16-character password: the SMTP password is this app password, never the normal Gmail password.
-2. **Authentication > Emails > SMTP Settings**: enable custom SMTP. For Gmail: host `smtp.gmail.com`, port `465`, username = the Gmail address, password = the app password, sender name `ShotGrade`, sender email = the Gmail address.
+1. **Sender (Resend, set up 2026-12-23)**: ShotGrade sends from its own domain, `shotgradegolf.com` (bought at Cloudflare, auto-renew on), through [Resend](https://resend.com) (free: 3,000 emails a month, 100 a day). In Resend the sending domain is `mail.shotgradegolf.com`, verified with Resend's DKIM and SPF records (added by Resend's Cloudflare Auto configure, all **DNS only**), plus a `_dmarc` TXT record `v=DMARC1; p=none;` on the main domain in Cloudflare. This is what keeps sign-in codes out of Spam. The old Gmail sender (shotgradegolf@gmail.com app password) is no longer used.
+2. **Authentication > Emails > SMTP Settings**: custom SMTP on. Sender email `codes@mail.shotgradegolf.com`, sender name `ShotGradeGolf`, host `smtp.resend.com`, port `587` (465 also works), username `resend`, password = a Resend API key with Sending access limited to `mail.shotgradegolf.com` (Resend > API Keys; it's shown only once, so make a new one if it's lost).
 3. **Authentication > Emails > Templates**: in both **Confirm signup** and **Magic Link**, replace the body with a message that shows the code, for example:
 
    ```html
@@ -62,7 +62,7 @@ These two values are public by design. The database rules, not the key, keep eac
 
 Open the app, go to **Settings > Account**, enter your email, and type the code from the email. A non-allowlisted email should get "ShotGrade is invite-only".
 
-The first emails from a new Gmail sender usually land in **Spam**. Mark one "Not spam", and tell invited buddies to check Spam for their code.
+Codes should land in the inbox. If one goes missing, Resend > **Emails** shows whether it was sent and what the receiving server said.
 
 ## 8. Course search (keeps the GolfCourseAPI key on the server)
 
@@ -83,7 +83,7 @@ Signed-out golfers can still pick saved courses or add one by hand.
 
 ## 9. Invite emails (Send invite in the app)
 
-Tapping **Send invite** on the Invite Golfers screen runs a small Edge Function called `invite-golfer`. It checks that you're an admin, adds the email to the allowlist, and sends Supabase's **Invite user** email through your Gmail sender (step 5). No new secrets are needed.
+Tapping **Send invite** on the Invite Golfers screen runs a small Edge Function called `invite-golfer`. It checks that you're an admin, adds the email to the allowlist, and sends Supabase's **Invite user** email through the ShotGrade sender (step 5). No new secrets are needed.
 
 1. **Run the database update:** **SQL Editor > New query**, paste the whole of `supabase/migrations/0006_invite_emails.sql`, click **Run**. (Sending an invite creates the golfer's account before they sign in, so this keeps them under "Waiting to Sign Up" until they type their first code.)
 2. **Create the function:** **Edge Functions > Functions > Deploy a new function > Via Editor**.
@@ -94,15 +94,26 @@ Tapping **Send invite** on the Invite Golfers screen runs a small Edge Function 
    - Subject: `You're invited to ShotGrade`
    - Body: delete what's there and paste the whole of [`supabase/templates/invite.html`](../supabase/templates/invite.html). Click **Save**.
    - Its **Get Started** button opens the Site URL (step 5.5), so that must be the Pages URL.
-4. **Try it:** invite a second email address of your own, check that the email arrives (look in Spam), then sign in with that address in the app (Settings > Account, typed code). It should move to **Signed Up**. Remove it afterwards if you like.
+4. **Try it:** invite a second email address of your own, check that the email arrives, then sign in with that address in the app (Settings > Account, typed code). It should move to **Signed Up**. Remove it afterwards if you like.
 
 How it fits with sign-in: the Invite email links to the app, not to a one-time sign-in link, because on iPhone a link opens Safari instead of the home-screen app. The golfer signs in the usual way and gets a code by the **Confirm signup** email.
 
-Gmail limits: Supabase sends at most about 30 emails an hour through your own sender (Authentication > Rate Limits). If one doesn't go, the app says so and shows the ready-to-send text instead.
+Limits: Supabase sends at most about 30 emails an hour through your own sender (Authentication > Rate Limits), and Resend's free plan allows 100 a day. If one doesn't go, the app says so and shows the ready-to-send text instead.
+
+## 10. Delete My Account (Settings > Account)
+
+App stores require that golfers can delete their account from inside the app. **Delete My Account** runs a small Edge Function called `delete-account`. It takes the golfer off the allowlist, then deletes their Supabase Auth user; every ShotGrade table is linked to the profile with `on delete cascade`, so all of their rounds, courses, friends, index snapshot and live games go with it. Admins can't delete themselves in the app.
+
+1. **Run the database update:** **SQL Editor > New query**, paste the whole of `supabase/migrations/0013_delete_account.sql`, click **Run**.
+2. **Create the function:** **Edge Functions > Functions > Deploy a new function > Via Editor**.
+   - Name it exactly `delete-account`.
+   - Delete the sample code, then paste the whole of [`supabase/functions/delete-account/index.ts`](../supabase/functions/delete-account/index.ts).
+   - Click **Deploy function**, then in its **Details** turn **Verify JWT with legacy secret** off, the same as the other two. The function checks your sign-in itself and can only ever delete the signed-in golfer.
+3. **Try it:** invite a spare email of your own, sign in with it on a phone or browser, play or import a round, then **Settings > Account > Delete My Account > Delete Forever**. It should vanish from **Invite Golfers**, and `select count(*) from public.rounds where owner_id = '<that id>'` should be 0.
 
 ## Inviting a buddy
 
-In the app: **Settings > Account > Invite golfers**, enter their email and tap **Send invite**. Tell them to check Spam. **Add and send it myself** adds them without an email and shows the invite text to send by Messages. Under **Waiting to Sign Up**, each invite has **Email again**, **Send by text** and **Remove**. Only admins (allowlist rows with `is_admin = true`) see the Invite golfers button.
+In the app: **Settings > Account > Invite golfers**, enter their email and tap **Send invite**. If it isn't in their inbox, have them check Spam. **Add and send it myself** adds them without an email and shows the invite text to send by Messages. Under **Waiting to Sign Up**, each invite has **Email again**, **Send by text** and **Remove**. Only admins (allowlist rows with `is_admin = true`) see the Invite golfers button.
 
 The same thing by SQL: `insert into public.allowlist (email) values ('buddy@example.com');` (lower case). That adds them but sends no email.
 

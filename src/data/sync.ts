@@ -51,6 +51,22 @@ export async function resetDeviceFor(userId: string, email: string | undefined) 
   })
 }
 
+/**
+ * After Delete My Account: remove every round, course and sync record from this device, plus the
+ * account's cached bits in localStorage. Settings (miss reasons, walkthrough seen) stay.
+ */
+export async function forgetThisDevice() {
+  await db.transaction('rw', [db.rounds, db.courses, db.outbox, db.backups, db.meta], async () => {
+    await Promise.all([db.rounds.clear(), db.courses.clear(), db.outbox.clear(), db.backups.clear(), db.meta.clear()])
+  })
+  try {
+    const gone = ['shotgrade.indexSnapshot', 'shotgrade.matchSent.', 'shotgrade.displayName']
+    for (const k of Object.keys(localStorage)) if (gone.some((g) => k.startsWith(g))) localStorage.removeItem(k)
+  } catch {
+    /* no localStorage (private mode): nothing cached there */
+  }
+}
+
 /** One full sync: upload everything waiting, then download what changed elsewhere. */
 export async function syncOnce(api: CloudApi, userId: string): Promise<SyncResult> {
   const meta = await loadMeta()

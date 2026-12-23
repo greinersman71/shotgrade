@@ -54,3 +54,22 @@ describe('emailed invites', () => {
     expect(inviteEmailError(500, 'server', 'permission denied for table profiles')).toContain('permission denied for table profiles')
   })
 })
+
+import { deleteAccount } from './cloud'
+
+describe('deleteAccount', () => {
+  it('asks the function to delete, with the confirm word', async () => {
+    let sent: unknown = null
+    await deleteAccount(async (body) => {
+      sent = body
+      return { status: 200, body: {} }
+    })
+    expect(sent).toEqual({ confirm: 'delete' })
+  })
+
+  it('explains why it could not delete', async () => {
+    await expect(deleteAccount(async () => ({ status: 403, body: { error: 'admin' } }))).rejects.toThrow(/Admins can't delete/)
+    await expect(deleteAccount(async () => ({ status: 0, body: {} }))).rejects.toThrow(/No connection/)
+    await expect(deleteAccount(async () => ({ status: 404, body: {} }))).rejects.toThrow(/isn't set up yet/)
+  })
+})

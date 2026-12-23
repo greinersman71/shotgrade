@@ -470,3 +470,41 @@ describe.skipIf(!enabled)('cloud database: live stroke play', () => {
     expect(state(GARY, g)!.status).toBe('cancelled')
   })
 })
+
+describe.skipIf(!enabled)('cloud database: delete my account', () => {
+  const PAL = '33333333-3333-3333-3333-333333333333'
+  const ACE = '44444444-4444-4444-4444-444444444444'
+  const owned = (id: string) =>
+    admin(`select (select count(*) from public.profiles where id = '${id}')
+      + (select count(*) from public.rounds where owner_id = '${id}')
+      + (select count(*) from public.round_holes where owner_id = '${id}')
+      + (select count(*) from public.hole_events where owner_id = '${id}')
+      + (select count(*) from public.course_snapshots where owner_id = '${id}')
+      + (select count(*) from public.snapshot_holes where owner_id = '${id}')
+      + (select count(*) from public.friendships where owner_id = '${id}' or friend_id = '${id}')
+      + (select count(*) from public.index_snapshots where owner_id = '${id}')
+      + (select count(*) from public.match_players where player_id = '${id}')
+      + (select count(*) from public.match_scores where player_id = '${id}');`)
+
+  it('refuses admins, so the invite list always keeps one', () => {
+    expect(fails(() => as(GARY, `select public.prepare_account_deletion();`))).toMatch(/Admins can't delete/)
+    expect(fails(() => as(null, `select public.prepare_account_deletion();`))).toMatch(/permission denied/)
+    expect(admin(`select count(*) from public.allowlist where email = 'gary@example.com';`)).toBe('1')
+  })
+
+  it('takes the golfer off the allowlist, then deleting the sign-in removes all of their data', () => {
+    admin(`insert into public.allowlist (email, invited_by) values ('ace@example.com', '${GARY}');`)
+    // Ace has a synced round, friends and live-game scores from the tests above.
+    expect(Number(owned(ACE))).toBeGreaterThan(5)
+    const garyBefore = owned(GARY)
+    expect(as(ACE, `select public.prepare_account_deletion();`)).toBe(ACE)
+    expect(admin(`select count(*) from public.allowlist where email = 'ace@example.com';`)).toBe('0')
+    expect(JSON.parse(hook('ace@example.com')).error.http_code).toBe(403)
+    // What the Edge Function's auth.admin.deleteUser does.
+    admin(`delete from auth.users where id = '${ACE}';`)
+    expect(owned(ACE)).toBe('0')
+    // Everyone else keeps their own data; only their friendship with Ace is gone.
+    expect(Number(owned(GARY))).toBe(Number(garyBefore) - 2)
+    expect(Number(owned(PAL))).toBeGreaterThan(0)
+  })
+})

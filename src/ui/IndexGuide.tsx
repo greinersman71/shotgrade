@@ -13,12 +13,12 @@ export function IndexGuide({ back, go }: { back: View; go: (v: View) => void }) 
     <div className="page index-guide">
       <TopBar title="Index Guide" onBack={() => go(back)} />
       <h1 className="howto-title">How the ShotGrade Index Works</h1>
+      <IndexDisclaimer />
 
       <h2>What It Is</h2>
       <p>
         Your ShotGrade Index estimates your <strong>potential</strong>, not your average. It uses the same public formula
-        as the World Handicap System, but it isn't an official handicap and can't be used in USGA events. Every finished
-        18-hole round goes into it automatically.
+        as the World Handicap System. Every finished 18-hole round goes into it automatically.
       </p>
 
       <h2>Not Every Round Counts</h2>
@@ -107,5 +107,18 @@ export function IndexGuide({ back, go }: { back: View; go: (v: View) => void }) 
         handicap, join a club or your state golf association.
       </p>
     </div>
+  )
+}
+
+/**
+ * The ShotGrade Index is an estimate, never an official handicap. Shown on Your Index and in the
+ * Index Guide. Never call the ShotGrade Index a "Handicap Index": that name belongs to the USGA.
+ */
+export function IndexDisclaimer() {
+  return (
+    <p className="index-disclaimer small">
+      <strong>Unofficial.</strong> The ShotGrade Index is an estimate for your own use. It isn't a USGA Handicap Index,
+      isn't connected to GHIN, and can't be used to enter handicapped events or competitions.
+    </p>
   )
 }
