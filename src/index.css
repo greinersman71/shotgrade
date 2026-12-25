@@ -166,6 +166,7 @@ h3 { margin: 0.2rem 0 0.6rem; }
 
 .preview-banner { background: var(--gC); color: #1d1d1d; font-size: 0.8rem; text-align: center; padding: 6px 10px; }
 .edit-banner { background: color-mix(in srgb, var(--gA) 18%, transparent); border: 1px solid var(--gA); font-size: 0.85rem; padding: 8px 12px; border-radius: 8px; margin: 6px 0 10px; }
+.edit-date { margin-top: 6px; }
 .greeting { text-align: center; font-size: 1.05rem; font-weight: 600; margin: 0 0 4px; }
 .resume-row { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 8px 0; }
 .resume-row .card.resume { flex: 1; width: auto; margin: 0; }

@@ -85,6 +85,15 @@ export function goToHole(r: Round, n: number): Round {
   return { ...r, currentHole: n, updatedAt: now() }
 }
 
+/** A real day, not in the future. The year check catches a half-typed year such as 0026. */
+export const isRoundDate = (date: string, today: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= '2000-01-01' && date <= today
+
+/** Correct the day a round was played. Trends, Practice and the index order rounds by this date. */
+export function setRoundDate(r: Round, date: string): Round {
+  return { ...r, date, updatedAt: now() }
+}
+
 export function finishRound(r: Round): Round {
   return { ...r, status: 'complete', updatedAt: now() }
 }

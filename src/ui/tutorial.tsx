@@ -112,7 +112,7 @@ export const STEPS: TutorialStep[] = [
         </p>
         <p>
           <strong>Trends</strong> compares your last 5, 10 and 20 rounds. Spot a mistake? Tap{' '}
-          <strong>Edit</strong> on any report.
+          <strong>Edit</strong> on any report to fix a shot or the round's date.
         </p>
       </>
     ),

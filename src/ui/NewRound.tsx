@@ -466,7 +466,7 @@ export function NewRound({ go }: { go: (v: View) => void }) {
         <div className="more-fields">
           <label className="field">
             Date
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            <input type="date" value={date} max={today()} onChange={(e) => e.target.value && e.target.value <= today() && setDate(e.target.value)} />
           </label>
           <label className="field">
             Temperature (Optional)
