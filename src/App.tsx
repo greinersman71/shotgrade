@@ -6,6 +6,7 @@ import { NewRound } from './ui/NewRound'
 import { Play } from './ui/Play'
 import { Report } from './ui/Report'
 import { Trends } from './ui/Trends'
+import { Practice, PracticeRoutine } from './ui/Practice'
 import { SettingsView } from './ui/SettingsView'
 import { Invites } from './ui/Invites'
 import { HowTo } from './ui/HowTo'
@@ -29,6 +30,9 @@ export type View =
   | { name: 'report'; roundId: string; back?: View }
   | { name: 'rounds' }
   | { name: 'trends' }
+  /** `logged` is the practice just recorded, so it can be undone. */
+  | { name: 'practice'; logged?: string }
+  | { name: 'practice-routine' }
   | { name: 'settings'; section?: SettingsSection }
   | { name: 'invites' }
   | { name: 'index' }
@@ -111,6 +115,10 @@ export default function App() {
       return <AllRounds go={setView} />
     case 'trends':
       return <Trends go={setView} />
+    case 'practice':
+      return <Practice logged={view.logged} go={setView} />
+    case 'practice-routine':
+      return <PracticeRoutine go={setView} />
     case 'settings':
       return <SettingsView settings={settings} section={view.section} go={setView} onWalkthrough={() => setTour(true)} />
     case 'invites':

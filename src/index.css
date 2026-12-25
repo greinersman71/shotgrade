@@ -390,3 +390,30 @@ a.btn { text-decoration: none; color: inherit; }
 .tut-course.off { border: 1px solid var(--line); background: var(--card); }
 .tut-outline { text-align: center; border: 2px solid var(--green); color: var(--green); border-radius: 10px; padding: 7px; font-weight: 600; font-size: 0.9rem; margin-top: 6px; }
 .index-disclaimer { background: #f1f2ee; border-left: 3px solid var(--muted); border-radius: 8px; padding: 8px 10px; margin: 14px 0; color: var(--muted); }
+
+/* Practice */
+.home-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 18px; }
+.home-links .btn { padding: 12px 4px; }
+.practice-basis { margin: 0 0 4px; }
+.practice-card { background: var(--card); border: 2px solid var(--green); border-radius: 14px; padding: 14px; margin: 8px 0; }
+.practice-card.quiet { border-color: var(--line); margin-top: 16px; }
+.practice-card p, .drill p { margin: 6px 0; line-height: 1.4; font-size: 0.95rem; }
+.practice-card .btn.big { margin-bottom: 0; }
+.eyebrow { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.practice-name { font-family: 'DM Serif Display', Georgia, serif; font-weight: 400; font-size: 1.9rem; line-height: 1.1; color: var(--green); margin: 2px 0 6px; }
+.practice-name.routine { font-size: 1.6rem; text-align: center; margin: 4px 0 8px; }
+.practice-steps { display: flex; gap: 6px; margin: 14px 0; }
+.practice-steps i { flex: 1; height: 10px; border-radius: 5px; background: var(--line); }
+.practice-steps i.on { background: var(--green); }
+.practice-area { display: grid; grid-template-columns: 88px 1fr; gap: 8px; align-items: center; margin: 7px 0; font-size: 0.88rem; }
+.practice-area .bar { margin: 0; background: none; height: 22px; }
+.practice-compare { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-top: 8px; }
+.practice-compare th { font-size: 0.76rem; font-weight: 600; color: var(--muted); text-align: left; padding: 4px 4px 4px 0; }
+.practice-compare td { padding: 4px 4px 4px 0; }
+.practice-compare td + td { font-size: 1.2rem; font-weight: 700; }
+.practice-compare .better { color: var(--gA); }
+.practice-compare .worse { color: var(--gD); }
+.drill-goal { background: #eef5f0; border-radius: 8px; padding: 7px 10px; font-size: 0.9rem; margin-top: 8px; }
+.play-measure { border-left: 4px solid var(--green); background: #eef5f0; border-radius: 6px; padding: 10px 14px; margin: 14px 0; line-height: 1.45; }
+.play-measure strong { color: var(--green); }
+.play-measure p { margin: 4px 0 0; }

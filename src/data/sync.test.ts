@@ -2,8 +2,9 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { buildRound001 } from '../domain/round001'
 import { addShot, createRound } from '../domain/roundOps'
+import { addSession, startPlan, type PracticePlan } from '../domain/practice'
 import type { CourseSnapshot, Round } from '../domain/types'
-import { db, deleteRound, saveCourse, saveRound } from './db'
+import { db, deleteRound, saveCourse, savePractice, saveRound } from './db'
 import { claimDevice, forgetThisDevice, resetDeviceFor, syncOnce, type CloudApi } from './sync'
 
 const GARY = 'gary-id'
@@ -12,6 +13,7 @@ const GARY = 'gary-id'
 class FakeCloud implements CloudApi {
   rounds = new Map<string, { round: Round; synced_at: string; deleted?: boolean }>()
   courses = new Map<string, { course: CourseSnapshot; updated_at: string }>()
+  plans = new Map<string, { plan: PracticePlan; synced_at: string }>()
   clock = Date.parse('2026-12-19T12:00:00.000Z')
   calls = 0
   private tick = () => new Date((this.clock += 1000)).toISOString()
@@ -38,11 +40,20 @@ class FakeCloud implements CloudApi {
   async coursesSince(since: string | null) {
     return [...this.courses.values()].filter((x) => !since || Date.parse(x.updated_at) > Date.parse(since))
   }
+  async savePractice(p: PracticePlan) {
+    const cur = this.plans.get(p.id)
+    if (cur && Date.parse(cur.plan.updatedAt) > Date.parse(p.updatedAt)) return false
+    this.plans.set(p.id, { plan: structuredClone(p), synced_at: this.tick() })
+    return true
+  }
+  async practiceSince(since: string | null) {
+    return [...this.plans.values()].filter((x) => !since || Date.parse(x.synced_at) > Date.parse(since))
+  }
 }
 
 /** A second device: wipe the local database, as if signing in on a new phone. */
 async function newDevice() {
-  await Promise.all([db.rounds.clear(), db.courses.clear(), db.outbox.clear(), db.backups.clear(), db.meta.clear()])
+  await Promise.all([db.rounds.clear(), db.courses.clear(), db.practice.clear(), db.outbox.clear(), db.backups.clear(), db.meta.clear()])
 }
 
 const later = (r: Round, ms: number): Round => ({ ...r, updatedAt: new Date(Date.parse(r.updatedAt) + ms).toISOString() })
@@ -167,5 +178,36 @@ describe('sync', () => {
     expect(await db.courses.count()).toBe(0)
     expect(await db.outbox.count()).toBe(0)
     expect(await db.meta.count()).toBe(0)
+  })
+
+  const plan = () =>
+    startPlan({ area: 'A', pattern: 'short', runnerUpArea: 'S', runnerUpPattern: 'general' }, ['round-001'], new Date('2026-12-28T12:00:00Z'))
+
+  it('carries a practice plan and its log to another device, newest copy winning', async () => {
+    await claimDevice(GARY, undefined)
+    const p = plan()
+    await savePractice(p)
+    await syncOnce(cloud, GARY)
+    expect(await db.outbox.count()).toBe(0)
+    const newer = addSession(p, 60, new Date('2026-12-29T12:00:00Z'))
+    await cloud.savePractice(newer)
+    await syncOnce(cloud, GARY)
+    expect(await db.practice.get(p.id)).toEqual(newer)
+    await newDevice()
+    await syncOnce(cloud, GARY)
+    expect(await db.practice.get(p.id)).toEqual(newer)
+  })
+
+  it('still syncs rounds when the cloud has no practice tables yet, and keeps the plan queued', async () => {
+    await claimDevice(GARY, undefined)
+    const old = new FakeCloud()
+    old.savePractice = async () => {
+      throw new Error('Could not find the function public.save_practice')
+    }
+    await saveRound(buildRound001())
+    const p = plan()
+    await savePractice(p)
+    expect(await syncOnce(old, GARY)).toMatchObject({ state: 'synced', uploaded: 1 })
+    expect((await db.outbox.toArray()).map((x) => x.key)).toEqual([`practice:${p.id}`])
   })
 })
