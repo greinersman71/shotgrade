@@ -118,6 +118,23 @@ export const STEPS: TutorialStep[] = [
     ),
     art: <ReportArt />,
   },
+  {
+    id: 'practice',
+    title: 'Practice What Matters',
+    body: (
+      <>
+        <p>
+          After three finished 18-hole rounds, tap <strong>Practice</strong> on Home. It picks the one part of your
+          game to work on first, shows you why, and gives you a 30 or 60 minute routine with a goal for every drill.
+        </p>
+        <p>
+          Tap <strong>I Practiced This</strong> when you're done. After three more rounds, Practice shows whether it's
+          working.
+        </p>
+      </>
+    ),
+    art: <PracticeArt />,
+  },
 ]
 
 /* Small, non-interactive pictures built from the app's own styles, so they always match the real screens. */
@@ -237,6 +254,22 @@ function ReportArt() {
         <li className="recap-item cost">Approaches cost the most: 4 Costly shots, 3 of them short.</li>
         <li className="recap-item trend">Back nine was cleaner than the front.</li>
       </ul>
+    </div>
+  )
+}
+
+function PracticeArt() {
+  return (
+    <div className="tut-art" aria-hidden="true">
+      <div className="eyebrow">Work On This First</div>
+      <div className="practice-name">Approach Shots</div>
+      <div className="small">
+        The most common miss was <strong>short</strong>: 19 of 44.
+      </div>
+      <div className="drill-goal">
+        <strong>One More Club.</strong> Goal: 10 of 15 pin-high or past
+      </div>
+      <div className="tut-next">I Practiced This</div>
     </div>
   )
 }

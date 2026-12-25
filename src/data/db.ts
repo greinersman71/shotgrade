@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie'
 import type { CourseSnapshot, MissMode, Round } from '../domain/types'
+import type { PracticePlan } from '../domain/practice'
 import { upgradePresetSnapshot } from '../domain/presets'
 
 export interface Settings {
@@ -26,7 +27,7 @@ export function normalizeSettings(s: Settings): Settings {
 /** A local change the cloud hasn't stored yet. key = `${kind}:${id}`. */
 export interface OutboxItem {
   key: string
-  kind: 'round' | 'course' | 'delete'
+  kind: 'round' | 'course' | 'delete' | 'practice'
   id: string
 }
 
@@ -44,6 +45,7 @@ export interface SyncMeta {
   ownerEmail?: string
   roundsCursor?: string
   coursesCursor?: string
+  practiceCursor?: string
   lastSyncedAt?: string
 }
 
@@ -54,6 +56,7 @@ class ShotGradeDB extends Dexie {
   outbox!: Table<OutboxItem, string>
   backups!: Table<RoundBackup, number>
   meta!: Table<SyncMeta, string>
+  practice!: Table<PracticePlan, string>
   constructor() {
     super('shotgrade')
     this.version(1).stores({
@@ -66,6 +69,7 @@ class ShotGradeDB extends Dexie {
       backups: '++seq, savedAt',
       meta: 'key',
     })
+    this.version(3).stores({ practice: 'id, startedAt' })
   }
 }
 
@@ -117,6 +121,16 @@ export async function deleteRound(id: string) {
     await db.rounds.delete(id)
     await db.outbox.delete(`round:${id}`)
     await db.outbox.put({ key: `delete:${id}`, kind: 'delete', id })
+  })
+  changed()
+}
+/** Save practice plans (one, or the old and new one together) and queue them for upload. */
+export async function savePractice(...plans: PracticePlan[]) {
+  await db.transaction('rw', db.practice, db.outbox, async () => {
+    for (const p of plans) {
+      await db.practice.put(p)
+      await db.outbox.put({ key: `practice:${p.id}`, kind: 'practice', id: p.id })
+    }
   })
   changed()
 }

@@ -26,6 +26,7 @@ const FEATURES: Feature[] = [
   { id: stepId('miss'), name: 'Miss Reasons', blurb: 'why a C or D went wrong' },
   { id: stepId('hole'), name: 'Hole Review', blurb: 'fairway, green in regulation and putts' },
   { id: stepId('report'), name: 'Round Report and Recap', blurb: 'where you gained and lost strokes, plus Trends' },
+  { id: stepId('practice'), name: 'Practice', blurb: 'what to work on, with a routine built from your rounds' },
   { id: 'howto-index', name: 'ShotGrade Index', blurb: 'an unofficial handicap estimate' },
   { id: 'howto-friends', name: 'Friends', blurb: 'share your index and rounds with golfers you choose' },
   { id: 'howto-playing-with', name: 'Playing With', blurb: 'who gets strokes, and on which holes' },
@@ -55,6 +56,31 @@ function Section({ id, title, children }: { id: string; title: ReactNode; childr
     </section>
   )
 }
+
+/** More on Practice than fits on a walkthrough card. */
+function PracticeDetails() {
+  return (
+    <>
+      <p className="small">
+        <strong>How it picks.</strong> Practice looks at your last 5 finished 18-hole rounds (3 is enough for an early
+        read) and counts the C and D shots in each part of your game. A D counts double, and three-putts count
+        against your putting even if you graded each putt well. The part with the most is your focus, and the next one is your runner-up. Recovery shots are left out, because they
+        start with a miss somewhere else.
+      </p>
+      <p className="small">
+        <strong>How it chooses drills.</strong> The miss reasons you tap decide which drills you get. If you skip them, or no
+        miss stands out, you get an all-round routine. The 30-minute routine works on your focus; 60 minutes adds your
+        runner-up.
+      </p>
+      <p className="small">
+        <strong>Is it working?</strong> Your plan starts the first time you tap <strong>I Practiced This</strong>, and
+        the focus stays put until you tap <strong>Build a New Plan</strong>. After three more rounds, ShotGrade compares them
+        with the rounds your plan was built from. Small changes show as about the same. Your practice is private; friends don't see it.
+      </p>
+    </>
+  )
+}
+
 export function HowTo({ onOpenApp }: { onOpenApp: () => void }) {
   return (
     <div className="page howto">
@@ -63,6 +89,13 @@ export function HowTo({ onOpenApp }: { onOpenApp: () => void }) {
       <div className="pmi">PLAY. MEASURE. IMPROVE.</div>
       <h1 className="howto-title">How-To Guide</h1>
       <p className="muted">Everything ShotGrade does, and how to use it. About two seconds a shot on the course.</p>
+
+      <div className="play-measure">
+        <strong>Play. Measure. Improve.</strong>
+        <p>
+          Your Round Report shows what happened. Trends show what keeps happening. Practice shows what to do about it.
+        </p>
+      </div>
 
       <nav id="howto-features" className="howto-features" aria-label="Features">
         <h2>Features</h2>
@@ -118,6 +151,7 @@ export function HowTo({ onOpenApp }: { onOpenApp: () => void }) {
             <div className="tut-body">{s.body}</div>
             {s.art}
           </div>
+          {s.id === 'practice' && <PracticeDetails />}
         </Section>
       ))}
 

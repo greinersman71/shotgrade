@@ -171,11 +171,16 @@ export interface TrendPoint {
   rolling: Partial<Record<5 | 10 | 20, { gross: number; qualityPct: number | null; costly: number }>>
 }
 
-/** Rolling 5/10/20-round averages, only once enough complete 18-hole rounds exist. */
-export function trends(rounds: Round[]): TrendPoint[] {
-  const full = rounds
+/** Finished 18-hole rounds, oldest first: the rounds Trends and Practice look at. */
+export function fullRounds(rounds: Round[]): Round[] {
+  return rounds
     .filter((r) => r.status === 'complete' && r.holeCount === 18)
     .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt))
+}
+
+/** Rolling 5/10/20-round averages, only once enough complete 18-hole rounds exist. */
+export function trends(rounds: Round[]): TrendPoint[] {
+  const full = fullRounds(rounds)
   const pts = full.map((r) => {
     const s = computeRoundStats(r)
     return { roundId: r.id, date: r.date, gross: s.gross, qualityPct: s.overall.qualityPct, costly: s.overall.grades.D }

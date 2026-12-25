@@ -134,19 +134,24 @@ export function Home({ go }: { go: (v: View) => void }) {
         </button>
       )}
 
-      <div className="footer-actions">
+      <div className="home-links">
         <button className="btn outline" onClick={() => go({ name: 'trends' })}>
           Trends
+        </button>
+        <button className="btn outline" onClick={() => go({ name: 'practice' })}>
+          Practice
         </button>
         <button className="btn outline" onClick={() => go({ name: 'settings' })}>
           Settings
         </button>
-        {!hasPilot && rounds && (
+      </div>
+      {!hasPilot && rounds && (
+        <div className="footer-actions">
           <button className="btn" onClick={() => saveRound(buildRound001())}>
             Add Round 001 (paper)
           </button>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   )
 }

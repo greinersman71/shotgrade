@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { describe, expect, it } from 'vitest'
 import { buildRound001 } from '../../src/domain/round001'
 import { addPenalty, addShot, createRound } from '../../src/domain/roundOps'
+import { addSession, endPlan, startPlan, type PracticePlan } from '../../src/domain/practice'
 import type { Round } from '../../src/domain/types'
 
 const enabled = process.env.PG_TEST === '1'
@@ -471,6 +472,32 @@ describe.skipIf(!enabled)('cloud database: live stroke play', () => {
   })
 })
 
+describe.skipIf(!enabled)('cloud database: practice', () => {
+  const ACE = '44444444-4444-4444-4444-444444444444'
+  const plan = addSession(
+    startPlan({ area: 'P', pattern: 'lag', runnerUpArea: null, runnerUpPattern: null }, ['r2', 'r1', 'gone'], new Date('2026-12-28T12:00:00.123Z')),
+    30,
+    new Date('2026-12-28T13:00:00.456Z'),
+  )
+  const save = (uid: string | null, p: PracticePlan) => as(uid, `select public.save_practice(:'p'::jsonb);`, { p: JSON.stringify(p) })
+  const since = (uid: string) => JSON.parse(as(uid, `select coalesce(jsonb_agg(plan), '[]') from public.practice_since(null);`))
+
+  it('returns a plan exactly as the app saved it, and the newest copy wins', () => {
+    expect(save(ACE, plan)).toBe('t')
+    expect(since(ACE)).toEqual([plan])
+    const ended = endPlan(plan, new Date('2026-12-30T12:00:00Z'))
+    expect(save(ACE, ended)).toBe('t')
+    expect(save(ACE, plan)).toBe('f')
+    expect(since(ACE)).toEqual([ended])
+  })
+
+  it('keeps practice private, even from admins and friends', () => {
+    expect(since(GARY)).toEqual([])
+    expect(as(GARY, `select count(*) from public.practice_sessions;`)).toBe('0')
+    expect(fails(() => save(null, plan))).toMatch(/permission denied/)
+  })
+})
+
 describe.skipIf(!enabled)('cloud database: delete my account', () => {
   const PAL = '33333333-3333-3333-3333-333333333333'
   const ACE = '44444444-4444-4444-4444-444444444444'
@@ -481,6 +508,8 @@ describe.skipIf(!enabled)('cloud database: delete my account', () => {
       + (select count(*) from public.hole_events where owner_id = '${id}')
       + (select count(*) from public.course_snapshots where owner_id = '${id}')
       + (select count(*) from public.snapshot_holes where owner_id = '${id}')
+      + (select count(*) from public.practice_plans where owner_id = '${id}')
+      + (select count(*) from public.practice_sessions where owner_id = '${id}')
       + (select count(*) from public.friendships where owner_id = '${id}' or friend_id = '${id}')
       + (select count(*) from public.index_snapshots where owner_id = '${id}')
       + (select count(*) from public.match_players where player_id = '${id}')
