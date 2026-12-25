@@ -46,7 +46,7 @@ Supabase's built-in email only reaches project team members and is limited to 2 
    The app signs in with this typed code, not a link, because on iPhone a link opens Safari instead of the home-screen app.
    Both templates matter: a golfer's very first sign-in gets **Confirm signup**, and later sign-ins get **Magic Link**.
 4. **Authentication > Sign In / Providers > Email**: keep Email enabled. The code length here (often 6 or 8 digits) is fine either way: the app accepts 6 to 10 digits.
-5. **Authentication > URL Configuration > Site URL**: set it to `https://greinersman71.github.io/shotgrade/` (it starts as `localhost`, which would put a broken link in any email that has one).
+5. **Authentication > URL Configuration > Site URL**: set it to `https://shotgradegolf.com/` (the app's address; before the custom domain it was `https://greinersman71.github.io/shotgrade/`). It starts as `localhost`, which would put a broken link in any email that has one. Add the same address under **Redirect URLs**.
 
 ## 6. Connect the app
 
@@ -110,6 +110,19 @@ App stores require that golfers can delete their account from inside the app. **
    - Delete the sample code, then paste the whole of [`supabase/functions/delete-account/index.ts`](../supabase/functions/delete-account/index.ts).
    - Click **Deploy function**, then in its **Details** turn **Verify JWT with legacy secret** off, the same as the other two. The function checks your sign-in itself and can only ever delete the signed-in golfer.
 3. **Try it:** invite a spare email of your own, sign in with it on a phone or browser, play or import a round, then **Settings > Account > Delete My Account > Delete Forever**. It should vanish from **Invite Golfers**, and `select count(*) from public.rounds where owner_id = '<that id>'` should be 0.
+
+## 11. The app's own address (shotgradegolf.com)
+
+The app is still hosted on GitHub Pages, but served at `https://shotgradegolf.com/`. The app uses relative paths (`base: './'` in `vite.config.ts`) and builds its links from the address it's opened at, so no code depends on the address.
+
+1. **Cloudflare > shotgradegolf.com > DNS > Records**, add two records, both **DNS only** (grey cloud, so GitHub can issue the HTTPS certificate):
+   - `CNAME`, name `@`, target `greinersman71.github.io`
+   - `CNAME`, name `www`, target `greinersman71.github.io`
+2. **GitHub > greinersman71/shotgrade > Settings > Pages > Custom domain**: enter `shotgradegolf.com`, **Save**, wait for the DNS check to pass, then tick **Enforce HTTPS** (the certificate can take up to an hour). GitHub then redirects `www.shotgradegolf.com` and the old `greinersman71.github.io/shotgrade/` address to `shotgradegolf.com`.
+3. **Supabase > Authentication > URL Configuration**: Site URL `https://shotgradegolf.com/` (the Invite email's buttons use it), and add it to Redirect URLs.
+4. Optional but recommended: **GitHub > your profile Settings > Pages > Add a domain** and add the TXT record it shows in Cloudflare. That verifies you own the domain, so no other GitHub account can claim it.
+
+Moving address: each browser keeps rounds, sign-in and the home-screen icon per address, so golfers sign in again at the new address (their backed-up rounds download) and add the new address to their home screen. Rounds that never synced, or that belong to golfers who never signed in, stay behind at the old address: before switching, have everyone open the app and check that Settings > Account says **Backed up**, or export rounds from their reports.
 
 ## Inviting a buddy
 
