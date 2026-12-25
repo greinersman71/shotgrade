@@ -18,7 +18,7 @@ import * as ops from '../domain/roundOps'
 import { eventCode } from '../domain/codes'
 import { computeRoundStats } from '../domain/stats'
 import { groupView, strokesText, type GroupView } from '../domain/group'
-import { fmtToPar } from './format'
+import { fmtDate, fmtToPar, today } from './format'
 import { TopBar } from './NewRound'
 import { MatchStrip } from './Match'
 import type { View } from '../App'
@@ -28,6 +28,7 @@ type Sheet =
   | { kind: 'penaltyConfirm' }
   | { kind: 'edit'; eventId: string }
   | { kind: 'review' }
+  | { kind: 'date' }
   | null
 
 export function Play({ roundId, settings, go }: { roundId: string; settings: Settings; go: (v: View) => void }) {
@@ -81,7 +82,7 @@ function PlayInner({ round, settings, go }: { round: Round; settings: Settings; 
   return (
     <div className="page play">
       <TopBar
-        title={editing ? 'Edit round' : round.course.name}
+        title={editing ? 'Edit Round' : round.course.name}
         onBack={editing ? toReport : () => go({ name: 'home' })}
         right={
           editing ? (
@@ -100,6 +101,14 @@ function PlayInner({ round, settings, go }: { round: Round; settings: Settings; 
       {editing && (
         <div className="edit-banner">
           Editing a finished round ({stats.gross}). Pick a hole, tap a shot to change or delete it. Changes save as you go.
+          <div className="row-between edit-date">
+            <span>
+              Played <strong>{fmtDate(round.date)}</strong>
+            </span>
+            <button className="link" onClick={() => setSheet({ kind: 'date' })}>
+              Change Date
+            </button>
+          </div>
         </div>
       )}
 
@@ -217,6 +226,19 @@ function PlayInner({ round, settings, go }: { round: Round; settings: Settings; 
             </div>
           </div>
         </div>
+      )}
+
+      {sheet?.kind === 'date' && (
+        <DateSheet
+          date={round.date}
+          onClose={() => setSheet(null)}
+          onSave={async (date) => {
+            setSheet(null)
+            if (date === round.date) return
+            await commit(ops.setRoundDate(round, date))
+            toast('Date saved')
+          }}
+        />
       )}
 
       {sheet?.kind === 'edit' && (
@@ -343,6 +365,37 @@ function MissSheet({
         ) : (
           <p className="muted small">A reason is required. Pick Unknown if you're not sure.</p>
         )}
+      </div>
+    </div>
+  )
+}
+
+/** Fix the day a finished round was played. Saves on the button, since date pickers report every step along the way. */
+function DateSheet({ date, onSave, onClose }: { date: string; onSave: (date: string) => void; onClose: () => void }) {
+  const [draft, setDraft] = useState(date)
+  // Checked here as well as with max: iPhone's date picker lets you pick past max.
+  const future = draft > today()
+  return (
+    <div className="sheet-bg" onClick={onClose}>
+      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <h3>Change Round Date</h3>
+        <label className="field">
+          Date Played
+          <input type="date" value={draft} max={today()} onChange={(e) => setDraft(e.target.value)} />
+        </label>
+        {future && (
+          <div className="error small" role="alert">
+            A round can't be dated in the future.
+          </div>
+        )}
+        <div className="actions">
+          <button className="btn" onClick={onClose}>
+            Cancel
+          </button>
+          <button className="btn primary" disabled={!ops.isRoundDate(draft, today())} onClick={() => onSave(draft)}>
+            Save Date
+          </button>
+        </div>
       </div>
     </div>
   )

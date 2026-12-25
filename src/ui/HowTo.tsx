@@ -57,6 +57,17 @@ function Section({ id, title, children }: { id: string; title: ReactNode; childr
   )
 }
 
+/** Fixing a finished round, which the walkthrough card only mentions. */
+function EditDetails() {
+  return (
+    <p className="small">
+      <strong>Fixing a round.</strong> Open its report and tap <strong>Edit</strong>. Pick a hole and tap a shot to change or
+      delete it, or tap <strong>Change Date</strong> if the round is on the wrong day. The date matters: Trends, Practice and
+      your ShotGrade Index all go by your most recent rounds. The course and tees can't be changed after a round starts.
+    </p>
+  )
+}
+
 /** More on Practice than fits on a walkthrough card. */
 function PracticeDetails() {
   return (
@@ -153,6 +164,7 @@ export function HowTo({ onOpenApp }: { onOpenApp: () => void }) {
             <div className="tut-body">{s.body}</div>
             {s.art}
           </div>
+          {s.id === 'report' && <EditDetails />}
           {s.id === 'practice' && <PracticeDetails />}
         </Section>
       ))}
