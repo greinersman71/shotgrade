@@ -61,6 +61,7 @@ function Section({ id, title, children }: { id: string; title: ReactNode; childr
 function PracticeDetails() {
   return (
     <>
+      <p className="howto-lead">Your grades pick the area, and your misses pick the drills.</p>
       <p className="small">
         <strong>How it picks.</strong> Practice looks at your last 5 finished 18-hole rounds (3 is enough for an early
         read) and counts the C and D shots in each part of your game. A D counts double, and three-putts count
