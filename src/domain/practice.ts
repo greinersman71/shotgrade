@@ -146,8 +146,14 @@ export interface RoutineStep {
 export interface Routine {
   focus: RoutineStep[]
   runnerUp: RoutineStep[]
-  balls: number
+  /** Balls to buy at the range. Short game and putting drills happen at the green, with your own. */
+  rangeBalls: number
 }
+
+const RANGE: PracticeArea[] = ['T', 'A']
+
+/** Ranges size buckets differently (small is usually 25-40, medium 50-80), so always show the count too. */
+export const bucket = (balls: number) => (balls <= 45 ? 'small' : balls <= 85 ? 'medium' : 'large')
 
 export type PlanFocus = Pick<PracticePlan, 'area' | 'pattern' | 'runnerUpArea' | 'runnerUpPattern'>
 
@@ -169,7 +175,9 @@ export function buildRoutine(p: PlanFocus, minutes: 30 | 60): Routine {
     minutes === 60 && p.runnerUpArea
       ? [step(routineFor(p.runnerUpArea, p.runnerUpPattern ?? 'general')[1], 15), step(TEST[p.runnerUpArea], 15)]
       : []
-  return { focus, runnerUp, balls: [...focus, ...runnerUp].reduce((n, s) => n + s.drill.balls, 0) }
+  const count = (area: PracticeArea | null, steps: RoutineStep[]) =>
+    area && RANGE.includes(area) ? steps.reduce((n, s) => n + s.drill.balls, 0) : 0
+  return { focus, runnerUp, rangeBalls: count(p.area, focus) + count(p.runnerUpArea, runnerUp) }
 }
 
 export function startPlan(focus: PlanFocus, baselineRoundIds: string[], now = new Date()): PracticePlan {

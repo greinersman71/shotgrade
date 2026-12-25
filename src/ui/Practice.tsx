@@ -6,6 +6,7 @@ import type { Pattern, PracticeArea } from '../domain/drills'
 import {
   activePlan,
   addSession,
+  bucket,
   buildRoutine,
   endPlan,
   MIN_ROUNDS,
@@ -17,9 +18,11 @@ import {
   VERDICT_ROUNDS,
   WINDOW,
   type AreaFinding,
+  type PlanFocus,
   type PracticePlan,
   type Progress,
   type Recommendation,
+  type Routine,
   type RoutineStep,
 } from '../domain/practice'
 import { fullRounds } from '../domain/stats'
@@ -321,6 +324,14 @@ function Compare({ plan, p }: { plan: PracticePlan; p: Progress }) {
   )
 }
 
+/** What to buy at the range: "36 balls/small bucket", plus any part done at the green. */
+function ballsLine(r: Routine, f: PlanFocus): string {
+  if (r.rangeBalls === 0) return 'no range balls needed'
+  const areas = r.runnerUp.length ? [f.area, f.runnerUpArea] : [f.area]
+  const green = areas.includes('S') ? ' + short game' : areas.includes('P') ? ' + putting' : ''
+  return `${r.rangeBalls} balls/${bucket(r.rangeBalls)} bucket${green}`
+}
+
 /** The drills to do: 30 minutes on the focus, or 60 with the runner-up added. */
 export function PracticeRoutine({ go }: { go: (v: View) => void }) {
   const data = useLiveQuery(async () => ({ rounds: await db.rounds.toArray(), plans: await db.practice.toArray() }), [])
@@ -362,7 +373,7 @@ export function PracticeRoutine({ go }: { go: (v: View) => void }) {
         </div>
       )}
       <p className="muted small center practice-basis">
-        {steps} drills · {routine.balls} balls
+        {steps} drills · {ballsLine(routine, focus)}
       </p>
       {routine.focus.map((s, i) => (
         <DrillCard key={s.drill.id} n={i + 1} step={s} />

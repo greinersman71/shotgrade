@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { DRILLS, ROUTINES, TEST } from './drills'
-import { activePlan, addSession, buildRoutine, endPlan, findPattern, planFocus, progress, recommend, startPlan } from './practice'
+import { DRILLS, ROUTINES, TEST, type Pattern } from './drills'
+import { activePlan, addSession, bucket, buildRoutine, endPlan, findPattern, planFocus, progress, recommend, startPlan } from './practice'
 import { buildRound001 } from './round001'
 import { parseSequence } from './codes'
 import type { Round, ShotEvent } from './types'
@@ -87,8 +87,30 @@ describe('routines', () => {
     }
     expect(mins(30)).toBe(30)
     expect(mins(60)).toBe(60)
-    expect(buildRoutine(f, 30).balls).toBe(36)
-    expect(buildRoutine(f, 60).balls).toBe(65)
+  })
+  it('counts only the balls you hit on the range', () => {
+    const balls = (area: 'T' | 'A' | 'S' | 'P', runnerUpArea: 'T' | 'A' | 'S' | 'P', m: 30 | 60) =>
+      buildRoutine({ area, pattern: 'short', runnerUpArea, runnerUpPattern: 'general' }, m).rangeBalls
+    expect(balls('A', 'S', 30)).toBe(36)
+    expect(balls('A', 'S', 60)).toBe(36)
+    expect(balls('A', 'T', 60)).toBe(57)
+    expect(balls('S', 'A', 60)).toBe(24)
+    expect(balls('S', 'P', 60)).toBe(0)
+  })
+  it('is a small bucket for any 30 minutes, and a medium for 60 all on the range', () => {
+    const sizes = { 30: new Set<string>(), 60: new Set<string>() }
+    const counts = { 30: [] as number[], 60: [] as number[] }
+    for (const [area, other] of [['T', 'A'], ['A', 'T']] as const)
+      for (const p of Object.keys(ROUTINES[area]) as Pattern[])
+        for (const q of Object.keys(ROUTINES[other]) as Pattern[])
+          for (const m of [30, 60] as const) {
+            const n = buildRoutine({ area, pattern: p, runnerUpArea: other, runnerUpPattern: q }, m).rangeBalls
+            sizes[m].add(bucket(n))
+            counts[m].push(n)
+          }
+    expect([...sizes[30], ...sizes[60]]).toEqual(['small', 'medium'])
+    expect([Math.min(...counts[30]), Math.max(...counts[30])]).toEqual([31, 39])
+    expect([Math.min(...counts[60]), Math.max(...counts[60])]).toEqual([52, 60])
   })
 })
 
