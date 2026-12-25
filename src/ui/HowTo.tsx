@@ -71,7 +71,8 @@ function PracticeDetails() {
       <p className="small">
         <strong>How it chooses drills.</strong> The miss reasons you tap decide which drills you get. If you skip them, or no
         miss stands out, you get an all-round routine. The 30-minute routine works on your focus; 60 minutes adds your
-        runner-up.
+        runner-up. Under the time you'll see how many range balls to get and about what size bucket that is (sizes vary by
+        range).
       </p>
       <p className="small">
         <strong>Is it working?</strong> Your plan starts the first time you tap <strong>I Practiced This</strong>, and
