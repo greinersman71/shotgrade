@@ -34,6 +34,7 @@ const FEATURES: Feature[] = [
   { id: 'howto-live-stroke', name: 'Live Stroke Play', blurb: 'a net leaderboard for up to four golfers' },
   { id: 'howto-account', name: 'Your Account', blurb: 'sign out, or delete your account and data' },
   { id: 'howto-grading', name: 'Grading Guide', blurb: 'what A, B, C and D mean' },
+  { id: 'howto-feedback', name: 'Send Feedback', blurb: 'tell us an idea or a problem' },
 ]
 
 /**
@@ -325,6 +326,14 @@ export function HowTo({ onOpenApp }: { onOpenApp: () => void }) {
         A good strike that misses because you misread the wind or line is still a C. The grade is the result
         against what you meant to do.
       </p>
+      </Section>
+
+      <Section id="howto-feedback" title="Send Feedback">
+        <p className="small">
+          Have an idea, or did something not work? Go to <strong>Settings › Send Feedback</strong>, write it down and tap{' '}
+          <strong>Send Feedback</strong>. You need to be signed in and have a signal. Your name and email go with it, so we
+          can write back.
+        </p>
       </Section>
 
       <button className="btn primary big" onClick={onOpenApp}>

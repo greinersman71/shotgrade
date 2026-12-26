@@ -33,7 +33,7 @@ Buddies later: `insert into public.allowlist (email) values ('buddy@example.com'
 
 Supabase's built-in email only reaches project team members and is limited to 2 per hour, so connect your own sender.
 
-1. **Sender (Resend, set up 2026-12-23)**: ShotGrade sends from its own domain, `shotgradegolf.com` (bought at Cloudflare, auto-renew on), through [Resend](https://resend.com) (free: 3,000 emails a month, 100 a day). In Resend the sending domain is `mail.shotgradegolf.com`, verified with Resend's DKIM and SPF records (added by Resend's Cloudflare Auto configure, all **DNS only**), plus a `_dmarc` TXT record `v=DMARC1; p=none;` on the main domain in Cloudflare. This is what keeps sign-in codes out of Spam. The old Gmail sender (shotgradegolf@gmail.com app password) is no longer used.
+1. **Sender (Resend, set up 2026-12-23)**: ShotGrade sends from its own domain, `shotgradegolf.com` (bought at Cloudflare, auto-renew on), through [Resend](https://resend.com) (free: 3,000 emails a month, 100 a day). In Resend the sending domain is `mail.shotgradegolf.com`, verified with Resend's DKIM and SPF records (added by Resend's Cloudflare Auto configure, all **DNS only**), plus a `_dmarc` TXT record `v=DMARC1; p=none;` on the main domain in Cloudflare. This is what keeps sign-in codes out of Spam. The old Gmail sender is no longer used.
 2. **Authentication > Emails > SMTP Settings**: custom SMTP on. Sender email `codes@mail.shotgradegolf.com`, sender name `ShotGradeGolf`, host `smtp.resend.com`, port `587` (465 also works), username `resend`, password = a Resend API key with Sending access limited to `mail.shotgradegolf.com` (Resend > API Keys; it's shown only once, so make a new one if it's lost).
 3. **Authentication > Emails > Templates**: in both **Confirm signup** and **Magic Link**, replace the body with a message that shows the code, for example:
 
@@ -123,6 +123,23 @@ The app is still hosted on GitHub Pages, but served at `https://shotgradegolf.co
 4. Optional but recommended: **GitHub > your profile Settings > Pages > Add a domain** and add the TXT record it shows in Cloudflare. That verifies you own the domain, so no other GitHub account can claim it.
 
 Moving address: each browser keeps rounds, sign-in and the home-screen icon per address, so golfers sign in again at the new address (their backed-up rounds download) and add the new address to their home screen. Rounds that never synced, or that belong to golfers who never signed in, stay behind at the old address: before switching, have everyone open the app and check that Settings > Account says **Backed up**, or export rounds from their reports.
+
+## 12. Send Feedback (Settings > Send Feedback)
+
+Signed-in golfers write a message in the app, and a small Edge Function called `send-feedback` emails it through Resend. The inbox address is stored only as a Supabase secret, so it is never in the app, this public repo or anything the function sends back. Each golfer can send 5 messages in 24 hours, and all golfers together 40, so feedback can't use up the 100 emails a day that sign-in codes also need.
+
+1. **Run the database update:** **SQL Editor > New query**, paste the whole of `supabase/migrations/0015_feedback.sql`, click **Run**.
+2. **Make a Resend key:** Resend > **API Keys > Create API Key**. Name `ShotGrade feedback`, Permission **Sending access**, Domain `mail.shotgradegolf.com`. Copy it; Resend shows it only once.
+3. **Save two secrets:** Supabase > **Edge Functions > Secrets**:
+   - `RESEND_API_KEY` = the key you just copied
+   - `FEEDBACK_TO` = the inbox that should get feedback (don't write it in this repo)
+4. **Create the function:** **Edge Functions > Functions > Deploy a new function > Via Editor**.
+   - Name it exactly `send-feedback`.
+   - Delete the sample code, then paste the whole of [`supabase/functions/send-feedback/index.ts`](../supabase/functions/send-feedback/index.ts).
+   - Click **Deploy function**, then in its **Details** turn **Verify JWT with legacy secret** off, the same as the others. The function checks the golfer's sign-in itself.
+5. **Try it:** in the app (signed in), **Settings > Send Feedback**. If it doesn't arrive, the function's **Logs** and Resend > **Emails** say why.
+
+Hitting **Reply** on a feedback email writes to the golfer from that inbox, so that golfer then sees its address. To change where feedback goes, edit `FEEDBACK_TO`; no redeploy needed.
 
 ## Inviting a buddy
 

@@ -526,6 +526,31 @@ describe.skipIf(!enabled)('cloud database: drill scores', () => {
   })
 })
 
+describe.skipIf(!enabled)('cloud database: feedback limits', () => {
+  const ACE = '44444444-4444-4444-4444-444444444444'
+  const claim = (uid: string | null) => as(uid, `select email from public.claim_feedback_send();`)
+
+  it('says who is sending, and stops each golfer after 5 in 24 hours', () => {
+    for (let i = 0; i < 5; i++) expect(claim(BUDDY)).toBe('buddy@example.com')
+    expect(claim(BUDDY)).toBe('')
+    expect(claim(ACE)).not.toBe('')
+    admin(`update public.feedback_sends set sent_at = now() - interval '25 hours' where owner_id = '${BUDDY}';`)
+    expect(claim(BUDDY)).toBe('buddy@example.com')
+  })
+
+  it('stops everyone at 40 in 24 hours, so sign-in codes still have room', () => {
+    admin(`insert into public.feedback_sends (owner_id) select '${BUDDY}' from generate_series(1, 38);`)
+    expect(claim(GARY)).toBe('')
+    admin(`delete from public.feedback_sends where owner_id = '${BUDDY}';`)
+    expect(claim(GARY)).toBe('gary@example.com')
+  })
+
+  it('needs a sign-in, and golfers cannot touch the send log', () => {
+    expect(fails(() => claim(null))).toMatch(/permission denied/)
+    expect(fails(() => as(BUDDY, `delete from public.feedback_sends;`))).toMatch(/permission denied/)
+  })
+})
+
 describe.skipIf(!enabled)('cloud database: delete my account', () => {
   const PAL = '33333333-3333-3333-3333-333333333333'
   const ACE = '44444444-4444-4444-4444-444444444444'
@@ -539,6 +564,7 @@ describe.skipIf(!enabled)('cloud database: delete my account', () => {
       + (select count(*) from public.practice_plans where owner_id = '${id}')
       + (select count(*) from public.practice_sessions where owner_id = '${id}')
       + (select count(*) from public.drill_scores where owner_id = '${id}')
+      + (select count(*) from public.feedback_sends where owner_id = '${id}')
       + (select count(*) from public.friendships where owner_id = '${id}' or friend_id = '${id}')
       + (select count(*) from public.index_snapshots where owner_id = '${id}')
       + (select count(*) from public.match_players where player_id = '${id}')
