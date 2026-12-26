@@ -7,6 +7,7 @@ import { fmtDate } from './format'
 import { cloudConfigured, deleteAccount, isValidCode, sendCode, signOut, useIsAdmin, useSession, verifyCode } from '../data/cloud'
 import { clearFriendsCache } from '../data/friends'
 import { clearMatchesCache } from '../data/matches'
+import { PRIVACY_HASH } from './Privacy'
 import { clearCachedName, MAX_NAME, saveDisplayName, useDisplayName } from '../data/profile'
 
 /** Set after Delete My Account, so the signed-out screen can say it worked. */
@@ -151,6 +152,9 @@ export function Account() {
         </form>
       )}
       {err && <p className="error small">{err}</p>}
+      <p className="muted small">
+        How we handle your information: <a className="text-link" href={PRIVACY_HASH}>Privacy Policy</a>
+      </p>
     </>
   )
 }

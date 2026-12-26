@@ -135,11 +135,29 @@ describe.skipIf(!enabled)('cloud database', () => {
     expect(as(GARY, `select count(*) from public.rounds where id = 'bad';`)).toBe('0')
   })
 
-  it('soft-deletes a round so the deletion can reach other devices', () => {
+  it('erases a deleted round, leaving only a marker so the deletion can reach other devices', () => {
     as(GARY, `select public.delete_round('round-001');`)
     const out = roundsSince(GARY) as { id: string; deleted?: boolean }[]
     expect(out.find((x) => x.id === 'round-001')).toEqual({ id: 'round-001', deleted: true })
     expect(as(GARY, `select count(*) from public.shot_view where round_id = 'round-001';`)).toBe('0')
+    const left = (t: string) => admin(`select count(*) from public.${t} where owner_id = '${GARY}' and round_id = 'round-001';`)
+    expect(left('round_holes')).toBe('0')
+    expect(left('hole_events')).toBe('0')
+    expect(
+      admin(`select string_agg(k, ',' order by k) from public.rounds r, jsonb_object_keys(jsonb_strip_nulls(to_jsonb(r))) k
+             where r.owner_id = '${GARY}' and r.id = 'round-001';`),
+    ).toBe('deleted_at,id,owner_id,synced_at,updated_at')
+    // The buddy's round with the same id is untouched.
+    expect(roundsSince(BUDDY)).toHaveLength(1)
+  })
+
+  it('brings a deleted round back whole when another device still has a newer edit to upload', () => {
+    const again = { ...buildRound001(), id: 'back-again' }
+    saveRound(GARY, again)
+    as(GARY, `select public.delete_round('back-again');`)
+    expect(saveRound(GARY, again)).toBe('t')
+    expect((roundsSince(GARY) as { id: string }[]).find((x) => x.id === 'back-again')).toEqual(again)
+    as(GARY, `select public.delete_round('back-again');`)
   })
 
   it('lets only the admin manage the allowlist and see every profile', () => {

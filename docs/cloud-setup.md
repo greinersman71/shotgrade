@@ -13,7 +13,7 @@ Keep these private: the database password and the **secret / service_role** key.
 
 1. Open **SQL Editor > New query**.
 2. Paste the whole of `supabase/migrations/0001_accounts_and_rounds.sql` and click **Run**. It should finish with "Success. No rows returned".
-3. Do the same for each later file in `supabase/migrations/`, in number order (`0002_course_sync.sql`, `0003_explicit_grants.sql`, `0004_admin_members.sql`, `0005_course_cache.sql`, `0006_invite_emails.sql`, `0007_display_names.sql`, `0008_friends.sql`, `0009_course_cache_grants.sql`, `0010_round_groups.sql`, `0011_matches.sql`, `0012_stroke_play.sql`, `0013_delete_account.sql`, `0014_practice.sql`, `0016_drill_scores.sql`, `0017_sign_in_and_match_privacy.sql`, ...). See "Database updates" below.
+3. Do the same for each later file in `supabase/migrations/`, in number order (`0002_course_sync.sql`, `0003_explicit_grants.sql`, `0004_admin_members.sql`, `0005_course_cache.sql`, `0006_invite_emails.sql`, `0007_display_names.sql`, `0008_friends.sql`, `0009_course_cache_grants.sql`, `0010_round_groups.sql`, `0011_matches.sql`, `0012_stroke_play.sql`, `0013_delete_account.sql`, `0014_practice.sql`, `0016_drill_scores.sql`, `0017_sign_in_and_match_privacy.sql`, `0018_erase_deleted_rounds.sql`, ...). See "Database updates" below.
 
 ## 3. Add yourself (and later, buddies) to the allowlist
 
@@ -140,6 +140,19 @@ Signed-in golfers write a message in the app, and a small Edge Function called `
 5. **Try it:** in the app (signed in), **Settings > Send Feedback**. If it doesn't arrive, the function's **Logs** and Resend > **Emails** say why.
 
 Hitting **Reply** on a feedback email writes to the golfer from that inbox, so that golfer then sees its address. To change where feedback goes, edit `FEEDBACK_TO`; no redeploy needed.
+
+## 13. Privacy policy and its contact address
+
+The policy lives in `src/ui/Privacy.tsx` and opens at `https://shotgradegolf.com/#/privacy`, signed in or not. It describes what the app really does, so change it in the same pull request as anything that changes what is stored, who can see it, or which outside services are used.
+
+It gives `privacy@shotgradegolf.com` as the contact. That address only forwards, using Cloudflare Email Routing (free), so the real inbox stays hidden:
+
+1. **Cloudflare > Email Service > Email Routing** for `shotgradegolf.com`: turn it on and let it add its DNS records. The `mail.shotgradegolf.com` records that Resend uses must stay as they are.
+2. Add the ShotGrade inbox as a **destination address**, then click the link in the email Cloudflare sends there. Don't write that address in this repo.
+3. **Routing Rules > Create routing rule**: `privacy` at `shotgradegolf.com`, action **Send to an email**, destination the inbox.
+4. **Try it** from a different email account, then request a sign-in code to check that ShotGrade's own emails still arrive.
+
+As with feedback, hitting **Reply** shows the inbox's address to that one person. If the address starts getting spam, disable the rule and pick a new address in `src/ui/Privacy.tsx`.
 
 ## Inviting a buddy
 

@@ -456,3 +456,4 @@ a.btn { text-decoration: none; color: inherit; }
 .chart-last { font-size: 14px; font-weight: 800; fill: var(--ink); }
 .past-drill { padding: 0; text-align: left; }
 .past-plan h2 { margin-bottom: 0; }
+.text-link { color: var(--green); font-weight: 600; }

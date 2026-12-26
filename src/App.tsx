@@ -16,6 +16,7 @@ import { IndexGuide } from './ui/IndexGuide'
 import { CourseDetails } from './ui/CourseDetails'
 import { Walkthrough, walkthroughSeen } from './ui/Walkthrough'
 import { HOW_TO_HASH } from './ui/tutorial'
+import { Privacy, PRIVACY_HASH } from './ui/Privacy'
 import type { PracticeArea } from './domain/drills'
 import { cloud, supabaseApi, useSession } from './data/cloud'
 import { startAutoSync } from './data/syncRunner'
@@ -51,6 +52,11 @@ export type View =
 
 const KEY = 'shotgrade.view'
 
+/** Pages with their own public address, which open without signing in. */
+type PublicPage = 'how-to' | 'privacy'
+const publicPage = (hash: string): PublicPage | null =>
+  hash === HOW_TO_HASH ? 'how-to' : hash === PRIVACY_HASH ? 'privacy' : null
+
 function initialView(): View {
   try {
     const v = JSON.parse(sessionStorage.getItem(KEY) ?? 'null')
@@ -65,10 +71,16 @@ export default function App() {
   const [view, setView] = useState<View>(initialView)
   const settings = normalizeSettings(useLiveQuery(() => db.settings.get('me'), []) ?? DEFAULT_SETTINGS)
 
-  const [howTo, setHowTo] = useState(() => location.hash === HOW_TO_HASH)
+  const [page, setPage] = useState(() => publicPage(location.hash))
+  /** The policy was opened from the How-To Guide, so Back returns there. */
+  const [fromGuide, setFromGuide] = useState(false)
   const [tour, setTour] = useState(() => !walkthroughSeen())
   useEffect(() => {
-    const onHash = () => setHowTo(location.hash === HOW_TO_HASH)
+    const onHash = (e: HashChangeEvent) => {
+      setPage(publicPage(location.hash))
+      setFromGuide(publicPage(new URL(e.oldURL).hash) === 'how-to')
+      window.scrollTo(0, 0)
+    }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
@@ -93,7 +105,11 @@ export default function App() {
   return (
     <>
       {framed && <div className="preview-banner">Preview build. Rounds save in this browser only; export and print are off here.</div>}
-      {howTo ? <HowTo onOpenApp={openApp} /> : (
+      {page === 'how-to' ? (
+        <HowTo onOpenApp={openApp} />
+      ) : page === 'privacy' ? (
+        <Privacy onBack={() => (fromGuide ? (location.hash = HOW_TO_HASH) : openApp())} />
+      ) : (
         <ErrorBoundary
           key={JSON.stringify(view)}
           fallback={
@@ -110,13 +126,13 @@ export default function App() {
       )}
       {userId && <IndexSnapshotSync userId={userId} />}
       {userId && <MatchScoreSync userId={userId} />}
-      {tour && !howTo && <Walkthrough onClose={() => setTour(false)} />}
+      {tour && !page && <Walkthrough onClose={() => setTour(false)} />}
     </>
   )
 
   function openApp() {
     history.replaceState(null, '', location.pathname + location.search)
-    setHowTo(false)
+    setPage(null)
     window.scrollTo(0, 0)
   }
 
