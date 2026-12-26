@@ -199,11 +199,19 @@ export const addSession = (p: PracticePlan, minutes: 30 | 60, now = new Date()):
   updatedAt: touch(p, now),
   sessions: [...p.sessions, { id: newId(), at: now.toISOString(), minutes }],
 })
-export const removeSession = (p: PracticePlan, id: string, now = new Date()): PracticePlan => ({
-  ...p,
-  updatedAt: touch(p, now),
-  sessions: p.sessions.filter((s) => s.id !== id),
-})
+/** Saved by the same tap, a moment apart. */
+export const sameTap = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) < 5000
+
+/**
+ * Take back a practice. When it was the plan's only one and the same tap started the plan, the plan is called
+ * off too; a plan the golfer chose to start (Practice This Again) stays.
+ */
+export function removeSession(p: PracticePlan, id: string, now = new Date()): PracticePlan {
+  const gone = p.sessions.find((s) => s.id === id)
+  if (!gone) return p
+  const next = { ...p, updatedAt: touch(p, now), sessions: p.sessions.filter((s) => s.id !== id) }
+  return next.sessions.length === 0 && !p.endedAt && sameTap(p.startedAt, gone.at) ? endPlan(next, now) : next
+}
 /** How long after a practice is logged its routine still counts as the same practice. */
 const OPEN_MS = 3 * 60 * 60_000
 

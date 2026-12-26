@@ -1,12 +1,11 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import type { View } from '../App'
-import { db, savePractice, saveScore } from '../data/db'
+import { db, deleteDrillScore, savePractice, saveScore } from '../data/db'
 import { areaOf, DRILLS, type Drill, type PracticeArea } from '../domain/drills'
 import {
   bestScore,
   changeScore,
-  deleteScore,
   drillGroups,
   gain,
   metGoal,
@@ -235,7 +234,7 @@ export function DrillView({ drillId, back, go }: { drillId: string; back: View; 
           earlier={open === 'new' ? scores : scores.slice(0, scores.findIndex((s) => s.id === open.id))}
           value={open === 'new' ? undefined : open.score}
           onSave={save}
-          onDelete={open === 'new' ? undefined : () => saveScore(deleteScore(open))}
+          onDelete={open === 'new' ? undefined : () => deleteDrillScore(open)}
           onClose={() => setOpen(null)}
         />
       )}

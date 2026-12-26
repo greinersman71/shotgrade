@@ -93,7 +93,7 @@ function PracticeDetails() {
         <strong>Scoring your drills.</strong> Tap <strong>Log Score</strong> on a drill and tap how many good ones you had,
         such as 10 of 15. You'll see how that compares with last time and whether you met the goal. Scoring is optional.
         Your first score also logs the practice; if you'd rather not score, tap <strong>I Practiced This</strong> when
-        you're done.
+        you're done. Deleting a practice's only score takes the practice off too.
       </p>
       <p className="small">
         <strong>Looking back.</strong> At the bottom of Practice, <strong>My Drills</strong> lists every drill with your

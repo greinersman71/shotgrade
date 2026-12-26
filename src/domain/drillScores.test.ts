@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DRILLS } from './drills'
-import { bestScore, changeScore, deleteScore, drillGroups, metGoal, newScore, pastPlans, planScores, scoreChoices, scoresFor, versusLast } from './drillScores'
-import { addSession, endPlan, logPractice, openSession, startPlan } from './practice'
+import { bestScore, changeScore, deleteScore, dropEmptyPractices, drillGroups, metGoal, newScore, pastPlans, planScores, scoreChoices, scoresFor, versusLast } from './drillScores'
+import { addSession, endPlan, logPractice, openSession, removeSession, startPlan } from './practice'
 
 const edges = DRILLS['a-edges']
 const putts = DRILLS['p-test']
@@ -61,6 +61,30 @@ describe('one practice', () => {
     expect(longer.plan.sessions).toMatchObject([{ minutes: 60 }])
     expect(longer.plan.updatedAt > p.updatedAt).toBe(true)
     expect(logPractice(longer.plan, 30, at(2, 13)).plan).toBe(longer.plan)
+  })
+})
+
+describe('deleting scores', () => {
+  const start = startPlan({ area: 'A', pattern: 'direction', runnerUpArea: null, runnerUpPattern: null }, ['r1'], at(2))
+  const { plan: p, session } = logPractice(start, 30, at(2))
+  const first = newScore(edges, 8, p.id, session.id, at(2))
+  const second = newScore(DRILLS['a-test'], 5, p.id, session.id, at(2, 13))
+
+  it('takes back the practice, and the plan it started, once no scores are left', () => {
+    expect(dropEmptyPractices(p, [deleteScore(first), second])).toBe(p)
+    const next = dropEmptyPractices(p, [deleteScore(first), deleteScore(second)], at(2, 14))
+    expect(next).toMatchObject({ sessions: [], endedAt: at(2, 14).toISOString() })
+    expect(pastPlans([next])).toEqual([])
+  })
+  it('keeps a practice logged with I Practiced This, and one never scored', () => {
+    expect(dropEmptyPractices(p, [deleteScore(second)])).toBe(p)
+    expect(dropEmptyPractices(p, [])).toBe(p)
+  })
+  it('keeps the plan when it has other practices, or was started on purpose earlier', () => {
+    const again = addSession(p, 30, at(5))
+    expect(dropEmptyPractices(again, [deleteScore(first)])).toMatchObject({ endedAt: null, sessions: [{ id: again.sessions[1].id }] })
+    const restarted = addSession(start, 30, at(4))
+    expect(removeSession(restarted, restarted.sessions[0].id)).toMatchObject({ endedAt: null, sessions: [] })
   })
 })
 

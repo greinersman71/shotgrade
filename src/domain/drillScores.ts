@@ -1,7 +1,7 @@
 /** Drill scores: how many good ones out of the balls hit, kept after the plan they were for has ended. */
 import { DRILLS, type Drill } from './drills'
 import { newId } from './ids'
-import { buildRoutine, type PracticePlan } from './practice'
+import { buildRoutine, removeSession, sameTap, type PracticePlan } from './practice'
 
 export interface DrillScore {
   id: string
@@ -39,6 +39,19 @@ const edit = (s: DrillScore, change: Partial<DrillScore>, now: Date): DrillScore
 })
 export const changeScore = (s: DrillScore, score: number, now = new Date()) => edit(s, { score }, now)
 export const deleteScore = (s: DrillScore, now = new Date()) => edit(s, { deleted: true }, now)
+
+/**
+ * The plan without the practices that only a deleted score had logged. A practice goes when its first score is
+ * what logged it and no scores are left; one logged with I Practiced This stays. Returns the same plan when
+ * nothing changes.
+ */
+export function dropEmptyPractices(p: PracticePlan, all: DrillScore[], now = new Date()): PracticePlan {
+  return p.sessions.reduce((plan, session) => {
+    const mine = all.filter((s) => s.sessionId === session.id)
+    const loggedByScore = mine.some((s) => sameTap(s.at, session.at))
+    return loggedByScore && mine.every((s) => s.deleted) ? removeSession(plan, session.id, now) : plan
+  }, p)
+}
 
 /** A drill's scores, oldest first. */
 export const scoresFor = (all: DrillScore[], drillId: string) =>

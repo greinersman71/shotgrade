@@ -1,11 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import type { View } from '../App'
-import { db, savePractice, saveScore } from '../data/db'
+import { db, deleteDrillScore, savePractice, saveScore } from '../data/db'
 import type { Pattern, PracticeArea } from '../domain/drills'
 import {
   changeScore,
-  deleteScore,
   newScore,
   pastPlans,
   scoresFor,
@@ -68,9 +67,7 @@ export function Practice({ logged, go }: { logged?: string; go: (v: View) => voi
 
   const undo = async () => {
     if (!plan || !session) return
-    const next = removeSession(plan, session.id)
-    // The first practice is what starts a plan, so undoing it calls the plan off.
-    await savePractice(next.sessions.length ? next : endPlan(next))
+    await savePractice(removeSession(plan, session.id))
     go({ name: 'practice' })
   }
 
@@ -464,7 +461,7 @@ export function PracticeRoutine({ minutes: asked, go }: { minutes?: 30 | 60; go:
           earlier={sheet.earlier}
           value={sheet.current?.score}
           onSave={(n) => save(scoring, n)}
-          onDelete={sheet.current && (() => saveScore(deleteScore(sheet.current!)))}
+          onDelete={sheet.current && (() => deleteDrillScore(sheet.current!))}
           onClose={() => setScoring(null)}
         />
       )}
