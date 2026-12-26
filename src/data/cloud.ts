@@ -80,6 +80,8 @@ export function supabaseApi(client: SupabaseClient): CloudApi {
     coursesSince: (since) => call('courses_since', { since }),
     savePractice: (p) => call<boolean>('save_practice', { p }),
     practiceSince: (since) => call('practice_since', { since }),
+    saveScore: (s) => call<boolean>('save_drill_score', { s }),
+    scoresSince: (since) => call('drill_scores_since', { since }),
   }
 }
 

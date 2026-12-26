@@ -128,8 +128,8 @@ export const STEPS: TutorialStep[] = [
           game to work on first, shows you why, and gives you a 30 or 60 minute routine with a goal for every drill.
         </p>
         <p>
-          Tap <strong>I Practiced This</strong> when you're done. After three more rounds, Practice shows whether it's
-          working.
+          Tap <strong>Log Score</strong> on a drill to watch your scores improve. After three more rounds, Practice shows
+          whether your game did too.
         </p>
       </>
     ),
@@ -269,7 +269,12 @@ function PracticeArt() {
       <div className="drill-goal">
         <strong>One More Club.</strong> Goal: 10 of 15 pin-high or past
       </div>
-      <div className="tut-next">I Practiced This</div>
+      <div className="row-between drill-score">
+        <span>
+          <strong>11 of 15</strong> <span className="goal-met">✓ Goal met</span>
+        </span>
+        <span className="muted small">Up 2 from last time</span>
+      </div>
     </div>
   )
 }

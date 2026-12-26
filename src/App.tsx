@@ -7,6 +7,7 @@ import { Play } from './ui/Play'
 import { Report } from './ui/Report'
 import { Trends } from './ui/Trends'
 import { Practice, PracticeRoutine } from './ui/Practice'
+import { DrillView, PracticeHistory } from './ui/PracticeHistory'
 import { SettingsView } from './ui/SettingsView'
 import { Invites } from './ui/Invites'
 import { HowTo } from './ui/HowTo'
@@ -15,6 +16,7 @@ import { IndexGuide } from './ui/IndexGuide'
 import { CourseDetails } from './ui/CourseDetails'
 import { Walkthrough, walkthroughSeen } from './ui/Walkthrough'
 import { HOW_TO_HASH } from './ui/tutorial'
+import type { PracticeArea } from './domain/drills'
 import { cloud, supabaseApi, useSession } from './data/cloud'
 import { startAutoSync } from './data/syncRunner'
 import { Friends, FriendRoundView, FriendView } from './ui/Friends'
@@ -32,7 +34,9 @@ export type View =
   | { name: 'trends' }
   /** `logged` is the practice just recorded, so it can be undone. */
   | { name: 'practice'; logged?: string }
-  | { name: 'practice-routine' }
+  | { name: 'practice-routine'; minutes?: 30 | 60 }
+  | { name: 'practice-history'; tab: 'drills' | 'plans'; area?: PracticeArea }
+  | { name: 'drill'; drillId: string; back: View }
   | { name: 'settings'; section?: SettingsSection }
   | { name: 'invites' }
   | { name: 'index' }
@@ -118,7 +122,11 @@ export default function App() {
     case 'practice':
       return <Practice logged={view.logged} go={setView} />
     case 'practice-routine':
-      return <PracticeRoutine go={setView} />
+      return <PracticeRoutine minutes={view.minutes} go={setView} />
+    case 'practice-history':
+      return <PracticeHistory tab={view.tab} area={view.area} go={setView} />
+    case 'drill':
+      return <DrillView drillId={view.drillId} back={view.back} go={setView} />
     case 'settings':
       return <SettingsView settings={settings} section={view.section} go={setView} onWalkthrough={() => setTour(true)} />
     case 'invites':

@@ -4,6 +4,8 @@ import { execFileSync } from 'node:child_process'
 import { describe, expect, it } from 'vitest'
 import { buildRound001 } from '../../src/domain/round001'
 import { addPenalty, addShot, createRound } from '../../src/domain/roundOps'
+import { DRILLS } from '../../src/domain/drills'
+import { changeScore, deleteScore, newScore, type DrillScore } from '../../src/domain/drillScores'
 import { addSession, endPlan, startPlan, type PracticePlan } from '../../src/domain/practice'
 import type { Round } from '../../src/domain/types'
 
@@ -498,6 +500,32 @@ describe.skipIf(!enabled)('cloud database: practice', () => {
   })
 })
 
+describe.skipIf(!enabled)('cloud database: drill scores', () => {
+  const ACE = '44444444-4444-4444-4444-444444444444'
+  const score = newScore(DRILLS['a-edges'], 10, 'plan-gone', null, new Date('2026-12-28T13:00:00.456Z'))
+  const save = (uid: string | null, s: DrillScore) => as(uid, `select public.save_drill_score(:'s'::jsonb);`, { s: JSON.stringify(s) })
+  const since = (uid: string) => JSON.parse(as(uid, `select coalesce(jsonb_agg(score), '[]') from public.drill_scores_since(null);`))
+
+  it('returns a score exactly as the app saved it, and the newest copy wins, deletions included', () => {
+    expect(save(ACE, score)).toBe('t')
+    expect(since(ACE)).toEqual([score])
+    const fixed = changeScore(score, 11, new Date('2026-12-28T13:05:00Z'))
+    expect(save(ACE, fixed)).toBe('t')
+    expect(save(ACE, score)).toBe('f')
+    expect(since(ACE)).toEqual([fixed])
+    const gone = deleteScore(fixed, new Date('2026-12-28T13:06:00Z'))
+    expect(save(ACE, gone)).toBe('t')
+    expect(since(ACE)).toEqual([gone])
+  })
+
+  it('keeps scores private, and turns away one that makes no sense', () => {
+    expect(since(GARY)).toEqual([])
+    expect(as(GARY, `select count(*) from public.drill_scores;`)).toBe('0')
+    expect(fails(() => save(null, score))).toMatch(/permission denied/)
+    expect(fails(() => save(ACE, { ...score, id: 'x', score: -1 }))).toMatch(/check constraint/)
+  })
+})
+
 describe.skipIf(!enabled)('cloud database: delete my account', () => {
   const PAL = '33333333-3333-3333-3333-333333333333'
   const ACE = '44444444-4444-4444-4444-444444444444'
@@ -510,6 +538,7 @@ describe.skipIf(!enabled)('cloud database: delete my account', () => {
       + (select count(*) from public.snapshot_holes where owner_id = '${id}')
       + (select count(*) from public.practice_plans where owner_id = '${id}')
       + (select count(*) from public.practice_sessions where owner_id = '${id}')
+      + (select count(*) from public.drill_scores where owner_id = '${id}')
       + (select count(*) from public.friendships where owner_id = '${id}' or friend_id = '${id}')
       + (select count(*) from public.index_snapshots where owner_id = '${id}')
       + (select count(*) from public.match_players where player_id = '${id}')

@@ -1,5 +1,6 @@
 import type { CourseSnapshot, Round } from '../domain/types'
 import type { PracticePlan } from '../domain/practice'
+import type { DrillScore } from '../domain/drillScores'
 import { db, loadMeta, type OutboxItem, type SyncMeta } from './db'
 
 /** What the sync engine needs from the cloud. The real one wraps Supabase; tests use a fake. */
@@ -13,6 +14,9 @@ export interface CloudApi {
   /** Store one practice plan with its sessions. Resolves false when the cloud holds a newer copy. */
   savePractice(p: PracticePlan): Promise<boolean>
   practiceSince(since: string | null): Promise<{ plan: PracticePlan; synced_at: string }[]>
+  /** Store one drill score (or its deletion). Resolves false when the cloud holds a newer copy. */
+  saveScore(s: DrillScore): Promise<boolean>
+  scoresSince(since: string | null): Promise<{ score: DrillScore; synced_at: string }[]>
 }
 
 export type SyncResult =
@@ -37,33 +41,35 @@ export async function countLocal() {
 
 /** Link this device's rounds to the signed-in account and queue all of them for upload. */
 export async function claimDevice(userId: string, email: string | undefined) {
-  await db.transaction('rw', [db.rounds, db.courses, db.practice, db.outbox, db.meta], async () => {
+  await db.transaction('rw', [db.rounds, db.courses, db.practice, db.scores, db.outbox, db.meta], async () => {
     const meta = await loadMeta()
-    await db.meta.put({ ...meta, ownerId: userId, ownerEmail: email, roundsCursor: undefined, coursesCursor: undefined, practiceCursor: undefined })
+    await db.meta.put({ ...meta, ownerId: userId, ownerEmail: email, roundsCursor: undefined, coursesCursor: undefined, practiceCursor: undefined, scoresCursor: undefined })
     for (const id of await db.courses.toCollection().primaryKeys())
       await db.outbox.put({ key: `course:${id}`, kind: 'course', id })
     for (const id of await db.rounds.toCollection().primaryKeys())
       await db.outbox.put({ key: `round:${id}`, kind: 'round', id })
     for (const id of await db.practice.toCollection().primaryKeys())
       await db.outbox.put({ key: `practice:${id}`, kind: 'practice', id })
+    for (const id of await db.scores.toCollection().primaryKeys())
+      await db.outbox.put({ key: `score:${id}`, kind: 'score', id })
   })
 }
 
 /** Remove another account's rounds from this device (after the golfer confirms), then link it to this one. */
 export async function resetDeviceFor(userId: string, email: string | undefined) {
-  await db.transaction('rw', [db.rounds, db.courses, db.practice, db.outbox, db.backups, db.meta], async () => {
-    await Promise.all([db.rounds.clear(), db.courses.clear(), db.practice.clear(), db.outbox.clear(), db.backups.clear(), db.meta.clear()])
+  await db.transaction('rw', [db.rounds, db.courses, db.practice, db.scores, db.outbox, db.backups, db.meta], async () => {
+    await Promise.all([db.rounds.clear(), db.courses.clear(), db.practice.clear(), db.scores.clear(), db.outbox.clear(), db.backups.clear(), db.meta.clear()])
     await db.meta.put({ key: 'sync', ownerId: userId, ownerEmail: email })
   })
 }
 
 /**
- * After Delete My Account: remove every round, course, practice plan and sync record from this device, plus the
+ * After Delete My Account: remove every round, course, practice plan, drill score and sync record from this device, plus the
  * account's cached bits in localStorage. Settings (miss reasons, walkthrough seen) stay.
  */
 export async function forgetThisDevice() {
-  await db.transaction('rw', [db.rounds, db.courses, db.practice, db.outbox, db.backups, db.meta], async () => {
-    await Promise.all([db.rounds.clear(), db.courses.clear(), db.practice.clear(), db.outbox.clear(), db.backups.clear(), db.meta.clear()])
+  await db.transaction('rw', [db.rounds, db.courses, db.practice, db.scores, db.outbox, db.backups, db.meta], async () => {
+    await Promise.all([db.rounds.clear(), db.courses.clear(), db.practice.clear(), db.scores.clear(), db.outbox.clear(), db.backups.clear(), db.meta.clear()])
   })
   try {
     const gone = ['shotgrade.indexSnapshot', 'shotgrade.matchSent.', 'shotgrade.displayName']
@@ -86,6 +92,7 @@ export async function syncOnce(api: CloudApi, userId: string): Promise<SyncResul
   const uploaded = await push(api)
   const { downloaded, backedUp, cursors } = await pull(api, await loadMeta())
   await syncPractice(api)
+  await syncScores(api)
   const now = new Date().toISOString()
   await db.meta.update('sync', { ...cursors, lastSyncedAt: now })
   return { state: 'synced', uploaded, downloaded, backedUp }
@@ -94,7 +101,7 @@ export async function syncOnce(api: CloudApi, userId: string): Promise<SyncResul
 async function push(api: CloudApi): Promise<number> {
   let n = 0
   // Courses first: a round's course must be stored before the round can point at it.
-  const items = (await db.outbox.where('kind').notEqual('practice').toArray()).sort((a, b) => order(a.kind) - order(b.kind))
+  const items = (await db.outbox.where('kind').noneOf(['practice', 'score']).toArray()).sort((a, b) => order(a.kind) - order(b.kind))
   for (const item of items) {
     if (item.kind === 'delete') {
       await api.deleteRound(item.id)
@@ -210,5 +217,33 @@ async function syncPractice(api: CloudApi): Promise<void> {
     await db.meta.update('sync', { practiceCursor: cursor })
   } catch (e) {
     console.warn('Practice plans will sync later:', e)
+  }
+}
+
+/** Drill scores sync on their own, so a database without them yet holds up neither rounds nor plans. */
+async function syncScores(api: CloudApi): Promise<void> {
+  try {
+    for (const item of await db.outbox.where('kind').equals('score').toArray()) {
+      const s = await db.scores.get(item.id)
+      const stored = s ? await api.saveScore(s) : true
+      if (stored)
+        await db.transaction('rw', db.scores, db.outbox, async () => {
+          const cur = await db.scores.get(item.id)
+          if (!cur || !s || cur.updatedAt === s.updatedAt) await db.outbox.delete(item.key)
+        })
+    }
+    let cursor = (await loadMeta()).scoresCursor
+    for (const { score, synced_at } of await api.scoresSince(back(cursor))) {
+      cursor = later(cursor, synced_at)
+      await db.transaction('rw', db.scores, db.outbox, async () => {
+        const local = await db.scores.get(score.id)
+        if (local && t(local.updatedAt) >= t(score.updatedAt)) return
+        await db.scores.put(score)
+        await db.outbox.delete(`score:${score.id}`)
+      })
+    }
+    await db.meta.update('sync', { scoresCursor: cursor })
+  } catch (e) {
+    console.warn('Drill scores will sync later:', e)
   }
 }

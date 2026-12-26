@@ -419,3 +419,39 @@ a.btn { text-decoration: none; color: inherit; }
 .play-measure strong { color: var(--green); }
 .play-measure p { margin: 4px 0 0; }
 .howto-lead { font-weight: 700; color: var(--green); margin: 14px 0 6px; }
+.drill-score { margin-top: 10px; }
+.drill-score .link { text-align: left; }
+.drill-score .link.muted { color: var(--muted); font-weight: 500; }
+.drill-score-now { display: flex; flex-direction: column; color: var(--ink); }
+.drill-score-now strong { font-size: 1.15rem; }
+.drill-score-now .muted { font-weight: 400; }
+.goal-met { color: var(--gA); font-weight: 700; font-size: 0.82rem; white-space: nowrap; }
+.score-ask { margin: 0; }
+.score-pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+.score-pad.many { grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.score-pad button { min-height: 50px; padding: 4px 0; border: 1px solid var(--line); border-radius: 12px; background: #fff; font-weight: 700; font-size: 1.1rem; line-height: 1.1; }
+.score-pad small { display: block; font-size: 0.62rem; font-weight: 600; }
+.score-pad .goal { border: 2px solid var(--gA); background: #eef5f0; }
+.score-pad .on { background: var(--green); color: #fff; border-color: var(--green); }
+.practice-name.drill-title { font-size: 1.6rem; }
+.drill-kpis { display: flex; justify-content: space-between; }
+.drill-list { margin-top: 0; }
+.drill-row { gap: 8px; padding: 11px 12px; }
+.drill-row-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.drill-row-name strong { font-size: 0.93rem; }
+.drill-row-score { flex: none; min-width: 58px; display: flex; flex-direction: column; align-items: flex-end; }
+.drill-row-score strong { font-size: 1.15rem; }
+.spark { flex: none; }
+.score-line { justify-content: space-between; padding: 11px 14px; }
+.filter-chips { display: flex; gap: 6px; margin: 8px 0; overflow-x: auto; scrollbar-width: none; }
+.filter-chips button { flex: none; min-height: 36px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: 0.82rem; font-weight: 600; }
+.filter-chips .on { border: 2px solid var(--green); background: #eef5f0; color: var(--green); }
+.drill-chart { display: block; width: 100%; font-size: 11px; fill: var(--muted); }
+.chart-grid { stroke: var(--line); }
+.chart-goal { stroke: var(--muted); stroke-dasharray: 4 4; }
+.chart-line { fill: none; stroke: var(--green); stroke-width: 2; stroke-linejoin: round; }
+.chart-dot { fill: var(--green); stroke: #fff; stroke-width: 2; }
+.chart-strong { font-weight: 700; }
+.chart-last { font-size: 14px; font-weight: 800; fill: var(--ink); }
+.past-drill { padding: 0; text-align: left; }
+.past-plan h2 { margin-bottom: 0; }
