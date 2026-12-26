@@ -4,7 +4,7 @@ import { db, saveRound } from '../data/db'
 import { claimDevice, forgetThisDevice, resetDeviceFor } from '../data/sync'
 import { syncNow, useSyncStatus } from '../data/syncRunner'
 import { fmtDate } from './format'
-import { cloudConfigured, deleteAccount, isValidCode, sendCode, signOut, useIsAdmin, useSession, verifyCode } from '../data/cloud'
+import { cloudConfigured, deleteAccount, isValidCode, sendCode, signOut, useIsAdmin, useIsFree, useSession, verifyCode } from '../data/cloud'
 import { clearFriendsCache } from '../data/friends'
 import { clearMatchesCache } from '../data/matches'
 import { PRIVACY_HASH } from './Privacy'
@@ -12,16 +12,14 @@ import { clearCachedName, MAX_NAME, saveDisplayName, useDisplayName } from '../d
 
 /** Set after Delete My Account, so the signed-out screen can say it worked. */
 let justDeleted = false
+export const accountJustDeleted = () => justDeleted
 
-/** Settings > Account: sign in with an emailed code. Invite-only; rounds always stay on this device too. */
+/** Settings > Account: who's signed in, their name, sync and account deletion. Rounds always stay on this device too. */
 export function Account() {
   const session = useSession()
   const displayName = useDisplayName(session?.user.id)
-  const [email, setEmail] = useState('')
-  const [code, setCode] = useState('')
-  const [step, setStep] = useState<'email' | 'code'>('email')
+  const isFree = useIsFree(session?.user.id)
   const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState<string | null>(null)
 
   if (!cloudConfigured) {
     return (
@@ -31,6 +29,54 @@ export function Account() {
     )
   }
   if (session === undefined) return null
+
+  if (!session) return <SignInForm />
+
+  return (
+    <>
+      <div className="card signed-in">
+        <div className="signed-in-who">
+          <div className="card-title">{displayName ?? 'Signed In'}</div>
+          <div className="muted small">{session.user.email}</div>
+        </div>
+        <button
+          className="btn outline small-btn"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true)
+            try {
+              await signOut()
+              clearCachedName()
+              clearFriendsCache()
+              clearMatchesCache()
+            } finally {
+              setBusy(false)
+            }
+          }}
+        >
+          Sign out
+        </button>
+      </div>
+      {isFree && (
+        <div className="card">
+          <div className="card-title">Free Account</div>
+          <div className="muted small">Everything in ShotGrade, at no charge.</div>
+        </div>
+      )}
+      <NameField key={displayName ?? ''} userId={session.user.id} current={displayName} />
+      <SyncPanel userId={session.user.id} email={session.user.email} />
+      <DeleteAccount userId={session.user.id} />
+    </>
+  )
+}
+
+/** Sign in with an emailed code. Accounts are invite-only; the server enforces that. */
+export function SignInForm() {
+  const [email, setEmail] = useState('')
+  const [code, setCode] = useState('')
+  const [step, setStep] = useState<'email' | 'code'>('email')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
 
   const run = async (f: () => Promise<void>) => {
     setBusy(true)
@@ -44,41 +90,8 @@ export function Account() {
     }
   }
 
-  if (session) {
-    return (
-      <>
-        <div className="card signed-in">
-          <div className="signed-in-who">
-            <div className="card-title">{displayName ?? 'Signed In'}</div>
-            <div className="muted small">{session.user.email}</div>
-          </div>
-          <button
-            className="btn outline small-btn"
-            disabled={busy}
-            onClick={() =>
-              run(async () => {
-                await signOut()
-                clearCachedName()
-                clearFriendsCache()
-                clearMatchesCache()
-              })
-            }
-          >
-            Sign out
-          </button>
-        </div>
-        <NameField key={displayName ?? ''} userId={session.user.id} current={displayName} />
-        <SyncPanel userId={session.user.id} email={session.user.email} />
-        <DeleteAccount userId={session.user.id} />
-      </>
-    )
-  }
-
   return (
     <>
-      {justDeleted && (
-        <p className="callout small">Your account and all of its data were deleted. Thanks for playing ShotGrade.</p>
-      )}
       <p className="muted small">ShotGrade accounts are invite-only. Sign in with the email you were invited with.</p>
       {step === 'email' ? (
         <form
@@ -104,7 +117,7 @@ export function Account() {
             />
           </label>
           <button className="btn primary wide" type="submit" disabled={busy || !email.includes('@')}>
-            {busy ? 'Sending…' : 'Email me a sign-in code'}
+            {busy ? 'Sending…' : 'Email Me a Sign-In Code'}
           </button>
         </form>
       ) : (
@@ -130,7 +143,7 @@ export function Account() {
             />
           </label>
           <button className="btn primary wide" type="submit" disabled={busy || !isValidCode(code)}>
-            {busy ? 'Checking…' : 'Sign in'}
+            {busy ? 'Checking…' : 'Sign In'}
           </button>
           <div className="row-between">
             <button type="button" className="link" disabled={busy} onClick={() => run(() => sendCode(email))}>

@@ -1,6 +1,6 @@
 # Cloud accounts setup (Supabase)
 
-One-time setup for invite-only accounts. About 30 minutes. Until step 6 is done, the live app keeps working exactly as before, on-device only.
+One-time setup for invite-only accounts. About 30 minutes. Until step 6 is done, the app works on-device only, with no sign-in.
 
 Keep these private: the database password and the **secret / service_role** key. The app never needs them, and they should never be pasted into chat, the repo or GitHub.
 
@@ -60,7 +60,7 @@ These two values are public by design. The database rules, not the key, keep eac
 
 ## 7. Try it
 
-Open the app, go to **Settings > Account**, enter your email, and type the code from the email. A non-allowlisted email should get "ShotGrade is invite-only".
+Open the app, tap **Sign In**, enter your email, and type the code from the email. A non-allowlisted email should get "ShotGrade is invite-only".
 
 Codes should land in the inbox. If one goes missing, Resend > **Emails** shows whether it was sent and what the receiving server said.
 
@@ -83,7 +83,7 @@ Signed-out golfers can still pick saved courses or add one by hand.
 
 ## 9. Invite emails (Send invite in the app)
 
-Tapping **Send invite** on the Invite Golfers screen runs a small Edge Function called `invite-golfer`. It checks that you're an admin, adds the email to the allowlist, and sends Supabase's **Invite user** email through the ShotGrade sender (step 5). No new secrets are needed.
+Tapping **Send Invite** on the Golfers screen runs a small Edge Function called `invite-golfer`. It checks that you're an admin, adds the email to the allowlist, and sends Supabase's **Invite user** email through the ShotGrade sender (step 5). No new secrets are needed.
 
 1. **Run the database update:** **SQL Editor > New query**, paste the whole of `supabase/migrations/0006_invite_emails.sql`, click **Run**. (Sending an invite creates the golfer's account before they sign in, so this keeps them under "Waiting to Sign Up" until they type their first code.)
 2. **Create the function:** **Edge Functions > Functions > Deploy a new function > Via Editor**.
@@ -94,7 +94,7 @@ Tapping **Send invite** on the Invite Golfers screen runs a small Edge Function 
    - Subject: `You're invited to ShotGrade`
    - Body: delete what's there and paste the whole of [`supabase/templates/invite.html`](../supabase/templates/invite.html). Click **Save**.
    - Its **Get Started** button opens the Site URL (step 5.5), so that must be the Pages URL.
-4. **Try it:** invite a second email address of your own, check that the email arrives, then sign in with that address in the app (Settings > Account, typed code). It should move to **Signed Up**. Remove it afterwards if you like.
+4. **Try it:** invite a second email address of your own, check that the email arrives, then sign in with that address in the app (**Sign In**, typed code). It should move to **Signed Up**. Remove it afterwards if you like.
 
 How it fits with sign-in: the Invite email links to the app, not to a one-time sign-in link, because on iPhone a link opens Safari instead of the home-screen app. The golfer signs in the usual way and gets a code by the **Confirm signup** email.
 
@@ -154,9 +154,16 @@ It gives `privacy@shotgradegolf.com` as the contact. That address only forwards,
 
 As with feedback, hitting **Reply** shows the inbox's address to that one person. If the address starts getting spam, disable the rule and pick a new address in `src/ui/Privacy.tsx`.
 
+## 14. Free accounts and the Golfers screen
+
+1. **Run the database update** (before merging): paste `supabase/migrations/0019_free_accounts.sql` into the SQL editor and click **Run**.
+2. **Update the invite email** (after merging): paste the whole of `supabase/templates/invite.html` into **Authentication > Emails > Templates > Invite user** again. New golfers now sign in from the welcome page, not Settings.
+
+In the app, **Settings > Golfers** lists every golfer, with a search and a **Free** switch for each. Only admins see it, and the database refuses the change from anyone else. The same thing by SQL: `update public.profiles set is_free = true where email = 'buddy@example.com';`
+
 ## Inviting a buddy
 
-In the app: **Settings > Account > Invite golfers**, enter their email and tap **Send invite**. If it isn't in their inbox, have them check Spam. **Add and send it myself** adds them without an email and shows the invite text to send by Messages. Under **Waiting to Sign Up**, each invite has **Email again**, **Send by text** and **Remove**. Only admins (allowlist rows with `is_admin = true`) see the Invite golfers button.
+In the app: **Settings > Golfers > Invite a Golfer**, enter their email, turn on **Free** if they should never pay, and tap **Send Invite**. If it isn't in their inbox, have them check Spam. **Add and Send It Myself** adds them without an email and shows the invite text to send by Messages. Under **Waiting to Sign Up**, each invite has **Email again**, **Send by text** and **Remove**. Only admins (allowlist rows with `is_admin = true`) see the Golfers screen.
 
 The same thing by SQL: `insert into public.allowlist (email) values ('buddy@example.com');` (lower case). That adds them but sends no email.
 

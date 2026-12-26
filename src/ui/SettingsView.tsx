@@ -24,7 +24,7 @@ const TITLES: Record<SettingsSection, string> = {
 
 /**
  * Settings is a short list of sections; each one opens on its own screen with Back.
- * Friends and Invite Golfers were already their own screens, so their rows go straight there.
+ * Friends and Golfers were already their own screens, so their rows go straight there.
  */
 export function SettingsView({
   settings,
@@ -73,7 +73,7 @@ function SettingsList({ settings, go }: { settings: Settings; go: (v: View) => v
       <nav className="settings-list" aria-label="Settings">
         <Row title="Account" line={needsAttention ? 'Needs your attention' : accountLine} alert={needsAttention} onClick={() => open('account')} />
         <Row title="Friends" line="Share your index and rounds" onClick={() => go({ name: 'friends' })} />
-        {isAdmin && <Row title="Invite Golfers" line="Admin only" onClick={() => go({ name: 'invites' })} />}
+        {isAdmin && <Row title="Golfers" line="Invite, search, make free. Admin only" onClick={() => go({ name: 'golfers' })} />}
         <Row
           title="Miss Reasons"
           line={asksForMiss(settings) ? 'Ask after C/D shots' : 'Never ask during play'}

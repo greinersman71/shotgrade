@@ -4,7 +4,7 @@
 // Supabase's built-in Invite email through the project's own SMTP sender. "remove" takes an
 // invite back, including the not-yet-used account that sending the email creates.
 //
-// The invited golfer still signs in the usual way: Settings > Account, then the emailed code.
+// The invited golfer still signs in the usual way: Sign In on the welcome page, then the emailed code.
 // The Invite email links to the app, not to a one-time sign-in link, because on iPhone a link
 // opens Safari instead of the home-screen app.
 //

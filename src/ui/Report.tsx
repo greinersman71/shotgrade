@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../data/db'
 import { computeRoundStats, type SegmentStats } from '../domain/stats'
@@ -45,7 +46,13 @@ export interface FriendContext {
   back: View
 }
 
-export function ReportBody({ round, go, friend, back }: { round: Round; go: (v: View) => void; friend?: FriendContext; back?: View }) {
+/** The public sample report: `intro` goes under the top bar, and the page stops after Why You Missed. */
+export interface SampleContext {
+  onBack: () => void
+  intro: ReactNode
+}
+
+export function ReportBody({ round, go, friend, sample, back }: { round: Round; go: (v: View) => void; friend?: FriendContext; sample?: SampleContext; back?: View }) {
   const roundId = round.id
   const s = computeRoundStats(round)
   const cats = (['T', 'A', 'S', 'R', 'P'] as Category[]).filter((c) => s.byCategory[c].graded > 0)
@@ -58,10 +65,10 @@ export function ReportBody({ round, go, friend, back }: { round: Round; go: (v: 
     <div className="page report">
       <div className="no-print">
         <TopBar
-          title={friend ? `${friend.name}'s Round` : 'Round Report'}
-          onBack={() => go(friend ? friend.back : (back ?? { name: 'home' }))}
+          title={sample ? 'Sample Round' : friend ? `${friend.name}'s Round` : 'Round Report'}
+          onBack={sample ? sample.onBack : () => go(friend ? friend.back : (back ?? { name: 'home' }))}
           right={
-            friend ? null : round.status === 'in_progress' ? (
+            friend || sample ? null : round.status === 'in_progress' ? (
               <button className="link" onClick={() => go({ name: 'play', roundId })}>
                 Resume
               </button>
@@ -73,6 +80,7 @@ export function ReportBody({ round, go, friend, back }: { round: Round; go: (v: 
           }
         />
       </div>
+      {sample?.intro}
       <BrandBlock compact />
 
       <section className="hero">
@@ -101,7 +109,7 @@ export function ReportBody({ round, go, friend, back }: { round: Round; go: (v: 
 
       <GroupSummary round={round} gross={s.gross} go={friend ? undefined : go} />
 
-      {!friend && <ReportIndex round={round} go={go} />}
+      {!friend && !sample && <ReportIndex round={round} go={go} />}
 
       {recap.length > 0 && (
         <section>
@@ -113,7 +121,7 @@ export function ReportBody({ round, go, friend, back }: { round: Round; go: (v: 
               </li>
             ))}
           </ul>
-          <p className="muted small">Built only from {friend ? `${friend.name}'s` : 'your'} grades and hole results.</p>
+          <p className="muted small">Built only from {sample ? "the golfer's" : friend ? `${friend.name}'s` : 'your'} grades and hole results.</p>
         </section>
       )}
 
@@ -174,6 +182,8 @@ export function ReportBody({ round, go, friend, back }: { round: Round; go: (v: 
         </p>
       </section>
 
+      {!sample && (
+      <>
       <section>
         <h2>Traditional Stats</h2>
         <div className="stat-grid">
@@ -257,6 +267,8 @@ export function ReportBody({ round, go, friend, back }: { round: Round; go: (v: 
       <div className="no-print">
         <DeleteRound round={round} onDeleted={() => go({ name: 'home' })} />
       </div>
+      </>
+      )}
       </>
       )}
     </div>

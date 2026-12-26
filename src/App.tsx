@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, DEFAULT_SETTINGS, normalizeSettings, requestPersistentStorage } from './data/db'
 import { AllRounds, Home } from './ui/Home'
@@ -9,7 +9,7 @@ import { Trends } from './ui/Trends'
 import { Practice, PracticeRoutine } from './ui/Practice'
 import { DrillView, PracticeHistory } from './ui/PracticeHistory'
 import { SettingsView } from './ui/SettingsView'
-import { Invites } from './ui/Invites'
+import { Golfers } from './ui/Golfers'
 import { HowTo } from './ui/HowTo'
 import { IndexView } from './ui/IndexView'
 import { IndexGuide } from './ui/IndexGuide'
@@ -17,8 +17,11 @@ import { CourseDetails } from './ui/CourseDetails'
 import { Walkthrough, walkthroughSeen } from './ui/Walkthrough'
 import { HOW_TO_HASH } from './ui/tutorial'
 import { Privacy, PRIVACY_HASH } from './ui/Privacy'
+import { SampleRound, SAMPLE_HASH } from './ui/SampleRound'
+import { Welcome } from './ui/Welcome'
 import type { PracticeArea } from './domain/drills'
-import { cloud, supabaseApi, useSession } from './data/cloud'
+import { cloud, supabaseApi, useSession, useSignedIn } from './data/cloud'
+import { needsAccountStep } from './data/sync'
 import { startAutoSync } from './data/syncRunner'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import { Friends, FriendRoundView, FriendView } from './ui/Friends'
@@ -40,7 +43,7 @@ export type View =
   | { name: 'practice-history'; tab: 'drills' | 'plans'; area?: PracticeArea }
   | { name: 'drill'; drillId: string; back: View }
   | { name: 'settings'; section?: SettingsSection }
-  | { name: 'invites' }
+  | { name: 'golfers' }
   | { name: 'index' }
   | { name: 'index-guide'; back: View }
   | { name: 'course-details'; courseId: string; back: View }
@@ -53,9 +56,9 @@ export type View =
 const KEY = 'shotgrade.view'
 
 /** Pages with their own public address, which open without signing in. */
-type PublicPage = 'how-to' | 'privacy'
+type PublicPage = 'how-to' | 'privacy' | 'sample'
 const publicPage = (hash: string): PublicPage | null =>
-  hash === HOW_TO_HASH ? 'how-to' : hash === PRIVACY_HASH ? 'privacy' : null
+  hash === HOW_TO_HASH ? 'how-to' : hash === PRIVACY_HASH ? 'privacy' : hash === SAMPLE_HASH ? 'sample' : null
 
 function initialView(): View {
   try {
@@ -87,6 +90,23 @@ export default function App() {
 
   const session = useSession()
   const userId = session?.user.id
+  const signedIn = useSignedIn()
+  const [signingIn, setSigningIn] = useState(false)
+  /** Set while signed out, so the next sign-in starts on Home, or on Account if this device's rounds need a decision. */
+  const wasOut = useRef(false)
+  useEffect(() => {
+    if (!signedIn) {
+      wasOut.current = true
+      setView({ name: 'home' })
+      return
+    }
+    setSigningIn(false)
+    if (!wasOut.current || !userId) return
+    wasOut.current = false
+    void needsAccountStep(userId).then((yes) => {
+      if (yes) setView({ name: 'settings', section: 'account' })
+    })
+  }, [signedIn, userId])
 
   useEffect(() => {
     requestPersistentStorage()
@@ -109,6 +129,20 @@ export default function App() {
         <HowTo onOpenApp={openApp} />
       ) : page === 'privacy' ? (
         <Privacy onBack={() => (fromGuide ? (location.hash = HOW_TO_HASH) : openApp())} />
+      ) : page === 'sample' ? (
+        <SampleRound
+          onBack={openApp}
+          onSignIn={
+            signedIn
+              ? undefined
+              : () => {
+                  setSigningIn(true)
+                  openApp()
+                }
+          }
+        />
+      ) : !signedIn ? (
+        <Welcome signingIn={signingIn} setSigningIn={setSigningIn} />
       ) : (
         <ErrorBoundary
           key={JSON.stringify(view)}
@@ -126,7 +160,7 @@ export default function App() {
       )}
       {userId && <IndexSnapshotSync userId={userId} />}
       {userId && <MatchScoreSync userId={userId} />}
-      {tour && !page && <Walkthrough onClose={() => setTour(false)} />}
+      {tour && !page && signedIn && <Walkthrough onClose={() => setTour(false)} />}
     </>
   )
 
@@ -160,8 +194,8 @@ export default function App() {
       return <DrillView drillId={view.drillId} back={view.back} go={setView} />
     case 'settings':
       return <SettingsView settings={settings} section={view.section} go={setView} onWalkthrough={() => setTour(true)} />
-    case 'invites':
-      return <Invites go={setView} />
+    case 'golfers':
+      return <Golfers go={setView} />
     case 'index':
       return <IndexView go={setView} />
     case 'index-guide':
@@ -178,6 +212,9 @@ export default function App() {
       return <MatchView matchId={view.matchId} roundId={view.roundId} go={setView} />
     case 'match-invite':
       return <MatchInvite matchId={view.matchId} go={setView} />
+    default:
+      // A screen this version no longer has, remembered from before an update.
+      return <Home go={setView} />
   }
   }
 }
