@@ -6,7 +6,7 @@ create role supabase_auth_admin nologin;
 -- The secret key's role: skips row-level security, but still needs table rights.
 create role service_role nologin bypassrls;
 create schema auth;
-create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz);
+create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz, encrypted_password text);
 -- Supabase reads the signed-in user from the request's JWT; tests set the same setting.
 create function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
