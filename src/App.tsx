@@ -19,6 +19,7 @@ import { HOW_TO_HASH } from './ui/tutorial'
 import type { PracticeArea } from './domain/drills'
 import { cloud, supabaseApi, useSession } from './data/cloud'
 import { startAutoSync } from './data/syncRunner'
+import { ErrorBoundary } from './ui/ErrorBoundary'
 import { Friends, FriendRoundView, FriendView } from './ui/Friends'
 import { IndexSnapshotSync } from './ui/IndexSnapshotSync'
 import { MatchInvite, MatchScoreSync, MatchView } from './ui/Match'
@@ -92,9 +93,23 @@ export default function App() {
   return (
     <>
       {framed && <div className="preview-banner">Preview build. Rounds save in this browser only; export and print are off here.</div>}
-      {howTo ? <HowTo onOpenApp={openApp} /> : screen()}
+      {howTo ? <HowTo onOpenApp={openApp} /> : (
+        <ErrorBoundary
+          key={JSON.stringify(view)}
+          fallback={
+            <div className="page">
+              <p>This screen couldn't be shown. Your rounds are safe on this device.</p>
+              <button className="btn primary wide" onClick={() => setView({ name: 'home' })}>
+                Back to Home
+              </button>
+            </div>
+          }
+        >
+          {screen()}
+        </ErrorBoundary>
+      )}
       {userId && <IndexSnapshotSync userId={userId} />}
-      {userId && <MatchScoreSync />}
+      {userId && <MatchScoreSync userId={userId} />}
       {tour && !howTo && <Walkthrough onClose={() => setTour(false)} />}
     </>
   )

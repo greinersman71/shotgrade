@@ -14,6 +14,7 @@ import { greeting, useDisplayName } from '../data/profile'
 import { tableLine } from '../domain/sgIndex'
 import { fmtIndex, useIndexSummary } from './useIndex'
 import { FriendRequestsLine } from './Friends'
+import { ErrorBoundary } from './ErrorBoundary'
 import { MatchInvitesLine } from './Match'
 
 /** Completed rounds shown on Home; the rest are one tap away. */
@@ -99,7 +100,9 @@ export function Home({ go }: { go: (v: View) => void }) {
         </button>
       )}
 
-      <MatchInvitesLine go={go} />
+      <ErrorBoundary>
+        <MatchInvitesLine go={go} />
+      </ErrorBoundary>
       <FriendRequestsLine go={go} />
 
       <button className="btn primary big" onClick={() => go({ name: 'new' })}>
