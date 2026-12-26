@@ -6,6 +6,7 @@ import type { SettingsSection, View } from '../App'
 import { Account } from './Account'
 import { Feedback } from './Feedback'
 import { HOW_TO_HASH } from './tutorial'
+import { PRIVACY_HASH } from './Privacy'
 import { cloudConfigured, useIsAdmin, useSession } from '../data/cloud'
 import { useDisplayName } from '../data/profile'
 import { useSyncStatus } from '../data/syncRunner'
@@ -78,7 +79,7 @@ function SettingsList({ settings, go }: { settings: Settings; go: (v: View) => v
           line={asksForMiss(settings) ? 'Ask after C/D shots' : 'Never ask during play'}
           onClick={() => open('miss')}
         />
-        <Row title="Help & Guides" line="Walkthrough, How-To Guide, grading" onClick={() => open('help')} />
+        <Row title="Help & Guides" line="Walkthrough, How-To Guide, grading, privacy" onClick={() => open('help')} />
         <Row title="Send Feedback" line="An idea, or something that didn't work" onClick={() => open('feedback')} />
         <Row title="Data" line="Import a round from a file" onClick={() => open('data')} />
       </nav>
@@ -148,6 +149,9 @@ function HelpGuides({ go, onWalkthrough }: { go: (v: View) => void; onWalkthroug
         >
           How the ShotGrade Index Works
         </button>
+        <a className="btn outline span-2" href={PRIVACY_HASH}>
+          Privacy Policy
+        </a>
       </div>
       <h2>Grading Guide</h2>
       <p className="small">
