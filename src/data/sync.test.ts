@@ -6,7 +6,7 @@ import { DRILLS } from '../domain/drills'
 import { changeScore, deleteScore, newScore, type DrillScore } from '../domain/drillScores'
 import { addSession, startPlan, type PracticePlan } from '../domain/practice'
 import type { CourseSnapshot, Round } from '../domain/types'
-import { db, deleteRound, saveCourse, savePractice, saveRound, saveScore } from './db'
+import { clearEmptyPractices, db, deleteDrillScore, deleteRound, saveCourse, savePractice, saveRound, saveScore } from './db'
 import { claimDevice, forgetThisDevice, resetDeviceFor, syncOnce, type CloudApi } from './sync'
 
 const GARY = 'gary-id'
@@ -255,5 +255,21 @@ describe('sync', () => {
     expect(await syncOnce(cloud, GARY)).toMatchObject({ state: 'synced', uploaded: 1 })
     expect(cloud.plans.has(p.id)).toBe(true)
     expect((await db.outbox.toArray()).map((x) => x.key)).toEqual([`score:${s.id}`])
+  })
+
+  it('deletes a score with the practice it logged, and clears one an older version left behind', async () => {
+    const now = new Date()
+    const p = addSession(startPlan({ area: 'P', pattern: 'lag', runnerUpArea: null, runnerUpPattern: null }, ['r1'], now), 30, now)
+    const s = newScore(DRILLS['p-ladder'], 8, p.id, p.sessions[0].id, now)
+    const cleared = async () => {
+      expect(await db.practice.get(p.id)).toMatchObject({ sessions: [], endedAt: expect.any(String) })
+      expect((await db.outbox.toArray()).map((x) => x.key).sort()).toEqual([`practice:${p.id}`, `score:${s.id}`])
+    }
+    await saveScore(s, p)
+    await deleteDrillScore(s)
+    await cleared()
+    await saveScore(deleteScore(s), p)
+    await clearEmptyPractices()
+    await cleared()
   })
 })

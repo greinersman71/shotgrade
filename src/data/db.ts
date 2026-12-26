@@ -1,7 +1,7 @@
 import Dexie, { type Table } from 'dexie'
 import type { CourseSnapshot, MissMode, Round } from '../domain/types'
 import type { PracticePlan } from '../domain/practice'
-import type { DrillScore } from '../domain/drillScores'
+import { deleteScore, dropEmptyPractices, type DrillScore } from '../domain/drillScores'
 import { upgradePresetSnapshot } from '../domain/presets'
 
 export interface Settings {
@@ -149,6 +149,23 @@ export async function saveScore(s: DrillScore, plan?: PracticePlan) {
     await db.outbox.put({ key: `score:${s.id}`, kind: 'score', id: s.id })
   })
   changed()
+}
+/** Delete a drill score, and the practice it logged if that leaves the practice with nothing in it. */
+export async function deleteDrillScore(s: DrillScore) {
+  await db.transaction('rw', db.scores, db.practice, db.outbox, async () => {
+    await saveScore(deleteScore(s))
+    await clearEmptyPractices()
+  })
+}
+/** Also run when the app opens: the first version of drill scores left the practice behind. */
+export async function clearEmptyPractices() {
+  await db.transaction('rw', db.scores, db.practice, db.outbox, async () => {
+    const scores = await db.scores.toArray()
+    for (const p of await db.practice.toArray()) {
+      const next = dropEmptyPractices(p, scores)
+      if (next !== p) await savePractice(next)
+    }
+  })
 }
 /**
  * Save a course's rating, slope or hole handicaps, and give every round played on it the new snapshot.
