@@ -2,6 +2,7 @@ import type { MouseEvent, ReactNode } from 'react'
 import { BrandBlock } from './Brand'
 import { TopBar } from './NewRound'
 import { STEPS, TUTORIAL_VIDEO_ID } from './tutorial'
+import { PRIVACY_HASH } from './Privacy'
 
 /**
  * Public How-To Guide (…/shotgrade/#/how-to). Works before sign-in, so it can go in the invite.
@@ -35,6 +36,7 @@ const FEATURES: Feature[] = [
   { id: 'howto-account', name: 'Your Account', blurb: 'sign out, or delete your account and data' },
   { id: 'howto-grading', name: 'Grading Guide', blurb: 'what A, B, C and D mean' },
   { id: 'howto-feedback', name: 'Send Feedback', blurb: 'tell us an idea or a problem' },
+  { id: 'howto-privacy', name: 'Privacy', blurb: 'what we keep, and who can see it' },
 ]
 
 /**
@@ -322,6 +324,14 @@ export function HowTo({ onOpenApp }: { onOpenApp: () => void }) {
           Have an idea, or did something not work? Go to <strong>Settings › Send Feedback</strong>, write it down and tap{' '}
           <strong>Send Feedback</strong>. You need to be signed in and have a signal. Your name and email go with it, so we
           can write back.
+        </p>
+      </Section>
+
+      <Section id="howto-privacy" title="Privacy">
+        <p className="small">
+          No ads, no tracking, and we don't sell your information. Friends see only what you choose to share, plus the rounds
+          you play in a live game with them. The <a className="text-link" href={PRIVACY_HASH}>Privacy Policy</a> has the details; it's also in{' '}
+          <strong>Settings › Help &amp; Guides</strong>.
         </p>
       </Section>
 

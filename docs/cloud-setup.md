@@ -141,6 +141,19 @@ Signed-in golfers write a message in the app, and a small Edge Function called `
 
 Hitting **Reply** on a feedback email writes to the golfer from that inbox, so that golfer then sees its address. To change where feedback goes, edit `FEEDBACK_TO`; no redeploy needed.
 
+## 13. Privacy policy and its contact address
+
+The policy lives in `src/ui/Privacy.tsx` and opens at `https://shotgradegolf.com/#/privacy`, signed in or not. It describes what the app really does, so change it in the same pull request as anything that changes what is stored, who can see it, or which outside services are used.
+
+It gives `privacy@shotgradegolf.com` as the contact. That address only forwards, using Cloudflare Email Routing (free), so the real inbox stays hidden:
+
+1. **Cloudflare > Email Service > Email Routing** for `shotgradegolf.com`: turn it on and let it add its DNS records. The `mail.shotgradegolf.com` records that Resend uses must stay as they are.
+2. Add the ShotGrade inbox as a **destination address**, then click the link in the email Cloudflare sends there. Don't write that address in this repo.
+3. **Routing Rules > Create routing rule**: `privacy` at `shotgradegolf.com`, action **Send to an email**, destination the inbox.
+4. **Try it** from a different email account, then request a sign-in code to check that ShotGrade's own emails still arrive.
+
+As with feedback, hitting **Reply** shows the inbox's address to that one person. If the address starts getting spam, disable the rule and pick a new address in `src/ui/Privacy.tsx`.
+
 ## Inviting a buddy
 
 In the app: **Settings > Account > Invite golfers**, enter their email and tap **Send invite**. If it isn't in their inbox, have them check Spam. **Add and send it myself** adds them without an email and shows the invite text to send by Messages. Under **Waiting to Sign Up**, each invite has **Email again**, **Send by text** and **Remove**. Only admins (allowlist rows with `is_admin = true`) see the Invite golfers button.

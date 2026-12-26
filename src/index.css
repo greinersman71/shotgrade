@@ -420,3 +420,4 @@ a.btn { text-decoration: none; color: inherit; }
 .play-measure strong { color: var(--green); }
 .play-measure p { margin: 4px 0 0; }
 .howto-lead { font-weight: 700; color: var(--green); margin: 14px 0 6px; }
+.text-link { color: var(--green); font-weight: 600; }
