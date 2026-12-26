@@ -569,6 +569,32 @@ describe.skipIf(!enabled)('cloud database: feedback limits', () => {
   })
 })
 
+describe.skipIf(!enabled)('cloud database: sign-in and match privacy', () => {
+  const PAL = '33333333-3333-3333-3333-333333333333'
+  const seen = (m: string) => as(PAL, `select coalesce(public.match_opponent_round('${m}') ->> 'id', 'none');`)
+  const start = () => as(GARY, `select public.create_game('match', '{}', 'round-shared', 0, '[{"id": "${PAL}", "strokes": 0}]');`)
+
+  it('never keeps a password, at sign-up or later', () => {
+    const id = '55555555-5555-5555-5555-555555555555'
+    admin(`insert into auth.users (id, email, encrypted_password) values ('${id}', 'pw@example.com', 'hash');`)
+    expect(admin(`select encrypted_password = '' from auth.users where id = '${id}';`)).toBe('t')
+    admin(`update auth.users set encrypted_password = 'hash' where id = '${id}';`)
+    expect(admin(`select encrypted_password = '' from auth.users where id = '${id}';`)).toBe('t')
+    admin(`delete from auth.users where id = '${id}';`)
+  })
+
+  it('shares the host’s round only once the golfer accepts', () => {
+    expect(saveRound(GARY, { ...buildRound001(), id: 'round-shared' })).toBe('t')
+    const declined = start()
+    expect(seen(declined)).toBe('none')
+    as(PAL, `select public.respond_match('${declined}', false, null);`)
+    expect(seen(declined)).toBe('none')
+    const accepted = start()
+    as(PAL, `select public.respond_match('${accepted}', true, 'r-pal');`)
+    expect(seen(accepted)).toBe('round-shared')
+  })
+})
+
 describe.skipIf(!enabled)('cloud database: delete my account', () => {
   const PAL = '33333333-3333-3333-3333-333333333333'
   const ACE = '44444444-4444-4444-4444-444444444444'

@@ -20,6 +20,7 @@ import { computeRoundStats } from '../domain/stats'
 import { groupView, strokesText, type GroupView } from '../domain/group'
 import { fmtDate, fmtToPar, today } from './format'
 import { TopBar } from './NewRound'
+import { ErrorBoundary } from './ErrorBoundary'
 import { MatchStrip } from './Match'
 import type { View } from '../App'
 
@@ -112,7 +113,9 @@ function PlayInner({ round, settings, go }: { round: Round; settings: Settings; 
         </div>
       )}
 
-      <MatchStrip round={round} go={go} />
+      <ErrorBoundary>
+        <MatchStrip round={round} go={go} />
+      </ErrorBoundary>
       <HoleStrip round={round} myStrokes={gv?.rows[0].byHole ?? null} onPick={(n) => commit(ops.goToHole(round, n))} />
 
       <div className="hole-head">

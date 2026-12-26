@@ -20,6 +20,7 @@ import { Privacy, PRIVACY_HASH } from './ui/Privacy'
 import type { PracticeArea } from './domain/drills'
 import { cloud, supabaseApi, useSession } from './data/cloud'
 import { startAutoSync } from './data/syncRunner'
+import { ErrorBoundary } from './ui/ErrorBoundary'
 import { Friends, FriendRoundView, FriendView } from './ui/Friends'
 import { IndexSnapshotSync } from './ui/IndexSnapshotSync'
 import { MatchInvite, MatchScoreSync, MatchView } from './ui/Match'
@@ -109,10 +110,22 @@ export default function App() {
       ) : page === 'privacy' ? (
         <Privacy onBack={() => (fromGuide ? (location.hash = HOW_TO_HASH) : openApp())} />
       ) : (
-        screen()
+        <ErrorBoundary
+          key={JSON.stringify(view)}
+          fallback={
+            <div className="page">
+              <p>This screen couldn't be shown. Your rounds are safe on this device.</p>
+              <button className="btn primary wide" onClick={() => setView({ name: 'home' })}>
+                Back to Home
+              </button>
+            </div>
+          }
+        >
+          {screen()}
+        </ErrorBoundary>
       )}
       {userId && <IndexSnapshotSync userId={userId} />}
-      {userId && <MatchScoreSync />}
+      {userId && <MatchScoreSync userId={userId} />}
       {tour && !page && <Walkthrough onClose={() => setTour(false)} />}
     </>
   )
