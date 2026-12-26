@@ -15,6 +15,7 @@ import {
   useLiveMatch,
   useMyMatches,
 } from '../data/matches'
+import { useDeviceLinkedTo } from '../data/sync'
 import { strokesText, type RoundGroup } from '../domain/group'
 import { ago, lastUpdate, matchHoles, matchStanding, type MatchState } from '../domain/match'
 import { RGA_TEES } from '../domain/presets'
@@ -37,15 +38,16 @@ const youGet = (strokes: number) => strokesText(strokes).replace(/^(get|give|pla
 const RETRY_MS = 30_000
 
 /**
- * While signed in, sends the hole scores of every round that's part of a live match whenever they
+ * While signed in on a device linked to this account, sends the hole scores of every round that's part of a live match whenever they
  * change, and keeps retrying every 30 seconds (and when signal comes back) until they get through.
  * Renders nothing.
  */
-export function MatchScoreSync() {
+export function MatchScoreSync({ userId }: { userId: string }) {
+  const linked = useDeviceLinkedTo(userId)
   const rounds = useLiveQuery(() => db.rounds.filter((r) => !!r.group?.match).toArray(), [])
   const key = JSON.stringify(rounds?.map((r) => [r.id, r.updatedAt]) ?? [])
   useEffect(() => {
-    if (!rounds?.length) return
+    if (!linked || !rounds?.length) return
     let stopped = false
     let timer: ReturnType<typeof setTimeout> | undefined
     const run = async () => {
@@ -70,7 +72,7 @@ export function MatchScoreSync() {
       window.removeEventListener('online', run)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key])
+  }, [key, linked])
   return null
 }
 

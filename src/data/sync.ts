@@ -1,3 +1,4 @@
+import { useLiveQuery } from 'dexie-react-hooks'
 import type { CourseSnapshot, Round } from '../domain/types'
 import type { PracticePlan } from '../domain/practice'
 import type { DrillScore } from '../domain/drillScores'
@@ -37,6 +38,11 @@ const later = (a: string | undefined, b: string) => (!a || t(b) > t(a) ? b : a)
 
 export async function countLocal() {
   return { rounds: await db.rounds.count(), courses: await db.courses.count() }
+}
+
+/** Whether this device's rounds belong to the signed-in account; false until they are linked. */
+export function useDeviceLinkedTo(userId: string): boolean {
+  return useLiveQuery(async () => (await loadMeta()).ownerId === userId, [userId], false)
 }
 
 /** Link this device's rounds to the signed-in account and queue all of them for upload. */
