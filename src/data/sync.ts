@@ -40,6 +40,15 @@ export async function countLocal() {
   return { rounds: await db.rounds.count(), courses: await db.courses.count() }
 }
 
+/** Whether this device holds rounds or courses that aren't linked to this account, which Settings > Account sorts out. */
+export async function needsAccountStep(userId: string): Promise<boolean> {
+  const { ownerId } = await loadMeta()
+  if (ownerId === userId) return false
+  if (ownerId) return true
+  const { rounds, courses } = await countLocal()
+  return rounds + courses > 0
+}
+
 /** Whether this device's rounds belong to the signed-in account; false until they are linked. */
 export function useDeviceLinkedTo(userId: string): boolean {
   return useLiveQuery(async () => (await loadMeta()).ownerId === userId, [userId], false)

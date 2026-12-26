@@ -7,7 +7,7 @@ import { changeScore, deleteScore, newScore, type DrillScore } from '../domain/d
 import { addSession, startPlan, type PracticePlan } from '../domain/practice'
 import type { CourseSnapshot, Round } from '../domain/types'
 import { clearEmptyPractices, db, deleteDrillScore, deleteRound, saveCourse, savePractice, saveRound, saveScore } from './db'
-import { claimDevice, forgetThisDevice, resetDeviceFor, syncOnce, type CloudApi } from './sync'
+import { claimDevice, forgetThisDevice, needsAccountStep, resetDeviceFor, syncOnce, type CloudApi } from './sync'
 
 const GARY = 'gary-id'
 
@@ -180,6 +180,15 @@ describe('sync', () => {
     await resetDeviceFor(GARY, 'gary@example.com')
     expect(await db.rounds.count()).toBe(0)
     expect(await syncOnce(cloud, GARY)).toMatchObject({ state: 'synced' })
+  })
+
+  it('sends a golfer to Account after sign-in only when rounds on this device need a decision', async () => {
+    expect(await needsAccountStep(GARY)).toBe(false)
+    await saveRound(buildRound001())
+    expect(await needsAccountStep(GARY)).toBe(true)
+    await claimDevice(GARY, 'gary@example.com')
+    expect(await needsAccountStep(GARY)).toBe(false)
+    expect(await needsAccountStep('someone-else')).toBe(true)
   })
 
   it('forgets everything on this device after the account is deleted', async () => {

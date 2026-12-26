@@ -10,10 +10,13 @@ import type { CloudApi } from './sync'
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_KEY as string | undefined
 
+/** Where Supabase keeps the sign-in on this device. */
+const AUTH_KEY = 'shotgrade.auth'
+
 export const cloud: SupabaseClient | null =
   url && key
     ? createClient(url, key, {
-        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'shotgrade.auth' },
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: AUTH_KEY },
       })
     : null
 
@@ -29,6 +32,30 @@ export function useSession(): Session | null | undefined {
     return () => data.subscription.unsubscribe()
   }, [])
   return session
+}
+
+function hasStoredSignIn(): boolean {
+  try {
+    return localStorage.getItem(AUTH_KEY) !== null
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Whether the app is open to this device: a golfer is signed in, or was and hasn't signed out.
+ * With no signal an old session can't be renewed, so useSession() says null even though the sign-in is
+ * still stored. Going by the stored sign-in means nobody is locked out in the middle of a round.
+ * Builds without accounts are always open.
+ */
+export function useSignedIn(): boolean {
+  const [on, setOn] = useState(() => !cloud || hasStoredSignIn())
+  useEffect(() => {
+    if (!cloud) return
+    const { data } = cloud.auth.onAuthStateChange((_event, s) => setOn(!!s || hasStoredSignIn()))
+    return () => data.subscription.unsubscribe()
+  }, [])
+  return on
 }
 
 export const normalizeEmail = (email: string) => email.trim().toLowerCase()
@@ -114,6 +141,8 @@ export interface Member {
   last_synced_at: string | null
   /** Null until they set one, and on databases that haven't run migration 0007. */
   display_name?: string | null
+  /** Never has to pay. Missing on databases that haven't run migration 0019. */
+  is_free?: boolean
 }
 
 function need(): SupabaseClient {
@@ -125,6 +154,40 @@ export async function listMembers(): Promise<Member[]> {
   const { data, error } = await need().rpc('admin_members')
   if (error) throw new Error(error.message)
   return data as Member[]
+}
+
+/** Make a golfer's account free, or put it back to a regular one. Works on unused invites too. Admins only. */
+export async function setFree(email: string, free: boolean): Promise<void> {
+  const { error } = await need().rpc('admin_set_free', { member_email: normalizeEmail(email), free })
+  if (error) throw new Error(error.message)
+}
+
+/** The Golfers screen's search: every word typed must appear in the name, email or note. */
+export function searchMembers(members: Member[], query: string): Member[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  return members.filter((m) => {
+    const text = `${m.display_name ?? ''} ${m.email} ${m.note ?? ''}`.toLowerCase()
+    return words.every((w) => text.includes(w))
+  })
+}
+
+/** Whether an admin has made the signed-in golfer's account free. */
+export function useIsFree(userId: string | undefined): boolean {
+  const [result, setResult] = useState<{ id: string; free: boolean } | null>(null)
+  useEffect(() => {
+    if (!cloud || !userId) return
+    let live = true
+    cloud
+      .from('profiles')
+      .select('is_free')
+      .eq('id', userId)
+      .maybeSingle()
+      .then(({ data }) => live && setResult({ id: userId, free: !!data?.is_free }))
+    return () => {
+      live = false
+    }
+  }, [userId])
+  return !!userId && result?.id === userId && result.free
 }
 
 export const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim())
@@ -155,9 +218,9 @@ export function inviteEmailError(status: number, code?: string, detail?: string)
   if (code === 'email_failed')
     return "They're on the list, but the email didn't send. Send the invite by text instead."
   if (code === 'not_admin' || status === 403) return 'Only admins can send invites.'
-  if (status === 404) return "Invite emails aren't set up yet. Use Add and send it myself."
+  if (status === 404) return "Invite emails aren't set up yet. Use Add and Send It Myself."
   if (status === 0) return 'No connection. Try again when you have signal.'
-  return `Invite email failed (${status}${detail ? `: ${detail}` : ''}). Use Add and send it myself.`
+  return `Invite email failed (${status}${detail ? `: ${detail}` : ''}). Use Add and Send It Myself.`
 }
 
 /** Allowlist the email and send the Invite email from the ShotGrade sender. */
@@ -219,7 +282,7 @@ export function inviteMessage(email: string, appUrl: string): string {
     `You're invited to ShotGrade, the app where you grade every shot to see why you score what you score.`,
     ``,
     `1. Open ${appUrl} on your phone and add it to your home screen. iPhone: in Safari, tap Share, then Add to Home Screen. Android: in Chrome, tap the ⋮ menu, then Add to Home screen (or Install app).`,
-    `2. Open ShotGrade from your home screen, go to Settings > Account, and sign in with ${normalizeEmail(email)}.`,
+    `2. Open ShotGrade from your home screen, tap Sign In, and use ${normalizeEmail(email)}.`,
     `3. Type the sign-in code we email you from codes@mail.shotgradegolf.com. If it doesn't arrive, check Spam.`,
     ``,
     `New to ShotGrade? Read the How-To Guide: ${appUrl}#/how-to`,

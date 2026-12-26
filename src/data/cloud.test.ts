@@ -18,7 +18,7 @@ describe('sign-in helpers', () => {
   })
 })
 
-import { inviteMessage, isEmail } from './cloud'
+import { inviteMessage, isEmail, searchMembers, type Member } from './cloud'
 
 describe('invites', () => {
   it('checks email shape', () => {
@@ -29,13 +29,31 @@ describe('invites', () => {
   it('writes an invite with the link and the exact sign-in email', () => {
     const m = inviteMessage(' Buddy@Example.com ', 'https://greinersman71.github.io/shotgrade/')
     expect(m).toContain('https://greinersman71.github.io/shotgrade/')
-    expect(m).toContain('sign in with buddy@example.com')
+    expect(m).toContain('tap Sign In, and use buddy@example.com')
     expect(m).toContain('Spam')
     expect(m).toContain('Read the How-To Guide: https://greinersman71.github.io/shotgrade/#/how-to')
   })
 })
 
 import { emailInvite, inviteEmailError } from './cloud'
+
+describe('searchMembers', () => {
+  const member = (email: string, display_name: string | null, note: string | null = null): Member => ({
+    email, display_name, note, is_admin: false, invited_at: '2026-12-26T00:00:00Z', signed_up_at: null, rounds: 0, last_synced_at: null,
+  })
+  const all = [member('mike@example.com', 'Mike'), member('tom@example.com', null, 'Saturday group'), member('chris@example.com', 'Chris B')]
+  const found = (q: string) => searchMembers(all, q).map((m) => m.email)
+  it('finds golfers by name, email or note, whatever the case', () => {
+    expect(found('MIK')).toEqual(['mike@example.com'])
+    expect(found('saturday')).toEqual(['tom@example.com'])
+    expect(found('b chris')).toEqual(['chris@example.com'])
+    expect(found('example.com')).toHaveLength(3)
+    expect(found('nobody')).toEqual([])
+  })
+  it('lists everyone when nothing is typed', () => {
+    expect(found('  ')).toHaveLength(3)
+  })
+})
 
 describe('emailed invites', () => {
   it('sends the normalized email and note to the function', async () => {
@@ -49,7 +67,7 @@ describe('emailed invites', () => {
   it('points to the text invite when the email cannot go', async () => {
     await expect(emailInvite('b@example.com', '', async () => ({ status: 502, body: { error: 'email_failed' } }))).rejects.toThrow(/by text/)
     expect(inviteEmailError(429, 'rate_limited')).toMatch(/by text/)
-    expect(inviteEmailError(404)).toMatch(/send it myself/)
+    expect(inviteEmailError(404)).toMatch(/Send It Myself/)
     expect(inviteEmailError(409, 'already_member')).toMatch(/already signed up/)
     expect(inviteEmailError(500, 'server', 'permission denied for table profiles')).toContain('permission denied for table profiles')
   })

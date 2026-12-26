@@ -33,15 +33,17 @@ export function Privacy({ onBack }: { onBack: () => void }) {
 
       <h2>If You Don't Sign In</h2>
       <p className="small">
-        You can use ShotGrade without an account. Your rounds then stay in your browser on that device, and we never receive
-        them. Clearing your browser's data erases them.
+        You can read the welcome page, sample round, How-To Guide and this policy without an account. Grading rounds needs one.
+        Any rounds you graded before you signed in stay in your browser on that device, and we don't receive them unless you
+        sign in and choose to upload them. Clearing your browser's data erases them.
       </p>
 
       <h2>What We Collect When You Sign In</h2>
       <ul className="small">
         <li>
           <strong>Account:</strong> your email address, the name you choose to add, and when you were invited and joined, with
-          any note the person who invited you added. There's no password; we email you a code.
+          any note the person who invited you added, and whether we've made your account free. There's no password; we email you a
+          code.
         </li>
         <li>
           <strong>Your golf:</strong> rounds (date, course, tees, scores, shot grades, miss reasons, when each shot was
@@ -95,8 +97,8 @@ export function Privacy({ onBack }: { onBack: () => void }) {
         </li>
       </ul>
       <p className="small">
-        ShotGrade's admins see the invite list: each golfer's email, name, when they joined, how many rounds they have and
-        when they last synced. The people who run ShotGrade can also reach the database itself, and use that access only to run,
+        ShotGrade's admins see a list of golfers: each one's email, name, invite note, when they joined, how many rounds they
+        have, when they last synced and whether their account is free. The people who run ShotGrade can also reach the database itself, and use that access only to run,
         fix and protect the app or to help you.
       </p>
 

@@ -3,6 +3,7 @@ import { BrandBlock } from './Brand'
 import { TopBar } from './NewRound'
 import { STEPS, TUTORIAL_VIDEO_ID } from './tutorial'
 import { PRIVACY_HASH } from './Privacy'
+import { SAMPLE_HASH } from './SampleRound'
 
 /**
  * Public How-To Guide (…/shotgrade/#/how-to). Works before sign-in, so it can go in the invite.
@@ -160,16 +161,17 @@ export function HowTo({ onOpenApp }: { onOpenApp: () => void }) {
           then <strong>Add to Home screen</strong> (or <strong>Install app</strong>).
         </li>
         <li>
-          Open ShotGrade from your home screen. Go to <strong>Settings › Account</strong> and sign in with the
-          email you were invited with.
+          Open ShotGrade from your home screen. Tap <strong>Sign In</strong> and use the email you were
+          invited with.
         </li>
         <li>
           Type the code we email you. Check your <strong>Spam</strong> folder if it doesn't show up.
         </li>
       </ol>
       <p className="muted small">
-        Signing in backs up your rounds privately. Nobody else sees them. You can also use ShotGrade without
-        signing in; rounds then stay on that phone.
+        You need an invite and a sign-in to grade rounds. It backs your rounds up privately; other golfers see only what you
+        choose to share. After that ShotGrade works with no signal, so you won't have to sign in on the course. Want a look
+        first? <a className="text-link" href={SAMPLE_HASH}>See a sample round</a>.
       </p>
       </Section>
 
@@ -300,7 +302,8 @@ export function HowTo({ onOpenApp }: { onOpenApp: () => void }) {
       <Section id="howto-account" title="Your Account">
         <p className="small">
           <strong>Settings › Account</strong> shows who you're signed in as, lets you change the name ShotGrade greets you
-          with, and shows when your rounds last backed up. <strong>Sign out</strong> keeps your rounds on the phone.
+          with, and shows when your rounds last backed up. <strong>Sign out</strong> keeps your rounds on the phone;
+          sign in again to open them.
         </p>
         <p className="small">
           <strong>Delete My Account</strong>, at the bottom of that screen, permanently deletes your sign-in and everything

@@ -225,6 +225,50 @@ describe.skipIf(!enabled)('cloud database: invite screen', () => {
   })
 })
 
+describe.skipIf(!enabled)('cloud database: free accounts', () => {
+  type Row = { email: string; is_free: boolean; signed_up_at: string | null; invited_at: string }
+  const golfer = (email: string): Row =>
+    JSON.parse(as(GARY, `select coalesce(jsonb_agg(m), '[]') from public.admin_members() m;`)).find((m: Row) => m.email === email)
+  const mine = (uid: string) => as(uid, `select is_free from public.profiles where id = '${uid}';`)
+
+  it('lets an admin make an account free and undo it, which the golfer can see', () => {
+    expect(golfer('buddy@example.com').is_free).toBe(false)
+    as(GARY, `select public.admin_set_free(' Buddy@Example.com ', true);`)
+    expect(golfer('buddy@example.com').is_free).toBe(true)
+    expect(mine(BUDDY)).toBe('t')
+    as(GARY, `select public.admin_set_free('buddy@example.com', false);`)
+    expect(golfer('buddy@example.com').is_free).toBe(false)
+    expect(mine(BUDDY)).toBe('f')
+  })
+
+  it('stops golfers from making themselves or anyone else free', () => {
+    expect(fails(() => as(BUDDY, `select public.admin_set_free('buddy@example.com', true);`))).toMatch(/Only admins/)
+    expect(fails(() => as(null, `select public.admin_set_free('buddy@example.com', true);`))).toMatch(/permission denied/)
+    expect(fails(() => as(BUDDY, `update public.profiles set is_free = true where id = '${BUDDY}';`))).toMatch(/permission denied/)
+    expect(as(BUDDY, `update public.allowlist set is_free = true returning email;`)).toBe('')
+    expect(mine(BUDDY)).toBe('f')
+  })
+
+  it('carries Free from an unused invite to the account it creates', () => {
+    const ID = '99999999-9999-9999-9999-999999999999'
+    as(GARY, `insert into public.allowlist (email) values ('freebie@example.com');`)
+    as(GARY, `select public.admin_set_free('freebie@example.com', true);`)
+    expect(golfer('freebie@example.com')).toMatchObject({ is_free: true, signed_up_at: null })
+    signUp(ID, 'freebie@example.com')
+    expect(mine(ID)).toBe('t')
+    // An account whose invite is gone is still listed, and can still be changed.
+    admin(`delete from public.allowlist where email = 'freebie@example.com';`)
+    expect(golfer('freebie@example.com').invited_at).toBeTruthy()
+    as(GARY, `select public.admin_set_free('freebie@example.com', false);`)
+    expect(mine(ID)).toBe('f')
+    admin(`delete from auth.users where id = '${ID}';`)
+  })
+
+  it('says so when no golfer has that email', () => {
+    expect(fails(() => as(GARY, `select public.admin_set_free('nobody@example.com', true);`))).toMatch(/No golfer with that email/)
+  })
+})
+
 describe.skipIf(!enabled)('cloud database: friends', () => {
   const PAL = '33333333-3333-3333-3333-333333333333'
   type Friend = { friend_id: string; display_name: string | null; status: string; incoming: boolean; i_share: string; they_share: string | null; index_info: { index?: number; rounds: number; entries?: unknown[] } | null }
