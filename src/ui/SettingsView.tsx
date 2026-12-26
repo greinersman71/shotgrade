@@ -4,6 +4,7 @@ import { parseRoundJson } from '../data/export'
 import { TopBar } from './NewRound'
 import type { SettingsSection, View } from '../App'
 import { Account } from './Account'
+import { Feedback } from './Feedback'
 import { HOW_TO_HASH } from './tutorial'
 import { cloudConfigured, useIsAdmin, useSession } from '../data/cloud'
 import { useDisplayName } from '../data/profile'
@@ -16,6 +17,7 @@ const TITLES: Record<SettingsSection, string> = {
   account: 'Account',
   miss: 'Miss Reasons',
   help: 'Help & Guides',
+  feedback: 'Send Feedback',
   data: 'Data',
 }
 
@@ -41,6 +43,7 @@ export function SettingsView({
       {section === 'account' && <Account />}
       {section === 'miss' && <MissReasons settings={settings} />}
       {section === 'help' && <HelpGuides go={go} onWalkthrough={onWalkthrough} />}
+      {section === 'feedback' && <Feedback onSignIn={() => go({ name: 'settings', section: 'account' })} />}
       {section === 'data' && <DataSection />}
     </div>
   )
@@ -76,6 +79,7 @@ function SettingsList({ settings, go }: { settings: Settings; go: (v: View) => v
           onClick={() => open('miss')}
         />
         <Row title="Help & Guides" line="Walkthrough, How-To Guide, grading" onClick={() => open('help')} />
+        <Row title="Send Feedback" line="An idea, or something that didn't work" onClick={() => open('feedback')} />
         <Row title="Data" line="Import a round from a file" onClick={() => open('data')} />
       </nav>
     </div>

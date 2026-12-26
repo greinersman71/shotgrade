@@ -21,7 +21,7 @@ import { Friends, FriendRoundView, FriendView } from './ui/Friends'
 import { IndexSnapshotSync } from './ui/IndexSnapshotSync'
 import { MatchInvite, MatchScoreSync, MatchView } from './ui/Match'
 
-export type SettingsSection = 'account' | 'miss' | 'help' | 'data'
+export type SettingsSection = 'account' | 'miss' | 'help' | 'feedback' | 'data'
 
 export type View =
   | { name: 'home' }
