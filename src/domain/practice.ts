@@ -185,6 +185,12 @@ export function startPlan(focus: PlanFocus, baselineRoundIds: string[], now = ne
   return { id: newId(), startedAt: at, updatedAt: at, endedAt: null, ...focus, baselineRoundIds, sessions: [] }
 }
 
+/** Work on an old plan's focus again, measured against the golfer's latest rounds. */
+export const restartPlan = (old: PracticePlan, rounds: Round[], now = new Date()): PracticePlan => {
+  const { area, pattern, runnerUpArea, runnerUpPattern } = old
+  return startPlan({ area, pattern, runnerUpArea, runnerUpPattern }, fullRounds(rounds).slice(-WINDOW).map((r) => r.id), now)
+}
+
 /** updatedAt always moves forward, so the newest copy wins when two devices sync. */
 const touch = (p: PracticePlan, now: Date) => new Date(Math.max(now.getTime(), Date.parse(p.updatedAt) + 1)).toISOString()
 
@@ -198,6 +204,29 @@ export const removeSession = (p: PracticePlan, id: string, now = new Date()): Pr
   updatedAt: touch(p, now),
   sessions: p.sessions.filter((s) => s.id !== id),
 })
+/** How long after a practice is logged its routine still counts as the same practice. */
+const OPEN_MS = 3 * 60 * 60_000
+
+/** The practice going on now, if one was logged in the last few hours. */
+export function openSession(p: PracticePlan | null, now = new Date()): PracticeSession | null {
+  const last = p?.sessions.reduce<PracticeSession | null>((a, s) => (!a || s.at > a.at ? s : a), null)
+  return last && now.getTime() - Date.parse(last.at) < OPEN_MS ? last : null
+}
+
+/**
+ * Log this practice, or keep the one already going (so scoring three drills is one practice, not three).
+ * Moving up to the 60-minute routine partway through makes it a 60-minute practice.
+ */
+export function logPractice(p: PracticePlan, minutes: 30 | 60, now = new Date()): { plan: PracticePlan; session: PracticeSession } {
+  const open = openSession(p, now)
+  if (!open) {
+    const plan = addSession(p, minutes, now)
+    return { plan, session: plan.sessions[plan.sessions.length - 1] }
+  }
+  if (minutes <= open.minutes) return { plan: p, session: open }
+  const session = { ...open, minutes }
+  return { plan: { ...p, updatedAt: touch(p, now), sessions: p.sessions.map((s) => (s.id === open.id ? session : s)) }, session }
+}
 export const endPlan = (p: PracticePlan, now = new Date()): PracticePlan => ({ ...p, updatedAt: touch(p, now), endedAt: now.toISOString() })
 
 /** The plan being worked on: the latest one not ended. */
@@ -233,13 +262,13 @@ function readPeriod(rounds: Round[], p: PracticePlan): PeriodRead {
   }
 }
 
-/** Compares the rounds the plan was built from with the rounds played since it started. */
+/** Compares the rounds the plan was built from with the rounds played since it started, up to when it ended. */
 export function progress(plan: PracticePlan, rounds: Round[]): Progress {
   const full = fullRounds(rounds)
   const base = new Set(plan.baselineRoundIds)
   // createdAt is when the round was started in the app; its date guards against old rounds imported later.
   const startDay = localDay(plan.startedAt)
-  const after = full.filter((r) => !base.has(r.id) && r.createdAt > plan.startedAt && r.date >= startDay)
+  const after = full.filter((r) => !base.has(r.id) && r.createdAt > plan.startedAt && r.date >= startDay && (!plan.endedAt || r.createdAt <= plan.endedAt))
   const before = readPeriod(full.filter((r) => base.has(r.id)), plan)
   const since = readPeriod(after.slice(-WINDOW), plan)
   return { before, since, verdict: judge(plan, before, since) }

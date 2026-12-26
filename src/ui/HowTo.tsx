@@ -26,7 +26,7 @@ const FEATURES: Feature[] = [
   { id: stepId('miss'), name: 'Miss Reasons', blurb: 'why a C or D went wrong' },
   { id: stepId('hole'), name: 'Hole Review', blurb: 'fairway, green in regulation and putts' },
   { id: stepId('report'), name: 'Round Report and Recap', blurb: 'where you gained and lost strokes, plus Trends' },
-  { id: stepId('practice'), name: 'Practice', blurb: 'what to work on, with a routine built from your rounds' },
+  { id: stepId('practice'), name: 'Practice', blurb: 'what to work on, with a routine built from your rounds and a score for every drill' },
   { id: 'howto-index', name: 'ShotGrade Index', blurb: 'an unofficial handicap estimate' },
   { id: 'howto-friends', name: 'Friends', blurb: 'share your index and rounds with golfers you choose' },
   { id: 'howto-playing-with', name: 'Playing With', blurb: 'who gets strokes, and on which holes' },
@@ -87,8 +87,19 @@ function PracticeDetails() {
         range).
       </p>
       <p className="small">
-        <strong>Is it working?</strong> Your plan starts the first time you tap <strong>I Practiced This</strong>, and
-        the focus stays put until you tap <strong>Build a New Plan</strong>. After three more rounds, ShotGrade compares them
+        <strong>Scoring your drills.</strong> Tap <strong>Log Score</strong> on a drill and tap how many good ones you had,
+        such as 10 of 15. You'll see how that compares with last time and whether you met the goal. Scoring is optional.
+        Your first score also logs the practice; if you'd rather not score, tap <strong>I Practiced This</strong> when
+        you're done.
+      </p>
+      <p className="small">
+        <strong>Looking back.</strong> At the bottom of Practice, <strong>My Drills</strong> lists every drill with your
+        scores. Tap one to see your scores over time, fix one, or log a score for a drill that isn't in your plan.{' '}
+        <strong>Past Plans</strong> keeps every plan you've finished, with your drill scores next to how your rounds
+        changed.
+      </p>
+      <p className="small">
+        <strong>Is it working?</strong> Your plan starts the first time you practice it, and the focus stays put until you tap <strong>Build a New Plan</strong>. After three more rounds, ShotGrade compares them
         with the rounds your plan was built from. Small changes show as about the same. Your practice is private; friends don't see it.
       </p>
     </>

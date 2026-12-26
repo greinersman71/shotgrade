@@ -14,41 +14,50 @@ export interface Drill {
   balls: number
   how: string
   goal: string
+  /** The number in the goal: this many good ones out of `balls`. */
+  target: number
+  /** What to count, asked when logging a score. */
+  ask: string
+  /** Scored in total putts, where fewer is better, instead of good balls. */
+  putts?: boolean
 }
 
 const list: Drill[] = [
   // Tee shots
-  { id: 't-gate', name: 'Start-Line Gate', balls: 10, how: 'Stand two alignment sticks about 10 feet in front of you, a driver length apart. Start every drive between them.', goal: '7 of 10 through the gate' },
-  { id: 't-fairway', name: 'Make a Fairway', balls: 12, how: 'Pick two markers on the range about 30 yards apart. That is your fairway. Step away and go through your routine before each ball.', goal: '8 of 12 in the fairway' },
-  { id: 't-center', name: 'Find the Center', balls: 10, how: 'Spray foot powder on the driver face, or use impact tape. Look at the mark after each ball and wipe it clean.', goal: '7 of 10 near the center' },
-  { id: 't-smooth', name: 'Smooth, Then Full', balls: 12, how: 'Hit one drive at three-quarter speed, then one at full speed. Keep the same balance on both.', goal: '9 of 12 hit solidly' },
-  { id: 't-choice', name: 'Driver or Not?', balls: 12, how: 'Picture a tight hole you know. Choose the club and target that keep you out of the worst trouble, then hit it. Use a new hole every 3 balls.', goal: '9 of 12 where you could play the next shot' },
-  { id: 't-test', name: 'Nine Tee Shots', balls: 9, how: 'Play nine tee shots from your home course, changing clubs as you would there. Use your full routine and grade each one A to D.', goal: '6 of 9 graded A or B' },
+  { id: 't-gate', name: 'Start-Line Gate', balls: 10, how: 'Stand two alignment sticks about 10 feet in front of you, a driver length apart. Start every drive between them.', goal: '7 of 10 through the gate', target: 7, ask: 'Out of 10 balls, how many went through the gate?' },
+  { id: 't-fairway', name: 'Make a Fairway', balls: 12, how: 'Pick two markers on the range about 30 yards apart. That is your fairway. Step away and go through your routine before each ball.', goal: '8 of 12 in the fairway', target: 8, ask: 'Out of 12 balls, how many found your fairway?' },
+  { id: 't-center', name: 'Find the Center', balls: 10, how: 'Spray foot powder on the driver face, or use impact tape. Look at the mark after each ball and wipe it clean.', goal: '7 of 10 near the center', target: 7, ask: 'Out of 10 balls, how many were near the center?' },
+  { id: 't-smooth', name: 'Smooth, Then Full', balls: 12, how: 'Hit one drive at three-quarter speed, then one at full speed. Keep the same balance on both.', goal: '9 of 12 hit solidly', target: 9, ask: 'Out of 12 balls, how many did you hit solidly?' },
+  { id: 't-choice', name: 'Driver or Not?', balls: 12, how: 'Picture a tight hole you know. Choose the club and target that keep you out of the worst trouble, then hit it. Use a new hole every 3 balls.', goal: '9 of 12 where you could play the next shot', target: 9, ask: 'Out of 12 balls, how many left you a next shot you could play?' },
+  { id: 't-test', name: 'Nine Tee Shots', balls: 9, how: 'Play nine tee shots from your home course, changing clubs as you would there. Use your full routine and grade each one A to D.', goal: '6 of 9 graded A or B', target: 6, ask: 'Out of 9 balls, how many did you grade A or B?' },
   // Approach shots
-  { id: 'a-towel', name: 'Towel Behind the Ball', balls: 12, how: 'Lay a towel a few inches behind the ball. Use a mid iron and miss the towel.', goal: '9 of 12 without touching the towel' },
-  { id: 'a-more-club', name: 'One More Club', balls: 15, how: 'Pick a target. Take one more club than you want to, and swing easy. Change targets every 3 balls.', goal: '10 of 15 pin-high or past' },
-  { id: 'a-under-flag', name: 'Keep It Under the Flag', balls: 15, how: 'Pick a flag. Choose the club that gets there with a good swing, not a perfect one, and never fly it past the flag. Change flags every 3 balls.', goal: '10 of 15 on target and not past the flag' },
-  { id: 'a-start-line', name: 'Start It on Line', balls: 12, how: 'Lay one alignment stick along your toes and stand another about 10 feet ahead on your target line. Start each ball at the far stick.', goal: '8 of 12 start at the stick' },
-  { id: 'a-edges', name: 'Left Edge, Right Edge', balls: 15, how: 'Pick a green. Aim one ball at the left edge, the next at the right edge, and the third at the middle. Then start again.', goal: '9 of 15 finish on the side you picked' },
-  { id: 'a-half', name: 'Half Swing, Full Swing', balls: 12, how: 'Hit one ball with a half swing, then one with a full swing. Brush the ground just after the ball each time.', goal: '9 of 12 hit solidly' },
-  { id: 'a-middle', name: 'Middle of the Green', balls: 15, how: 'Imagine a flag tucked next to trouble. Say the safe target out loud, then hit to that instead. Change targets every 3 balls.', goal: '10 of 15 on the green' },
-  { id: 'a-three', name: 'Three Targets', balls: 15, how: 'Pick a short, a middle and a long target. Hit one ball to each, then start again. Never hit the same club twice in a row.', goal: '9 of 15 on target' },
-  { id: 'a-test', name: 'Nine-Shot Test', balls: 9, how: 'A new club and target every ball, with your full routine. Grade each one A to D, like on the course.', goal: '6 of 9 graded A or B' },
+  { id: 'a-towel', name: 'Towel Behind the Ball', balls: 12, how: 'Lay a towel a few inches behind the ball. Use a mid iron and miss the towel.', goal: '9 of 12 without touching the towel', target: 9, ask: 'Out of 12 balls, how many missed the towel?' },
+  { id: 'a-more-club', name: 'One More Club', balls: 15, how: 'Pick a target. Take one more club than you want to, and swing easy. Change targets every 3 balls.', goal: '10 of 15 pin-high or past', target: 10, ask: 'Out of 15 balls, how many were pin-high or past?' },
+  { id: 'a-under-flag', name: 'Keep It Under the Flag', balls: 15, how: 'Pick a flag. Choose the club that gets there with a good swing, not a perfect one, and never fly it past the flag. Change flags every 3 balls.', goal: '10 of 15 on target and not past the flag', target: 10, ask: 'Out of 15 balls, how many were on target and not past the flag?' },
+  { id: 'a-start-line', name: 'Start It on Line', balls: 12, how: 'Lay one alignment stick along your toes and stand another about 10 feet ahead on your target line. Start each ball at the far stick.', goal: '8 of 12 start at the stick', target: 8, ask: 'Out of 12 balls, how many started at the stick?' },
+  { id: 'a-edges', name: 'Left Edge, Right Edge', balls: 15, how: 'Pick a green. Aim one ball at the left edge, the next at the right edge, and the third at the middle. Then start again.', goal: '9 of 15 finish on the side you picked', target: 9, ask: 'Out of 15 balls, how many finished on the side you picked?' },
+  { id: 'a-half', name: 'Half Swing, Full Swing', balls: 12, how: 'Hit one ball with a half swing, then one with a full swing. Brush the ground just after the ball each time.', goal: '9 of 12 hit solidly', target: 9, ask: 'Out of 12 balls, how many did you hit solidly?' },
+  { id: 'a-middle', name: 'Middle of the Green', balls: 15, how: 'Imagine a flag tucked next to trouble. Say the safe target out loud, then hit to that instead. Change targets every 3 balls.', goal: '10 of 15 on the green', target: 10, ask: 'Out of 15 balls, how many were on the green?' },
+  { id: 'a-three', name: 'Three Targets', balls: 15, how: 'Pick a short, a middle and a long target. Hit one ball to each, then start again. Never hit the same club twice in a row.', goal: '9 of 15 on target', target: 9, ask: 'Out of 15 balls, how many were on target?' },
+  { id: 'a-test', name: 'Nine-Shot Test', balls: 9, how: 'A new club and target every ball, with your full routine. Grade each one A to D, like on the course.', goal: '6 of 9 graded A or B', target: 6, ask: 'Out of 9 balls, how many did you grade A or B?' },
   // Short game
-  { id: 's-ladder', name: 'Landing Spot Ladder', balls: 20, how: 'Put towels down at 3, 6, 9 and 12 paces. Land 5 chips on or next to each one.', goal: '12 of 20 on the spot' },
-  { id: 's-past', name: 'Get It to the Hole', balls: 12, how: 'Chip to a hole from three different spots. Every ball has to reach the hole.', goal: '9 of 12 reach the hole, none more than 6 feet past' },
-  { id: 's-three-clubs', name: 'One Spot, Three Clubs', balls: 15, how: 'Pick one landing spot. Hit 5 chips each with three clubs, such as a sand wedge, a pitching wedge and a 9-iron, and see how far each rolls out.', goal: '10 of 15 land on the spot' },
-  { id: 's-gate', name: 'Chip Through the Gate', balls: 12, how: 'Set two tees a few feet in front of the ball, about two club heads apart. Chip through them to a hole.', goal: '9 of 12 through the gate' },
-  { id: 's-brush', name: 'Brush the Grass', balls: 12, how: 'Lay a towel about a foot behind the ball. Keep your weight on your front foot and brush the grass under the ball without touching the towel.', goal: '9 of 12 clean' },
-  { id: 's-test', name: 'Up and Down', balls: 9, how: 'Drop a ball in 9 different spots around the green. Chip it, then putt it out.', goal: '4 of 9 up and down' },
+  { id: 's-ladder', name: 'Landing Spot Ladder', balls: 20, how: 'Put towels down at 3, 6, 9 and 12 paces. Land 5 chips on or next to each one.', goal: '12 of 20 on the spot', target: 12, ask: 'Out of 20 balls, how many landed on the spot?' },
+  { id: 's-past', name: 'Get It to the Hole', balls: 12, how: 'Chip to a hole from three different spots. Every ball has to reach the hole.', goal: '9 of 12 reach the hole, none more than 6 feet past', target: 9, ask: 'Out of 12 balls, how many reached the hole without going more than 6 feet past?' },
+  { id: 's-three-clubs', name: 'One Spot, Three Clubs', balls: 15, how: 'Pick one landing spot. Hit 5 chips each with three clubs, such as a sand wedge, a pitching wedge and a 9-iron, and see how far each rolls out.', goal: '10 of 15 land on the spot', target: 10, ask: 'Out of 15 balls, how many landed on the spot?' },
+  { id: 's-gate', name: 'Chip Through the Gate', balls: 12, how: 'Set two tees a few feet in front of the ball, about two club heads apart. Chip through them to a hole.', goal: '9 of 12 through the gate', target: 9, ask: 'Out of 12 balls, how many went through the gate?' },
+  { id: 's-brush', name: 'Brush the Grass', balls: 12, how: 'Lay a towel about a foot behind the ball. Keep your weight on your front foot and brush the grass under the ball without touching the towel.', goal: '9 of 12 clean', target: 9, ask: 'Out of 12 balls, how many were clean?' },
+  { id: 's-test', name: 'Up and Down', balls: 9, how: 'Drop a ball in 9 different spots around the green. Chip it, then putt it out.', goal: '4 of 9 up and down', target: 4, ask: 'Out of 9 balls, how many did you get up and down?' },
   // Putting
-  { id: 'p-gate', name: 'Putt Through the Gate', balls: 15, how: 'Find a straight 4-foot putt. Set two tees just wider than your putter head and stroke through them.', goal: '12 of 15 made' },
-  { id: 'p-clock', name: 'Around the Clock', balls: 12, how: 'Put balls on four sides of the hole, 4 feet away. Go around three times.', goal: '10 of 12 made' },
-  { id: 'p-ladder', name: 'Lag Ladder', balls: 12, how: 'Putt from 20, 30 and 40 feet, changing distance every ball.', goal: '9 of 12 stop within 3 feet' },
-  { id: 'p-past', name: 'Give It a Chance', balls: 12, how: 'Putt from 10 to 15 feet, from a new spot each time. Every putt has to reach the hole.', goal: '9 of 12 reach the hole, none more than 2 feet past' },
-  { id: 'p-read', name: 'Call the Break', balls: 12, how: 'Pick a breaking putt of about 10 feet. Say how much it will break, putt it, then check your call. Use a new putt every time.', goal: '8 of 12 called right' },
-  { id: 'p-test', name: 'Nine Holes, 18 Putts', balls: 9, how: 'Play 9 holes on the practice green, starting 10 to 40 feet away. Putt every ball out.', goal: '18 putts or fewer' },
+  { id: 'p-gate', name: 'Putt Through the Gate', balls: 15, how: 'Find a straight 4-foot putt. Set two tees just wider than your putter head and stroke through them.', goal: '12 of 15 made', target: 12, ask: 'Out of 15 putts, how many did you make?' },
+  { id: 'p-clock', name: 'Around the Clock', balls: 12, how: 'Put balls on four sides of the hole, 4 feet away. Go around three times.', goal: '10 of 12 made', target: 10, ask: 'Out of 12 putts, how many did you make?' },
+  { id: 'p-ladder', name: 'Lag Ladder', balls: 12, how: 'Putt from 20, 30 and 40 feet, changing distance every ball.', goal: '9 of 12 stop within 3 feet', target: 9, ask: 'Out of 12 putts, how many stopped within 3 feet?' },
+  { id: 'p-past', name: 'Give It a Chance', balls: 12, how: 'Putt from 10 to 15 feet, from a new spot each time. Every putt has to reach the hole.', goal: '9 of 12 reach the hole, none more than 2 feet past', target: 9, ask: 'Out of 12 putts, how many reached the hole without going more than 2 feet past?' },
+  { id: 'p-read', name: 'Call the Break', balls: 12, how: 'Pick a breaking putt of about 10 feet. Say how much it will break, putt it, then check your call. Use a new putt every time.', goal: '8 of 12 called right', target: 8, ask: 'Out of 12 putts, how many breaks did you call right?' },
+  { id: 'p-test', name: 'Nine Holes, 18 Putts', balls: 9, how: 'Play 9 holes on the practice green, starting 10 to 40 feet away. Putt every ball out.', goal: '18 putts or fewer', target: 18, ask: 'How many putts did you take over 9 holes?', putts: true },
 ]
+
+/** The part of the game a drill is for; every id starts with it. */
+export const areaOf = (d: Drill) => d.id[0].toUpperCase() as PracticeArea
 
 export const DRILLS: Record<string, Drill> = Object.fromEntries(list.map((d) => [d.id, d]))
 

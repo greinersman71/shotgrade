@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DRILLS, ROUTINES, TEST, type Pattern } from './drills'
-import { activePlan, addSession, bucket, buildRoutine, endPlan, findPattern, planFocus, progress, recommend, startPlan } from './practice'
+import { activePlan, addSession, bucket, buildRoutine, endPlan, findPattern, planFocus, progress, recommend, restartPlan, startPlan } from './practice'
 import { buildRound001 } from './round001'
 import { parseSequence } from './codes'
 import type { Round, ShotEvent } from './types'
@@ -138,6 +138,17 @@ describe('progress', () => {
   it('ignores an old round imported after the plan started', () => {
     const imported = round(2, bad, { id: 'old', createdAt: '2026-12-08T12:00:00.000Z' })
     expect(progress(plan, [...before, imported]).since.rounds).toBe(0)
+  })
+  it('stops counting rounds when the plan ends', () => {
+    const ended = endPlan(plan, new Date('2026-12-09T20:00:00Z'))
+    const after = [7, 8, 9, 10, 11].map((d) => round(d, bad))
+    expect(progress(ended, [...before, ...after]).since.rounds).toBe(3)
+  })
+  it('starts an old plan again from the latest rounds', () => {
+    const again = restartPlan(endPlan(plan), [...before, round(7, bad)], new Date('2026-12-20T12:00:00Z'))
+    expect(again).toMatchObject({ area: plan.area, pattern: plan.pattern, endedAt: null, sessions: [] })
+    expect(again.id).not.toBe(plan.id)
+    expect(again.baselineRoundIds).toEqual(['r2', 'r3', 'r4', 'r5', 'r7'])
   })
   it('works on the latest plan that has not ended', () => {
     const newer = startPlan(planFocus(rec), rec.roundIds, new Date('2026-12-09T12:00:00Z'))
