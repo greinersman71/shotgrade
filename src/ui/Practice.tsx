@@ -1,15 +1,25 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import type { View } from '../App'
-import { db, savePractice } from '../data/db'
+import { db, savePractice, saveScore } from '../data/db'
 import type { Pattern, PracticeArea } from '../domain/drills'
 import {
+  changeScore,
+  deleteScore,
+  newScore,
+  pastPlans,
+  scoresFor,
+  versusLast,
+  type DrillScore,
+} from '../domain/drillScores'
+import {
   activePlan,
-  addSession,
   bucket,
   buildRoutine,
   endPlan,
+  logPractice,
   MIN_ROUNDS,
+  openSession,
   planFocus,
   progress,
   recommend,
@@ -28,22 +38,10 @@ import {
 import { fullRounds } from '../domain/stats'
 import { fmtPct } from './format'
 import { TopBar } from './NewRound'
+import { AREA, count, isPlural, routineTitle, shortDay, TITLE } from './practiceNames'
+import { GoalMet, ScoreSheet, scoreText } from './ScoreSheet'
 
-const AREA: Record<PracticeArea, string> = { T: 'Tee Shots', A: 'Approach Shots', S: 'Short Game', P: 'Putting' }
 const ROW: Record<PracticeArea, string> = { T: 'Tee shots', A: 'Approach', S: 'Short game', P: 'Putting' }
-const isPlural = (a: PracticeArea) => a === 'T' || a === 'A'
-
-/** The heading of a routine: "Approach Shots, Missing Short". */
-const TITLE: Record<Pattern, string> = {
-  lag: 'Fewer Three-Putts',
-  short: 'Missing Short',
-  long: 'Missing Long',
-  direction: 'Finding the Line',
-  contact: 'Cleaner Contact',
-  decision: 'Smarter Choices',
-  general: '',
-}
-const routineTitle = (area: PracticeArea, pattern: Pattern) => [AREA[area], TITLE[pattern]].filter(Boolean).join(', ')
 
 const MISS_WORDS: Record<Pattern, string> = {
   lag: '',
@@ -54,11 +52,16 @@ const MISS_WORDS: Record<Pattern, string> = {
   decision: 'a bad decision',
   general: '',
 }
-const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+
+const loadPractice = async () => ({
+  rounds: await db.rounds.toArray(),
+  plans: await db.practice.toArray(),
+  scores: (await db.scores.toArray()).filter((s) => !s.deleted),
+})
 
 /** Practice: one thing to work on, the proof behind it, and whether it's working. */
 export function Practice({ logged, go }: { logged?: string; go: (v: View) => void }) {
-  const data = useLiveQuery(async () => ({ rounds: await db.rounds.toArray(), plans: await db.practice.toArray() }), [])
+  const data = useLiveQuery(loadPractice, [])
   const plan = data ? activePlan(data.plans) : null
   const rec = data ? recommend(data.rounds) : null
   const session = plan?.sessions.find((s) => s.id === logged)
@@ -77,9 +80,12 @@ export function Practice({ logged, go }: { logged?: string; go: (v: View) => voi
       {session && (
         <div className="callout row-between" role="status">
           <span>Nice work. That's practice {plan!.sessions.length} on this plan.</span>
-          <button className="link" onClick={undo}>
-            Undo
-          </button>
+          {/* A practice with scores is no accident; those are fixed one at a time. */}
+          {!data?.scores.some((s) => s.sessionId === session.id) && (
+            <button className="link" onClick={undo}>
+              Undo
+            </button>
+          )}
         </div>
       )}
       {!data ? (
@@ -91,7 +97,39 @@ export function Practice({ logged, go }: { logged?: string; go: (v: View) => voi
       ) : (
         <NotYet rounds={fullRounds(data.rounds).length} />
       )}
+      {data && <LookingBack plans={data.plans} scores={data.scores} go={go} />}
     </div>
+  )
+}
+
+/** Links to every drill with its scores, and to plans that have ended. */
+function LookingBack({ plans, scores, go }: { plans: PracticePlan[]; scores: DrillScore[]; go: (v: View) => void }) {
+  const drills = new Set(scores.map((s) => s.drillId)).size
+  const past = pastPlans(plans)
+  const row = (title: string, sub: string, tab: 'drills' | 'plans') => (
+    <button className="settings-row" onClick={() => go({ name: 'practice-history', tab })}>
+      <span className="settings-row-text">
+        <span className="settings-row-title">{title}</span>
+        <span className="muted small">{sub}</span>
+      </span>
+      <span className="muted" aria-hidden="true">
+        ›
+      </span>
+    </button>
+  )
+  return (
+    <>
+      <h2>Looking Back</h2>
+      <div className="settings-list">
+        {row('My Drills', drills ? `${count(drills, 'drill')} scored` : 'See every drill and log a score', 'drills')}
+        {past.length > 0 &&
+          row(
+            'Past Plans',
+            past.length === 1 ? `${AREA[past[0].area]}, ${shortDay(past[0].startedAt)} to ${shortDay(past[0].endedAt!)}` : `${past.length} plans`,
+            'plans',
+          )}
+      </div>
+    </>
   )
 }
 
@@ -239,7 +277,7 @@ function Working({ plan, p, go }: { plan: PracticePlan; p: Progress; go: (v: Vie
         {TITLE[plan.pattern] && soon && <p className="card-title">{TITLE[plan.pattern]}</p>}
         <p>
           {p.since.rounds === WINDOW ? `Your last ${WINDOW} rounds` : count(p.since.rounds, 'round')} since you started this plan,
-          and you have practiced it {count(plan.sessions.length, 'time')}.
+          and you {plan.sessions.length ? `have practiced it ${count(plan.sessions.length, 'time')}` : "haven't practiced it yet"}.
         </p>
         {waiting ? (
           <>
@@ -291,7 +329,7 @@ const PER_ROUND: Partial<Record<Pattern, string>> = {
   decision: 'Bad decisions per round',
 }
 
-function Compare({ plan, p }: { plan: PracticePlan; p: Progress }) {
+export function Compare({ plan, p }: { plan: PracticePlan; p: Progress }) {
   const extra = plan.area === 'P' ? 'Three-putts per round' : PER_ROUND[plan.pattern]
   const rows: [string, number | null, number | null, (v: number) => string, boolean][] = [
     ['Graded A or B', p.before.qualityPct, p.since.qualityPct, (v) => fmtPct(v, 0), true],
@@ -333,10 +371,11 @@ function ballsLine(r: Routine, f: PlanFocus): string {
 }
 
 /** The drills to do: 30 minutes on the focus, or 60 with the runner-up added. */
-export function PracticeRoutine({ go }: { go: (v: View) => void }) {
-  const data = useLiveQuery(async () => ({ rounds: await db.rounds.toArray(), plans: await db.practice.toArray() }), [])
-  const [minutes, setMinutes] = useState<30 | 60>(30)
+export function PracticeRoutine({ minutes: asked, go }: { minutes?: 30 | 60; go: (v: View) => void }) {
+  const data = useLiveQuery(loadPractice, [])
+  const [chosen, setMinutes] = useState(asked)
   const [saving, setSaving] = useState(false)
+  const [scoring, setScoring] = useState<RoutineStep | null>(null)
   const back = () => go({ name: 'practice' })
   const plan = data ? activePlan(data.plans) : null
   const rec = data ? recommend(data.rounds) : null
@@ -350,14 +389,46 @@ export function PracticeRoutine({ go }: { go: (v: View) => void }) {
       </div>
     )
 
+  // Scoring a drill logs the practice, so coming back within a few hours carries on with the same one.
+  const open = openSession(plan)
+  const minutes = chosen ?? open?.minutes ?? 30
   const routine = buildRoutine(focus, minutes)
   const steps = routine.focus.length + routine.runnerUp.length
+  const log = (m: 30 | 60) => logPractice(plan ?? startPlan(focus, rec!.roundIds), m)
   const practiced = async () => {
     setSaving(true)
-    const next = addSession(plan ?? startPlan(focus, rec!.roundIds), minutes)
-    await savePractice(next)
-    go({ name: 'practice', logged: next.sessions[next.sessions.length - 1].id })
+    const { plan: next, session } = log(minutes)
+    if (next !== plan) await savePractice(next)
+    go({ name: 'practice', logged: session.id })
   }
+
+  const history = (s: RoutineStep) => {
+    const all = scoresFor(data.scores, s.drill.id)
+    const current = open ? all.filter((x) => x.sessionId === open.id).pop() : undefined
+    return { current, earlier: current ? all.slice(0, all.indexOf(current)) : all }
+  }
+  const save = async (step: RoutineStep, n: number) => {
+    const { current } = history(step)
+    if (current) return saveScore(changeScore(current, n))
+    // Only the runner-up's drills make it a 60-minute practice; the first three are in both.
+    const { plan: next, session } = log(routine.focus.some((x) => x.drill.id === step.drill.id) ? 30 : 60)
+    await saveScore(newScore(step.drill, n, next.id, session.id), next === plan ? undefined : next)
+  }
+  const card = (s: RoutineStep, n: number) => {
+    const { current, earlier } = history(s)
+    return (
+      <DrillCard key={s.drill.id} n={n} step={s}>
+        <DrillScoreLine
+          step={s}
+          current={current}
+          earlier={earlier}
+          onScore={() => setScoring(s)}
+          onHistory={() => go({ name: 'drill', drillId: s.drill.id, back: { name: 'practice-routine', minutes } })}
+        />
+      </DrillCard>
+    )
+  }
+  const sheet = scoring && history(scoring)
 
   return (
     <div className="page">
@@ -375,22 +446,33 @@ export function PracticeRoutine({ go }: { go: (v: View) => void }) {
       <p className="muted small center practice-basis">
         {steps} drills · {ballsLine(routine, focus)}
       </p>
-      {routine.focus.map((s, i) => (
-        <DrillCard key={s.drill.id} n={i + 1} step={s} />
-      ))}
+      {routine.focus.map((s, i) => card(s, i + 1))}
       {routine.runnerUp.length > 0 && <h2>Then {AREA[focus.runnerUpArea!]}</h2>}
-      {routine.runnerUp.map((s, i) => (
-        <DrillCard key={s.drill.id} n={routine.focus.length + i + 1} step={s} />
-      ))}
+      {routine.runnerUp.map((s, i) => card(s, routine.focus.length + i + 1))}
       <button className="btn primary big" disabled={saving} onClick={practiced}>
-        I Practiced This
+        {open ? 'Done Practicing' : 'I Practiced This'}
       </button>
-      {!plan && <p className="muted small">Your plan starts the first time you tap this. Then ShotGrade watches whether your rounds improve.</p>}
+      {!open && (
+        <p className="muted small">
+          Scores are optional; logging one also logs your practice.
+          {!plan && ' Your plan starts the first time you practice. Then ShotGrade watches whether your rounds improve.'}
+        </p>
+      )}
+      {scoring && sheet && (
+        <ScoreSheet
+          drill={scoring.drill}
+          earlier={sheet.earlier}
+          value={sheet.current?.score}
+          onSave={(n) => save(scoring, n)}
+          onDelete={sheet.current && (() => saveScore(deleteScore(sheet.current!)))}
+          onClose={() => setScoring(null)}
+        />
+      )}
     </div>
   )
 }
 
-function DrillCard({ n, step: { drill, minutes } }: { n: number; step: RoutineStep }) {
+function DrillCard({ n, step: { drill, minutes }, children }: { n: number; step: RoutineStep; children: ReactNode }) {
   return (
     <div className="card drill">
       <div className="row-between">
@@ -398,13 +480,59 @@ function DrillCard({ n, step: { drill, minutes } }: { n: number; step: RoutineSt
           {n}. {drill.name}
         </strong>
         <span className="muted small">
-          {minutes} min · {drill.balls} balls
+          {minutes} min · {drill.putts ? '9 holes' : `${drill.balls} balls`}
         </span>
       </div>
       <p>{drill.how}</p>
       <div className="drill-goal">
         <strong>Goal:</strong> {drill.goal}
       </div>
+      {children}
+    </div>
+  )
+}
+
+/** Under a drill: today's score once there is one, or the last score and a button to log today's. */
+function DrillScoreLine({
+  step: { drill },
+  current,
+  earlier,
+  onScore,
+  onHistory,
+}: {
+  step: RoutineStep
+  current?: DrillScore
+  earlier: DrillScore[]
+  onScore: () => void
+  onHistory: () => void
+}) {
+  const last = earlier[earlier.length - 1]
+  if (current)
+    return (
+      <div className="row-between drill-score">
+        <button className="link drill-score-now" onClick={onHistory}>
+          <span>
+            <strong>{scoreText(drill, current.score, current.outOf)}</strong> <GoalMet drill={drill} score={current.score} />
+          </span>
+          <span className="muted small">{versusLast(drill, earlier, current.score) ?? 'Your first score.'} ›</span>
+        </button>
+        <button className="link" onClick={onScore}>
+          Change
+        </button>
+      </div>
+    )
+  return (
+    <div className="row-between drill-score">
+      {last ? (
+        <button className="link muted small" onClick={onHistory}>
+          Last time: {scoreText(drill, last.score, last.outOf)} ›
+        </button>
+      ) : (
+        <span className="muted small">No score yet</span>
+      )}
+      <button className="btn outline small-btn" onClick={onScore}>
+        Log Score
+      </button>
     </div>
   )
 }

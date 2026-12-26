@@ -1,6 +1,7 @@
 import Dexie, { type Table } from 'dexie'
 import type { CourseSnapshot, MissMode, Round } from '../domain/types'
 import type { PracticePlan } from '../domain/practice'
+import type { DrillScore } from '../domain/drillScores'
 import { upgradePresetSnapshot } from '../domain/presets'
 
 export interface Settings {
@@ -27,7 +28,7 @@ export function normalizeSettings(s: Settings): Settings {
 /** A local change the cloud hasn't stored yet. key = `${kind}:${id}`. */
 export interface OutboxItem {
   key: string
-  kind: 'round' | 'course' | 'delete' | 'practice'
+  kind: 'round' | 'course' | 'delete' | 'practice' | 'score'
   id: string
 }
 
@@ -46,6 +47,7 @@ export interface SyncMeta {
   roundsCursor?: string
   coursesCursor?: string
   practiceCursor?: string
+  scoresCursor?: string
   lastSyncedAt?: string
 }
 
@@ -57,6 +59,7 @@ class ShotGradeDB extends Dexie {
   backups!: Table<RoundBackup, number>
   meta!: Table<SyncMeta, string>
   practice!: Table<PracticePlan, string>
+  scores!: Table<DrillScore, string>
   constructor() {
     super('shotgrade')
     this.version(1).stores({
@@ -70,6 +73,7 @@ class ShotGradeDB extends Dexie {
       meta: 'key',
     })
     this.version(3).stores({ practice: 'id, startedAt' })
+    this.version(4).stores({ scores: 'id, drillId' })
   }
 }
 
@@ -131,6 +135,18 @@ export async function savePractice(...plans: PracticePlan[]) {
       await db.practice.put(p)
       await db.outbox.put({ key: `practice:${p.id}`, kind: 'practice', id: p.id })
     }
+  })
+  changed()
+}
+/** Save a drill score, together with the plan it logged a practice on, and queue both for upload. */
+export async function saveScore(s: DrillScore, plan?: PracticePlan) {
+  await db.transaction('rw', db.scores, db.practice, db.outbox, async () => {
+    if (plan) {
+      await db.practice.put(plan)
+      await db.outbox.put({ key: `practice:${plan.id}`, kind: 'practice', id: plan.id })
+    }
+    await db.scores.put(s)
+    await db.outbox.put({ key: `score:${s.id}`, kind: 'score', id: s.id })
   })
   changed()
 }

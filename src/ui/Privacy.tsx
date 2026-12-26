@@ -136,9 +136,10 @@ export function Privacy({ onBack }: { onBack: () => void }) {
 
       <h2>How Long We Keep It</h2>
       <p className="small">
-        We keep your account and its data until you delete it. If you delete just one round, it disappears from the app, for you
-        and your friends, but a hidden copy marked as deleted stays in our database until you delete your account or ask us to
-        erase it. Unused invites stay until we remove them. Resend keeps the emails it delivers for about 30 days. Feedback stays
+        We keep your account and its data until you delete it. Deleting a round erases its scores, grades and notes from our
+        database for good the next time the app syncs. An empty marker with no golf in it stays, so your other devices know to
+        remove the round too, and hole scores you sent to a live game stay with that game. A single drill score you
+        delete is hidden rather than erased until you delete your account or ask us to erase it. Unused invites stay until we remove them. Resend keeps the emails it delivers for about 30 days. Feedback stays
         in our inbox until we delete it.
       </p>
 

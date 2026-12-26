@@ -2,9 +2,11 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { buildRound001 } from '../domain/round001'
 import { addShot, createRound } from '../domain/roundOps'
+import { DRILLS } from '../domain/drills'
+import { changeScore, deleteScore, newScore, type DrillScore } from '../domain/drillScores'
 import { addSession, startPlan, type PracticePlan } from '../domain/practice'
 import type { CourseSnapshot, Round } from '../domain/types'
-import { db, deleteRound, saveCourse, savePractice, saveRound } from './db'
+import { db, deleteRound, saveCourse, savePractice, saveRound, saveScore } from './db'
 import { claimDevice, forgetThisDevice, resetDeviceFor, syncOnce, type CloudApi } from './sync'
 
 const GARY = 'gary-id'
@@ -14,6 +16,7 @@ class FakeCloud implements CloudApi {
   rounds = new Map<string, { round: Round; synced_at: string; deleted?: boolean }>()
   courses = new Map<string, { course: CourseSnapshot; updated_at: string }>()
   plans = new Map<string, { plan: PracticePlan; synced_at: string }>()
+  scores = new Map<string, { score: DrillScore; synced_at: string }>()
   clock = Date.parse('2026-12-19T12:00:00.000Z')
   calls = 0
   private tick = () => new Date((this.clock += 1000)).toISOString()
@@ -49,11 +52,20 @@ class FakeCloud implements CloudApi {
   async practiceSince(since: string | null) {
     return [...this.plans.values()].filter((x) => !since || Date.parse(x.synced_at) > Date.parse(since))
   }
+  async saveScore(s: DrillScore) {
+    const cur = this.scores.get(s.id)
+    if (cur && Date.parse(cur.score.updatedAt) > Date.parse(s.updatedAt)) return false
+    this.scores.set(s.id, { score: structuredClone(s), synced_at: this.tick() })
+    return true
+  }
+  async scoresSince(since: string | null) {
+    return [...this.scores.values()].filter((x) => !since || Date.parse(x.synced_at) > Date.parse(since))
+  }
 }
 
 /** A second device: wipe the local database, as if signing in on a new phone. */
 async function newDevice() {
-  await Promise.all([db.rounds.clear(), db.courses.clear(), db.practice.clear(), db.outbox.clear(), db.backups.clear(), db.meta.clear()])
+  await Promise.all([db.rounds.clear(), db.courses.clear(), db.practice.clear(), db.scores.clear(), db.outbox.clear(), db.backups.clear(), db.meta.clear()])
 }
 
 const later = (r: Round, ms: number): Round => ({ ...r, updatedAt: new Date(Date.parse(r.updatedAt) + ms).toISOString() })
@@ -209,5 +221,39 @@ describe('sync', () => {
     await savePractice(p)
     expect(await syncOnce(old, GARY)).toMatchObject({ state: 'synced', uploaded: 1 })
     expect((await db.outbox.toArray()).map((x) => x.key)).toEqual([`practice:${p.id}`])
+  })
+
+  it('carries drill scores, changes and deletions to another device', async () => {
+    await claimDevice(GARY, undefined)
+    const p = plan()
+    const s = newScore(DRILLS['a-edges'], 8, p.id, 's1', new Date('2026-12-28T12:00:00Z'))
+    await saveScore(s, p)
+    await syncOnce(cloud, GARY)
+    expect(await db.outbox.count()).toBe(0)
+    expect(cloud.plans.get(p.id)?.plan).toEqual(p)
+    await newDevice()
+    await syncOnce(cloud, GARY)
+    expect(await db.scores.toArray()).toEqual([s])
+    const fixed = changeScore(s, 9)
+    await cloud.saveScore(fixed)
+    await syncOnce(cloud, GARY)
+    expect(await db.scores.get(s.id)).toEqual(fixed)
+    await cloud.saveScore(deleteScore(fixed))
+    await syncOnce(cloud, GARY)
+    expect((await db.scores.get(s.id))?.deleted).toBe(true)
+  })
+
+  it('still syncs rounds and plans when the cloud has no drill scores yet, and keeps the score queued', async () => {
+    await claimDevice(GARY, undefined)
+    cloud.saveScore = async () => {
+      throw new Error('Could not find the function public.save_drill_score')
+    }
+    const p = plan()
+    const s = newScore(DRILLS['a-edges'], 8, p.id, 's1')
+    await saveRound(buildRound001())
+    await saveScore(s, p)
+    expect(await syncOnce(cloud, GARY)).toMatchObject({ state: 'synced', uploaded: 1 })
+    expect(cloud.plans.has(p.id)).toBe(true)
+    expect((await db.outbox.toArray()).map((x) => x.key)).toEqual([`score:${s.id}`])
   })
 })
