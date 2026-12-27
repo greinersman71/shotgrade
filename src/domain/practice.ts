@@ -3,7 +3,7 @@
  * miss reasons. The app does not calculate strokes lost, so areas are ranked by poor shots, with a
  * D counting double, the same way the round recap finds the biggest leak.
  */
-import { DRILLS, ROUTINES, TEST, type Drill, type Pattern, type PracticeArea } from './drills'
+import { DRILLS, OTHERS, ROUTINES, TEST, type Drill, type Pattern, type PracticeArea } from './drills'
 import { shots } from './holeLogic'
 import { newId } from './ids'
 import { computeRoundStats, fullRounds, playedHoles, segment, type SegmentStats } from './stats'
@@ -56,6 +56,9 @@ export interface PracticeSession {
   minutes: 30 | 60
 }
 
+/** Drills the golfer swapped: the routine's own drill id, and the one to do instead. */
+export type Swaps = Record<string, string>
+
 /** A focus the golfer has started practicing. It stays put until they build a new one. */
 export interface PracticePlan {
   id: string
@@ -69,6 +72,8 @@ export interface PracticePlan {
   /** The rounds it was built from: the "before" in "is it working?". */
   baselineRoundIds: string[]
   sessions: PracticeSession[]
+  /** Missing on plans saved before drills could be swapped. */
+  swaps?: Swaps
 }
 
 const PATTERN_OF: Partial<Record<Miss, Pattern>> = {
@@ -142,6 +147,10 @@ export function recommend(rounds: Round[]): Recommendation | null {
 export interface RoutineStep {
   drill: Drill
   minutes: number
+  /** The drill the routine picked, when the golfer swapped it for this one. */
+  original?: Drill
+  /** Drills to offer instead, closest match first. Empty for a test, which can't be swapped. */
+  others: Drill[]
 }
 export interface Routine {
   focus: RoutineStep[]
@@ -155,7 +164,7 @@ const RANGE: PracticeArea[] = ['T', 'A']
 /** Ranges size buckets differently (small is usually 25-40, medium 50-80), so always show the count too. */
 export const bucket = (balls: number) => (balls <= 45 ? 'small' : balls <= 85 ? 'medium' : 'large')
 
-export type PlanFocus = Pick<PracticePlan, 'area' | 'pattern' | 'runnerUpArea' | 'runnerUpPattern'>
+export type PlanFocus = Pick<PracticePlan, 'area' | 'pattern' | 'runnerUpArea' | 'runnerUpPattern' | 'swaps'>
 
 export const planFocus = (r: Recommendation): PlanFocus => ({
   area: r.focus.area,
@@ -165,19 +174,39 @@ export const planFocus = (r: Recommendation): PlanFocus => ({
 })
 
 const routineFor = (a: PracticeArea, p: Pattern) => ROUTINES[a][p] ?? ROUTINES[a].general
+const MAX_OTHERS = 3
 
 /** 30 minutes on the focus: warm-up, main drill, test. 60 adds the runner-up's main drill and test. */
 export function buildRoutine(p: PlanFocus, minutes: 30 | 60): Routine {
   const [warmUp, main] = routineFor(p.area, p.pattern)
-  const step = (id: string, m: number): RoutineStep => ({ drill: DRILLS[id], minutes: m })
-  const focus = [step(warmUp, 8), step(main, 12), step(TEST[p.area], 10)]
+  const runnerUpMain = minutes === 60 && p.runnerUpArea ? routineFor(p.runnerUpArea, p.runnerUpPattern ?? 'general')[1] : null
+  // A swap to a drill that has since left the list falls back to the routine's own.
+  const swapped = (id: string) => DRILLS[p.swaps?.[id] ?? id] ?? DRILLS[id]
+  // Not on offer: drills in the routine now, and ones the golfer swapped out of it.
+  const taken = new Set([warmUp, main, runnerUpMain].flatMap((id) => (id ? [id, swapped(id).id] : [])))
+  const test = (area: PracticeArea, m: number): RoutineStep => ({ drill: DRILLS[TEST[area]], minutes: m, others: [] })
+  const step = (id: string, m: number, area: PracticeArea, pattern: Pattern): RoutineStep => {
+    const drill = swapped(id)
+    const others = [...routineFor(area, pattern), ...(OTHERS[area][pattern] ?? OTHERS[area].general)]
+      .filter((x) => !taken.has(x))
+      .slice(0, MAX_OTHERS)
+      .map((x) => DRILLS[x])
+    return { drill, minutes: m, others, ...(drill.id !== id && { original: DRILLS[id] }) }
+  }
+  const focus = [step(warmUp, 8, p.area, p.pattern), step(main, 12, p.area, p.pattern), test(p.area, 10)]
   const runnerUp =
-    minutes === 60 && p.runnerUpArea
-      ? [step(routineFor(p.runnerUpArea, p.runnerUpPattern ?? 'general')[1], 15), step(TEST[p.runnerUpArea], 15)]
+    runnerUpMain && p.runnerUpArea
+      ? [step(runnerUpMain, 15, p.runnerUpArea, p.runnerUpPattern ?? 'general'), test(p.runnerUpArea, 15)]
       : []
   const count = (area: PracticeArea | null, steps: RoutineStep[]) =>
     area && RANGE.includes(area) ? steps.reduce((n, s) => n + s.drill.balls, 0) : 0
   return { focus, runnerUp, rangeBalls: count(p.area, focus) + count(p.runnerUpArea, runnerUp) }
+}
+
+/** Do `to` instead of the routine's own drill `from`. Swapping back to `from` clears the swap. */
+export function swapDrill(swaps: Swaps | undefined, from: string, to: string): Swaps {
+  const { [from]: _old, ...rest } = swaps ?? {}
+  return to === from ? rest : { ...rest, [from]: to }
 }
 
 export function startPlan(focus: PlanFocus, baselineRoundIds: string[], now = new Date()): PracticePlan {
@@ -187,8 +216,8 @@ export function startPlan(focus: PlanFocus, baselineRoundIds: string[], now = ne
 
 /** Work on an old plan's focus again, measured against the golfer's latest rounds. */
 export const restartPlan = (old: PracticePlan, rounds: Round[], now = new Date()): PracticePlan => {
-  const { area, pattern, runnerUpArea, runnerUpPattern } = old
-  return startPlan({ area, pattern, runnerUpArea, runnerUpPattern }, fullRounds(rounds).slice(-WINDOW).map((r) => r.id), now)
+  const { area, pattern, runnerUpArea, runnerUpPattern, swaps } = old
+  return startPlan({ area, pattern, runnerUpArea, runnerUpPattern, ...(swaps && { swaps }) }, fullRounds(rounds).slice(-WINDOW).map((r) => r.id), now)
 }
 
 /** updatedAt always moves forward, so the newest copy wins when two devices sync. */
@@ -235,6 +264,11 @@ export function logPractice(p: PracticePlan, minutes: 30 | 60, now = new Date())
   const session = { ...open, minutes }
   return { plan: { ...p, updatedAt: touch(p, now), sessions: p.sessions.map((s) => (s.id === open.id ? session : s)) }, session }
 }
+export const swapInPlan = (p: PracticePlan, from: string, to: string, now = new Date()): PracticePlan => ({
+  ...p,
+  updatedAt: touch(p, now),
+  swaps: swapDrill(p.swaps, from, to),
+})
 export const endPlan = (p: PracticePlan, now = new Date()): PracticePlan => ({ ...p, updatedAt: touch(p, now), endedAt: now.toISOString() })
 
 /** The plan being worked on: the latest one not ended. */

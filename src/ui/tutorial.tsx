@@ -125,7 +125,7 @@ export const STEPS: TutorialStep[] = [
       <>
         <p>
           After three finished 18-hole rounds, tap <strong>Practice</strong> on Home. It picks the one part of your
-          game to work on first, shows you why, and gives you a 30 or 60 minute routine with a goal for every drill.
+          game to work on first, shows you why, and gives you a 30 or 60 minute routine with a goal for every drill. Can't do one? Tap <strong>Swap This Drill</strong>.
         </p>
         <p>
           Tap <strong>Log Score</strong> on a drill to watch your scores improve. After three more rounds, Practice shows

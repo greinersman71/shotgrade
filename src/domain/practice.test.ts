@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { DRILLS, ROUTINES, TEST, type Pattern } from './drills'
-import { activePlan, addSession, bucket, buildRoutine, endPlan, findPattern, planFocus, progress, recommend, restartPlan, startPlan } from './practice'
+import { DRILLS, OTHERS, ROUTINES, TEST, type Pattern } from './drills'
+import { activePlan, addSession, bucket, buildRoutine, endPlan, findPattern, planFocus, progress, recommend, restartPlan, startPlan, swapDrill, swapInPlan } from './practice'
+import { planDrills } from './drillScores'
 import { buildRound001 } from './round001'
 import { parseSequence } from './codes'
 import type { Round, ShotEvent } from './types'
@@ -111,6 +112,51 @@ describe('routines', () => {
     expect([...sizes[30], ...sizes[60]]).toEqual(['small', 'medium'])
     expect([Math.min(...counts[30]), Math.max(...counts[30])]).toEqual([31, 39])
     expect([Math.min(...counts[60]), Math.max(...counts[60])]).toEqual([52, 60])
+  })
+})
+
+describe('swapping a drill', () => {
+  const f = { area: 'A', pattern: 'direction', runnerUpArea: 'S', runnerUpPattern: 'short' } as const
+  const ids = (list: { id: string }[]) => list.map((d) => d.id)
+  const drills = (r: ReturnType<typeof buildRoutine>) => ids([...r.focus, ...r.runnerUp].map((s) => s.drill))
+
+  it('offers two or three others from the same area for every drill but the test', () => {
+    for (const area of ['T', 'A', 'S', 'P'] as const)
+      for (const pattern of Object.keys(ROUTINES[area]) as Pattern[]) {
+        expect(OTHERS[area][pattern], `${area} ${pattern}`).toBeDefined()
+        const [warmUp, main, test] = buildRoutine({ area, pattern, runnerUpArea: null, runnerUpPattern: null }, 30).focus
+        expect(test.others).toEqual([])
+        expect(warmUp.others).toHaveLength(3)
+        const ids3 = ids(warmUp.others)
+        expect(new Set([...ids3, warmUp.drill.id, main.drill.id, test.drill.id]).size).toBe(6)
+        expect(ids3.every((id) => DRILLS[id] && id[0] === area.toLowerCase())).toBe(true)
+        // With one drill already swapped, the other still has a choice.
+        const swaps = { [warmUp.drill.id]: ids3[0] }
+        expect(buildRoutine({ area, pattern, runnerUpArea: null, runnerUpPattern: null, swaps }, 30).focus[1].others.length).toBeGreaterThanOrEqual(2)
+      }
+  })
+  it('puts the pick in its place, remembers the original, and switches back', () => {
+    const swaps = swapDrill(undefined, 'a-start-line', 'a-three')
+    const r = buildRoutine({ ...f, swaps }, 30)
+    expect(drills(r)).toEqual(['a-three', 'a-edges', 'a-test'])
+    expect(r.focus[0].original?.id).toBe('a-start-line')
+    expect(ids(r.focus[0].others)).not.toContain('a-three')
+    expect(ids(r.focus[1].others)).not.toContain('a-start-line')
+    expect(r.rangeBalls).toBe(15 + 15 + 9)
+    expect(swapDrill(swaps, 'a-start-line', 'a-start-line')).toEqual({})
+  })
+  it("offers the runner-up's warm-up first, since only its main drill is in the routine", () => {
+    expect(ids(buildRoutine(f, 60).runnerUp[0].others)[0]).toBe('s-past')
+  })
+  it('falls back to the original when the pick has left the drill list', () => {
+    expect(drills(buildRoutine({ ...f, swaps: { 'a-edges': 'a-gone' } }, 30))).toEqual(['a-start-line', 'a-edges', 'a-test'])
+  })
+  it('is an edit that syncs, and comes along when an old plan starts again', () => {
+    const plan = startPlan(f, ['r1'], new Date('2026-12-06T12:00:00Z'))
+    const next = swapInPlan(plan, 'a-edges', 'a-middle', new Date('2026-12-06T12:00:00Z'))
+    expect(next.updatedAt > plan.updatedAt).toBe(true)
+    expect(restartPlan(endPlan(next), []).swaps).toEqual({ 'a-edges': 'a-middle' })
+    expect(planDrills(next).map((d) => d.id)).toContain('a-middle')
   })
 })
 
