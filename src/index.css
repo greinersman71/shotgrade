@@ -426,6 +426,9 @@ a.btn { text-decoration: none; color: inherit; }
 .drill-score-now { display: flex; flex-direction: column; color: var(--ink); }
 .drill-score-now strong { font-size: 1.15rem; }
 .drill-score-now .muted { font-weight: 400; }
+.drill-swap { display: flex; align-items: center; flex-wrap: wrap; gap: 0 12px; margin-top: 4px; }
+.swap-note { margin: 0 0 4px; }
+.swap-option { color: var(--ink); font: inherit; }
 .goal-met { color: var(--gA); font-weight: 700; font-size: 0.82rem; white-space: nowrap; }
 .score-ask { margin: 0; }
 .score-pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }

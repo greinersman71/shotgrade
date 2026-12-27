@@ -19,6 +19,8 @@ import {
 } from '../domain/drillScores'
 import { activePlan, endPlan, openSession, progress, restartPlan, type PracticePlan } from '../domain/practice'
 import type { Round } from '../domain/types'
+import { DrillText } from './DrillText'
+import { clearDraftSwaps } from './draftSwaps'
 import { TopBar } from './NewRound'
 import { Compare } from './Practice'
 import { AREA, count, shortDay, TITLE } from './practiceNames'
@@ -195,10 +197,7 @@ export function DrillView({ drillId, back, go }: { drillId: string; back: View; 
       {last && <Story drill={drill} scores={scores} />}
       {(how || !last) && (
         <div className="card drill">
-          <p>{drill.how}</p>
-          <div className="drill-goal">
-            <strong>Goal:</strong> {drill.goal}
-          </div>
+          <DrillText drill={drill} />
         </div>
       )}
       <button className="btn primary big" onClick={() => setOpen('new')}>
@@ -348,6 +347,7 @@ function PastPlan({
   const p = progress(plan, rounds)
   const again = async () => {
     await savePractice(...(active ? [endPlan(active)] : []), restartPlan(plan, rounds))
+    clearDraftSwaps()
     go({ name: 'practice' })
   }
   const name = AREA[plan.area].toLowerCase()

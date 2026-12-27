@@ -91,6 +91,13 @@ function PracticeDetails() {
         range).
       </p>
       <p className="small">
+        <strong>Swapping a drill.</strong> Can't do a drill, or don't want to? Tap <strong>Swap This Drill</strong> to
+        see others for the same part of your game, with the closest match to your miss first. Your pick stays until you
+        build a new plan, and you can switch back. If a drill needs something you may not carry, such as alignment
+        sticks, look for <strong>No Gear?</strong> first. The scored test at the end of each part can't be swapped, so its scores
+        stay comparable.
+      </p>
+      <p className="small">
         <strong>Scoring your drills.</strong> Tap <strong>Log Score</strong> on a drill and tap how many good ones you had,
         such as 10 of 15. You'll see how that compares with last time and whether you met the goal. Scoring is optional.
         Your first score also logs the practice; if you'd rather not score, tap <strong>I Practiced This</strong> when

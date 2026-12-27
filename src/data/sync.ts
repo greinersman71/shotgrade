@@ -87,7 +87,7 @@ export async function forgetThisDevice() {
     await Promise.all([db.rounds.clear(), db.courses.clear(), db.practice.clear(), db.scores.clear(), db.outbox.clear(), db.backups.clear(), db.meta.clear()])
   })
   try {
-    const gone = ['shotgrade.indexSnapshot', 'shotgrade.matchSent.', 'shotgrade.displayName']
+    const gone = ['shotgrade.indexSnapshot', 'shotgrade.matchSent.', 'shotgrade.displayName', 'shotgrade.draftSwaps']
     for (const k of Object.keys(localStorage)) if (gone.some((g) => k.startsWith(g))) localStorage.removeItem(k)
   } catch {
     /* no localStorage (private mode): nothing cached there */

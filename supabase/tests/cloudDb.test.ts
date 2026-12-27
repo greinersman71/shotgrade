@@ -6,7 +6,7 @@ import { buildRound001 } from '../../src/domain/round001'
 import { addPenalty, addShot, createRound } from '../../src/domain/roundOps'
 import { DRILLS } from '../../src/domain/drills'
 import { changeScore, deleteScore, newScore, type DrillScore } from '../../src/domain/drillScores'
-import { addSession, endPlan, startPlan, type PracticePlan } from '../../src/domain/practice'
+import { addSession, endPlan, startPlan, swapInPlan, type PracticePlan } from '../../src/domain/practice'
 import type { Round } from '../../src/domain/types'
 
 const enabled = process.env.PG_TEST === '1'
@@ -553,6 +553,19 @@ describe.skipIf(!enabled)('cloud database: practice', () => {
     expect(save(ACE, ended)).toBe('t')
     expect(save(ACE, plan)).toBe('f')
     expect(since(ACE)).toEqual([ended])
+  })
+
+  it('keeps swapped drills, even when an app from before swaps saves the plan', () => {
+    const swapped = swapInPlan({ ...plan, id: 'swap-plan' }, 'p-past', 'p-read', new Date('2026-12-30T12:00:00Z'))
+    save(ACE, swapped)
+    const stored = () => since(ACE).find((p: PracticePlan) => p.id === 'swap-plan')
+    expect(stored()).toEqual(swapped)
+    const { swaps: _none, ...old } = addSession(swapped, 30, new Date('2026-12-30T13:00:00Z'))
+    save(ACE, old)
+    expect(stored()).toEqual({ ...old, swaps: swapped.swaps })
+    const back = swapInPlan(swapped, 'p-past', 'p-past', new Date('2026-12-30T14:00:00Z'))
+    save(ACE, back)
+    expect(stored().swaps).toEqual({})
   })
 
   it('keeps practice private, even from admins and friends', () => {

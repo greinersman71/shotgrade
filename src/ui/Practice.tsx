@@ -24,6 +24,8 @@ import {
   recommend,
   removeSession,
   startPlan,
+  swapDrill,
+  swapInPlan,
   VERDICT_ROUNDS,
   WINDOW,
   type AreaFinding,
@@ -35,10 +37,13 @@ import {
   type RoutineStep,
 } from '../domain/practice'
 import { fullRounds } from '../domain/stats'
+import { DrillText } from './DrillText'
+import { clearDraftSwaps, loadDraftSwaps, saveDraftSwaps } from './draftSwaps'
 import { fmtPct } from './format'
 import { TopBar } from './NewRound'
-import { AREA, count, isPlural, routineTitle, shortDay, TITLE } from './practiceNames'
+import { AREA, ballsText, count, isPlural, routineTitle, shortDay, TITLE } from './practiceNames'
 import { GoalMet, ScoreSheet, scoreText } from './ScoreSheet'
+import { SwapSheet } from './SwapSheet'
 
 const ROW: Record<PracticeArea, string> = { T: 'Tee shots', A: 'Approach', S: 'Short game', P: 'Putting' }
 
@@ -266,6 +271,10 @@ function Working({ plan, p, go }: { plan: PracticePlan; p: Progress; go: (v: Vie
     worse: `${name} ${isPlural(plan.area) ? 'Have' : 'Has'} Slipped`,
   }[p.verdict]
   const waiting = p.since.rounds < VERDICT_ROUNDS
+  const newPlan = async () => {
+    await savePractice(endPlan(plan))
+    clearDraftSwaps()
+  }
   return (
     <>
       <div className="practice-card">
@@ -303,7 +312,7 @@ function Working({ plan, p, go }: { plan: PracticePlan; p: Progress; go: (v: Vie
             <button className="btn" onClick={() => setAsking(false)}>
               Cancel
             </button>
-            <button className="btn primary" onClick={() => savePractice(endPlan(plan))}>
+            <button className="btn primary" onClick={newPlan}>
               New Plan
             </button>
           </div>
@@ -373,10 +382,14 @@ export function PracticeRoutine({ minutes: asked, go }: { minutes?: 30 | 60; go:
   const [chosen, setMinutes] = useState(asked)
   const [saving, setSaving] = useState(false)
   const [scoring, setScoring] = useState<RoutineStep | null>(null)
+  const [swapping, setSwapping] = useState<RoutineStep | null>(null)
+  const [, redraw] = useState(0)
   const back = () => go({ name: 'practice' })
   const plan = data ? activePlan(data.plans) : null
   const rec = data ? recommend(data.rounds) : null
-  const focus = plan ?? (rec && planFocus(rec))
+  const recFocus = rec && planFocus(rec)
+  // Until the first practice starts a plan, swaps wait on this device.
+  const focus: PlanFocus | null = plan ?? (recFocus && { ...recFocus, swaps: loadDraftSwaps(recFocus) })
 
   if (!data || !focus)
     return (
@@ -397,6 +410,15 @@ export function PracticeRoutine({ minutes: asked, go }: { minutes?: 30 | 60; go:
     const { plan: next, session } = log(minutes)
     if (next !== plan) await savePractice(next)
     go({ name: 'practice', logged: session.id })
+  }
+
+  const swap = async (step: RoutineStep, to: string) => {
+    const from = (step.original ?? step.drill).id
+    if (plan) await savePractice(swapInPlan(plan, from, to))
+    else {
+      saveDraftSwaps(focus, swapDrill(focus.swaps, from, to))
+      redraw((n) => n + 1)
+    }
   }
 
   const history = (s: RoutineStep) => {
@@ -422,6 +444,15 @@ export function PracticeRoutine({ minutes: asked, go }: { minutes?: 30 | 60; go:
           onScore={() => setScoring(s)}
           onHistory={() => go({ name: 'drill', drillId: s.drill.id, back: { name: 'practice-routine', minutes } })}
         />
+        {/* Once today's score is in, the drill is done; swapping it now would hide the score. */}
+        {s.others.length > 0 && !current && (
+          <div className="drill-swap">
+            <button className="link small" onClick={() => setSwapping(s)}>
+              Swap This Drill
+            </button>
+            {s.original && <span className="muted small">Swapped in for {s.original.name}</span>}
+          </div>
+        )}
       </DrillCard>
     )
   }
@@ -465,6 +496,7 @@ export function PracticeRoutine({ minutes: asked, go }: { minutes?: 30 | 60; go:
           onClose={() => setScoring(null)}
         />
       )}
+      {swapping && <SwapSheet step={swapping} onPick={(id) => swap(swapping, id)} onClose={() => setSwapping(null)} />}
     </div>
   )
 }
@@ -477,13 +509,10 @@ function DrillCard({ n, step: { drill, minutes }, children }: { n: number; step:
           {n}. {drill.name}
         </strong>
         <span className="muted small">
-          {minutes} min · {drill.putts ? '9 holes' : `${drill.balls} balls`}
+          {minutes} min · {ballsText(drill)}
         </span>
       </div>
-      <p>{drill.how}</p>
-      <div className="drill-goal">
-        <strong>Goal:</strong> {drill.goal}
-      </div>
+      <DrillText drill={drill} />
       {children}
     </div>
   )
