@@ -27,7 +27,7 @@ const FEATURES: Feature[] = [
   { id: stepId('grade'), name: 'Grade Each Shot', blurb: 'A to D in about two seconds' },
   { id: stepId('miss'), name: 'Miss Reasons', blurb: 'why a C or D went wrong' },
   { id: stepId('hole'), name: 'Hole Review', blurb: 'fairway, green in regulation and putts' },
-  { id: stepId('report'), name: 'Round Report and Recap', blurb: 'where you gained and lost strokes, plus Trends' },
+  { id: stepId('report'), name: 'Round Report and Recap', blurb: 'your Potential Score, your #1 priority and what drove your score, plus Trends' },
   { id: stepId('practice'), name: 'Practice', blurb: 'what to work on, with a routine built from your rounds and a score for every drill' },
   { id: 'howto-index', name: 'ShotGrade Index', blurb: 'an unofficial handicap estimate' },
   { id: 'howto-friends', name: 'Friends', blurb: 'share your index and rounds with golfers you choose' },
@@ -58,6 +58,25 @@ function Section({ id, title, children }: { id: string; title: ReactNode; childr
         Back to features ↑
       </a>
     </section>
+  )
+}
+
+/** How Potential Score and the #1 priority are worked out. */
+function PotentialDetails() {
+  return (
+    <>
+      <p className="small">
+        <strong>Potential Score.</strong> One stroke comes off each over-par hole that had a costly shot (D), a penalty or a
+        three-putt, and never more than one a hole. C shots alone don't count. Tap <strong>See the Holes</strong> to see
+        which ones and why. It's an estimate built from your own grades, not a strokes gained calculation, and it shows once
+        the round is finished.
+      </p>
+      <p className="small">
+        <strong>Your #1 Priority.</strong> The part of your game that showed up on the most of those holes. It needs at least two
+        holes, so a cleaner round may not have one. Recovery shots are left out, because they start with a miss somewhere
+        else. It covers one round, while Practice looks at your last 5, so the two can differ.
+      </p>
+    </>
   )
 }
 
@@ -188,7 +207,12 @@ export function HowTo({ onOpenApp }: { onOpenApp: () => void }) {
             <div className="tut-body">{s.body}</div>
             {s.art}
           </div>
-          {s.id === 'report' && <EditDetails />}
+          {s.id === 'report' && (
+            <>
+              <PotentialDetails />
+              <EditDetails />
+            </>
+          )}
           {s.id === 'practice' && <PracticeDetails />}
         </Section>
       ))}

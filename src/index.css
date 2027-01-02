@@ -479,3 +479,23 @@ a.btn { text-decoration: none; color: inherit; }
 .free-switch.on { color: var(--green); }
 .invite-free { margin: 12px 0; }
 .golfer-search { margin-top: 20px; }
+
+/* Potential Score, #1 Priority and info buttons */
+.report section.report-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px 8px; margin-top: 10px; }
+.report section.report-card.priority { border: 2px solid var(--green); }
+.report-card p, .info-sheet p { margin: 6px 0; line-height: 1.4; font-size: 0.95rem; }
+.report-card .practice-name { margin-top: 8px; }
+.info-sheet p.small { font-size: 0.82rem; }
+.info-sheet ul { padding-left: 1.2rem; margin: 4px 0; font-size: 0.95rem; line-height: 1.5; }
+.info-head { display: flex; align-items: center; gap: 2px; }
+.info-head .info-sheet { font-size: 1rem; text-transform: none; letter-spacing: normal; font-weight: 400; color: var(--ink); }
+/* 44px to tap, 20px to look at. */
+.info-btn { width: 44px; height: 44px; margin: -13px -10px -13px -6px; border: 0; background: none; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.info-btn span { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--green); color: var(--green); background: #eef5f0; font: 700 13px/17px Georgia, serif; text-align: center; text-transform: none; letter-spacing: 0; }
+.potential-row { display: grid; grid-template-columns: 1fr 36px 1.3fr; align-items: center; margin: 8px 0 4px; }
+.potential-num { font-family: 'DM Serif Display', Georgia, serif; font-size: 3.2rem; line-height: 1; color: var(--green); }
+.potential-num.was { color: var(--muted); }
+.potential-arrow { font-size: 1.5rem; color: var(--muted); margin-top: -20px; }
+.potential-holes td:nth-child(-n + 2) { white-space: nowrap; }
+.potential-holes td:nth-child(2) { font-size: 1rem; padding-right: 10px; }
+.tut-potential .potential-num { font-size: 2.2rem; }

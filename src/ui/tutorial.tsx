@@ -107,8 +107,9 @@ export const STEPS: TutorialStep[] = [
     body: (
       <>
         <p>
-          After the round, the recap tells you in plain words what helped and what cost you strokes. Below it:
-          grades by shot type, why you missed, front vs. back nine, and every shot.
+          After the round, <strong>Potential Score</strong> shows what you could have shot with one better shot on each
+          hole where a big mistake hurt, and <strong>Your #1 Priority</strong> names what to fix first. The recap tells
+          you in plain words what helped and what cost you. Tap any little <strong>i</strong> to see what something means.
         </p>
         <p>
           <strong>Trends</strong> compares your last 5, 10 and 20 rounds. Spot a mistake? Tap{' '}
@@ -249,6 +250,18 @@ function HoleArt() {
 function ReportArt() {
   return (
     <div className="tut-art" aria-hidden="true">
+      <div className="eyebrow">Potential Score</div>
+      <div className="potential-row tut-potential">
+        <div>
+          <div className="potential-num was">90</div>
+          <div className="muted small">You shot</div>
+        </div>
+        <div className="potential-arrow">→</div>
+        <div>
+          <div className="potential-num">82</div>
+          <div className="muted small">Could have been</div>
+        </div>
+      </div>
       <ul className="recap">
         <li className="recap-item strength">Short game carried the day: 7 of 8 graded A or B.</li>
         <li className="recap-item cost">Approaches cost the most: 4 Costly shots, 3 of them short.</li>
