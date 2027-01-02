@@ -109,7 +109,8 @@ export const STEPS: TutorialStep[] = [
         <p>
           After the round, <strong>Potential Score</strong> shows what you could have shot with one better shot on each
           hole where a big mistake hurt, and <strong>Your #1 Priority</strong> names what to fix first. The recap tells
-          you in plain words what helped and what cost you. Tap any little <strong>i</strong> to see what something means.
+          you in plain words what helped and what cost you. Tap a recap card or a score bar to see{' '}
+          <strong>the shots behind it</strong>, and any little <strong>i</strong> for what something means.
         </p>
         <p>
           <strong>Trends</strong> compares your last 5, 10 and 20 rounds. Spot a mistake? Tap{' '}
@@ -247,6 +248,15 @@ function HoleArt() {
   )
 }
 
+function ArtCard({ kind, children }: { kind: string; children: ReactNode }) {
+  return (
+    <li className={`recap-item opens ${kind}`}>
+      <span>{children}</span>
+      <span className="index-chev">›</span>
+    </li>
+  )
+}
+
 function ReportArt() {
   return (
     <div className="tut-art" aria-hidden="true">
@@ -263,9 +273,9 @@ function ReportArt() {
         </div>
       </div>
       <ul className="recap">
-        <li className="recap-item strength">Short game carried the day: 7 of 8 graded A or B.</li>
-        <li className="recap-item cost">Approaches cost the most: 4 Costly shots, 3 of them short.</li>
-        <li className="recap-item trend">Back nine was cleaner than the front.</li>
+        <ArtCard kind="strength">Short game carried the day: 7 of 8 graded A or B.</ArtCard>
+        <ArtCard kind="cost">Approaches cost the most: 4 Costly shots, 3 of them short.</ArtCard>
+        <ArtCard kind="trend">Back nine was cleaner than the front.</ArtCard>
       </ul>
     </div>
   )

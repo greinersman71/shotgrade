@@ -7,9 +7,11 @@ export function InfoSheet({ title, close = 'Got It', onClose, children }: { titl
       <div className="sheet info-sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <h3>{title}</h3>
         {children}
-        <button className="btn primary wide" onClick={onClose}>
-          {close}
-        </button>
+        <div className="info-sheet-foot">
+          <button className="btn primary wide" onClick={onClose}>
+            {close}
+          </button>
+        </div>
       </div>
     </div>
   )

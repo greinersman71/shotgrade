@@ -27,7 +27,7 @@ const FEATURES: Feature[] = [
   { id: stepId('grade'), name: 'Grade Each Shot', blurb: 'A to D in about two seconds' },
   { id: stepId('miss'), name: 'Miss Reasons', blurb: 'why a C or D went wrong' },
   { id: stepId('hole'), name: 'Hole Review', blurb: 'fairway, green in regulation and putts' },
-  { id: stepId('report'), name: 'Round Report and Recap', blurb: 'your Potential Score, your #1 priority and what drove your score, plus Trends' },
+  { id: stepId('report'), name: 'Round Report and Recap', blurb: 'your Potential Score, your #1 priority, what drove your score and the shots behind it, plus Trends' },
   { id: stepId('practice'), name: 'Practice', blurb: 'what to work on, with a routine built from your rounds and a score for every drill' },
   { id: 'howto-index', name: 'ShotGrade Index', blurb: 'an unofficial handicap estimate' },
   { id: 'howto-friends', name: 'Friends', blurb: 'share your index and rounds with golfers you choose' },
@@ -75,6 +75,25 @@ function PotentialDetails() {
         <strong>Your #1 Priority.</strong> The part of your game that showed up on the most of those holes. It needs at least two
         holes, so a cleaner round may not have one. Recovery shots are left out, because they start with a miss somewhere
         else. It covers one round, while Practice looks at your last 5, so the two can differ.
+      </p>
+    </>
+  )
+}
+
+/** What opens from a recap card, a score bar or the #1 priority. */
+function BreakdownDetails() {
+  return (
+    <>
+      <p className="small">
+        <strong>The Shots Behind a Stat.</strong> Tap any <strong>Round Recap</strong> card, any bar under{' '}
+        <strong>What Drove the Score?</strong>, or <strong>See the Shots</strong> on your #1 Priority. You'll see the pattern
+        first, such as how many misses were short, then the holes. The shots that matter stay bright and the rest of the
+        hole is faded. It opens on what cost you; tap <strong>A and B</strong> for your good shots.
+      </p>
+      <p className="small">
+        Putting opens on your three-putts, even if you graded each putt well. Short Game opens on the missed greens where you
+        didn't save par, which shows whether it was the chip or the putts. That part uses the green in regulation you marked
+        on each hole.
       </p>
     </>
   )
@@ -210,6 +229,7 @@ export function HowTo({ onOpenApp }: { onOpenApp: () => void }) {
           {s.id === 'report' && (
             <>
               <PotentialDetails />
+              <BreakdownDetails />
               <EditDetails />
             </>
           )}
