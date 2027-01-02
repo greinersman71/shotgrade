@@ -99,8 +99,9 @@ function strengthDetail(c: Category, seg: SegmentStats, st: RoundStats, holes: H
   }
 }
 
-function strengths(st: RoundStats, holes: HoleRecord[]): Insight[] {
+function strengths(st: RoundStats, holes: HoleRecord[], priority?: Category): Insight[] {
   const ok = (c: Category) => {
+    if (c === priority) return false
     const seg = st.byCategory[c]
     if (seg.graded < MIN_SHOTS || (seg.qualityPct ?? 0) < STRENGTH_PCT) return false
     if (c === 'P' && puttingIsCostly(st)) return false
@@ -157,7 +158,7 @@ function puttingCost(st: RoundStats): Insight | null {
 }
 
 /** The graded category with the most poor shots, weighting costly (D) shots double. */
-function categoryLeak(st: RoundStats, taken: Set<Category>): Insight | null {
+function categoryLeak(st: RoundStats, taken: Set<Category>, priority?: Category): Insight | null {
   const cands = (['T', 'A', 'S', 'P'] as Category[]).filter(
     (c) => !taken.has(c) && st.byCategory[c].graded >= MIN_SHOTS && (st.byCategory[c].qualityPct ?? 100) < LEAK_PCT,
   )
@@ -170,7 +171,7 @@ function categoryLeak(st: RoundStats, taken: Set<Category>): Insight | null {
   return {
     kind: 'cost',
     id: `cost-${c}`,
-    title: `${CAT_TITLE[c]} ${c === 'T' ? 'were' : 'was'} the biggest leak`,
+    title: `${CAT_TITLE[c]} ${c === 'T' ? 'were' : 'was'} ${priority ? 'a leak too' : 'the biggest leak'}`,
     detail: `${poor} of ${seg.graded} ${CAT_PLURAL[c]} graded C or D${costly}.`,
   }
 }
@@ -239,10 +240,11 @@ function stretchTrend(holes: HoleRecord[]): Insight | null {
 
 /**
  * Recap for a round. Pass `name` for a friend's round, so the insights speak about them
- * ("Putting was Mike's MVP") instead of to you.
+ * ("Putting was Mike's MVP") instead of to you. Pass `priority` when the report shows a #1 priority
+ * above the recap: that part of the game is then neither repeated nor praised here.
  */
-export function buildRecap(round: Pick<Round, 'holes'>, name?: string): Insight[] {
-  const insights = recapInsights(round)
+export function buildRecap(round: Pick<Round, 'holes'>, name?: string, priority?: Category): Insight[] {
+  const insights = recapInsights(round, priority)
   return name ? insights.map((x) => ({ ...x, title: aboutFriend(x.title, name), detail: aboutFriend(x.detail, name) })) : insights
 }
 
@@ -251,21 +253,22 @@ export function aboutFriend(text: string, name: string): string {
   return text.replace(/\byour\b/gi, `${name}'s`).replace(/\byou\b/gi, name)
 }
 
-function recapInsights(round: Pick<Round, 'holes'>): Insight[] {
+function recapInsights(round: Pick<Round, 'holes'>, priority?: Category): Insight[] {
   const holes = playedHoles(round)
   const st = computeRoundStats(round)
   if (st.overall.graded < 10) return []
 
-  const good = strengths(st, holes)
+  const good = strengths(st, holes, priority)
   const taken = new Set(good.map((g) => g.id.replace('strength-', '') as Category))
+  if (priority) taken.add(priority)
 
   const costs: Insight[] = []
   const add = (x: Insight | null) => x && costs.push(x)
   add(parTypeCost(holes, st))
-  const putt = puttingCost(st)
+  const putt = priority === 'P' ? null : puttingCost(st)
   add(putt)
   if (putt) taken.add('P')
-  add(categoryLeak(st, taken))
+  add(categoryLeak(st, taken, priority))
   add(penaltyCost(st))
   costs.push(...stretchCosts(st))
 

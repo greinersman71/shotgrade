@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../data/db'
 import { computeRoundStats, type SegmentStats } from '../domain/stats'
 import { buildRecap } from '../domain/recap'
+import { potentialScore, roundPriority } from '../domain/potential'
 import type { Category, Grade, Miss, Round } from '../domain/types'
 import { CATEGORY_LABEL, MISS_LABEL } from '../domain/types'
 import { eventCode } from '../domain/codes'
@@ -12,6 +13,7 @@ import { DeleteRound } from './DeleteRound'
 import { BrandBlock } from './Brand'
 import { fmtDate, fmtPct, fmtToPar } from './format'
 import { TopBar } from './NewRound'
+import { PotentialCard, PriorityCard } from './PotentialCards'
 import { ReportIndex } from './ReportIndex'
 import { FORMAT_INFO, groupView, strokesText } from '../domain/group'
 import { fmtIndex } from './useIndex'
@@ -56,7 +58,9 @@ export function ReportBody({ round, go, friend, sample, back }: { round: Round; 
   const roundId = round.id
   const s = computeRoundStats(round)
   const cats = (['T', 'A', 'S', 'R', 'P'] as Category[]).filter((c) => s.byCategory[c].graded > 0)
-  const recap = buildRecap(round, friend?.name)
+  const potential = potentialScore(round)
+  const priority = roundPriority(round)
+  const recap = buildRecap(round, friend?.name, priority?.area)
   const misses = (Object.entries(s.misses) as [Miss, number][]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1])
   const maxMiss = Math.max(1, ...misses.map(([, n]) => n))
   const base = `ShotGrade_${round.date}_${round.course.name.replace(/\W+/g, '_')}`
@@ -106,6 +110,16 @@ export function ReportBody({ round, go, friend, sample, back }: { round: Round; 
           </div>
         )}
       </section>
+
+      {potential && <PotentialCard potential={potential} par={s.par} name={friend?.name} />}
+      {potential && priority && (
+        <PriorityCard
+          priority={priority}
+          of={potential.holes.length}
+          name={friend?.name}
+          onPractice={friend || sample ? undefined : () => go({ name: 'practice' })}
+        />
+      )}
 
       <GroupSummary round={round} gross={s.gross} go={friend ? undefined : go} />
 
