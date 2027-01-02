@@ -626,6 +626,42 @@ describe.skipIf(!enabled)('cloud database: feedback limits', () => {
   })
 })
 
+describe.skipIf(!enabled)('cloud database: starting on hole 10', () => {
+  const PAL = '33333333-3333-3333-3333-333333333333'
+  const game = (holeCount: number) =>
+    as(GARY, `select public.create_game('match', '{"holeCount": ${holeCount}, "startHole": 1, "allowance": 100}', 'r-ten', 0, '[{"id": "${PAL}", "strokes": 0}]');`)
+  const move = (uid: string, m: string, to: number) => as(uid, `select public.set_match_start('${m}', ${to});`)
+  const setup = (m: string) => JSON.parse(as(PAL, `select public.match_state('${m}') -> 'setup';`))
+
+  it('keeps the starting hole with the round', () => {
+    const r = { ...buildRound001(), id: 'from-ten', startHole: 10 as const, updatedAt: '2027-01-02T10:00:00.000Z' }
+    expect(saveRound(GARY, r)).toBe('t')
+    const back = () => (roundsSince(GARY) as Round[]).find((x) => x.id === 'from-ten')
+    expect(back()).toEqual(r)
+    expect(JSON.parse(admin(`select public.round_json('${GARY}', 'from-ten');`))).toEqual(r)
+    const { startHole: _, ...one } = { ...r, updatedAt: '2027-01-02T11:00:00.000Z' }
+    expect(saveRound(GARY, one)).toBe('t')
+    expect(back()).toEqual(one)
+  })
+
+  it('lets only the host move the group, until someone finishes a hole', () => {
+    const m = game(18)
+    expect(fails(() => move(PAL, m, 10))).toMatch(/Only the golfer who set up/)
+    expect(fails(() => move(GARY, m, 5))).toMatch(/hole 1 or 10/)
+    move(GARY, m, 10)
+    expect(setup(m)).toEqual({ holeCount: 18, startHole: 10, allowance: 100 })
+    as(PAL, `select public.respond_match('${m}', true, 'r-pal');`)
+    move(GARY, m, 1)
+    move(GARY, m, 10)
+    as(PAL, `select public.post_scores('${m}', '[{"hole": 10, "gross": 4}]');`)
+    expect(fails(() => move(GARY, m, 1))).toMatch(/already finished a hole/)
+    expect(setup(m).startHole).toBe(10)
+    as(GARY, `select public.cancel_match('${m}');`)
+    expect(fails(() => move(GARY, game(9), 10))).toMatch(/18-hole game/)
+    expect(fails(() => admin(`set role anon; select public.set_match_start('${m}', 1);`))).toMatch(/permission denied/)
+  })
+})
+
 describe.skipIf(!enabled)('cloud database: sign-in and match privacy', () => {
   const PAL = '33333333-3333-3333-3333-333333333333'
   const seen = (m: string) => as(PAL, `select coalesce(public.match_opponent_round('${m}') ->> 'id', 'none');`)

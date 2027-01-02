@@ -1,6 +1,6 @@
 import type { StatSubject } from './breakdown'
 import type { Category, HoleRecord, Round, ShotEvent } from './types'
-import { holeScore, penaltyStrokes, shots } from './holeLogic'
+import { holeScore, inPlayOrder, penaltyStrokes, shots } from './holeLogic'
 import { computeRoundStats, playedHoles, segment, type RoundStats, type SegmentStats } from './stats'
 
 /**
@@ -55,7 +55,11 @@ const threePutts = (n: number) => (n === 0 ? 'no three-putts' : plural(n, 'three
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 const holesTitle = (from: number, to: number) => cap(holesLabel(from, to))
-const span = (from: number, to: number) => ({ label: holesTitle(from, to), holes: Array.from({ length: to - from + 1 }, (_, i) => from + i) })
+/** A stretch can run on from 18 to 1 when the round started on 10. */
+const span = (from: number, to: number) => ({
+  label: holesTitle(from, to),
+  holes: Array.from({ length: to - from + 1 + (to < from ? 18 : 0) }, (_, i) => ((from + i - 1) % 18) + 1),
+})
 
 const isPoor = (s: ShotEvent) => s.grade === 'C' || s.grade === 'D'
 const isGood = (s: ShotEvent) => s.grade === 'A' || s.grade === 'B'
@@ -232,16 +236,16 @@ function nineTrend(holes: HoleRecord[]): Insight | null {
     kind: 'trend',
     id: `trend-clean-${clean}`,
     title: `No costly shots on the ${clean} nine`,
-    detail: `Zero D shots on holes ${clean === 'front' ? '1–9' : '10–18'}, after ${NUM_WORDS[other] ?? other} on the ${clean === 'front' ? 'back' : 'front'}.`,
+    detail: `Zero D shots on holes ${clean === 'front' ? '1–9' : '10–18'}, against ${NUM_WORDS[other] ?? other} on the ${clean === 'front' ? 'back' : 'front'}.`,
     about: { title: 'Costly Shots by Nine', groups: clean === 'front' ? nines : nines.reverse() },
   }
 }
 
 /** Best and worst stretch of the round (thirds: 6 holes on 18, 3 on 9), when the gap is real. */
-function stretchTrend(holes: HoleRecord[]): Insight | null {
+function stretchTrend(holes: HoleRecord[], startHole?: 10): Insight | null {
   if (holes.length < 9) return null
   const size = holes.length >= 18 ? 6 : 3
-  const sorted = [...holes].sort((a, b) => a.number - b.number)
+  const sorted = inPlayOrder([...holes].sort((a, b) => a.number - b.number), startHole)
   const parts: { from: number; to: number; seg: SegmentStats; over: number }[] = []
   for (let i = 0; i + size <= sorted.length; i += size) {
     const hs = sorted.slice(i, i + size)
@@ -271,7 +275,7 @@ function stretchTrend(holes: HoleRecord[]): Insight | null {
  * ("Putting was Mike's MVP") instead of to you. Pass `priority` when the report shows a #1 priority
  * above the recap: that part of the game is then neither repeated nor praised here.
  */
-export function buildRecap(round: Pick<Round, 'holes'>, name?: string, priority?: Category): Insight[] {
+export function buildRecap(round: Pick<Round, 'holes' | 'startHole'>, name?: string, priority?: Category): Insight[] {
   const insights = recapInsights(round, priority)
   return name ? insights.map((x) => ({ ...x, title: aboutFriend(x.title, name), detail: aboutFriend(x.detail, name) })) : insights
 }
@@ -281,7 +285,7 @@ export function aboutFriend(text: string, name: string): string {
   return text.replace(/\byour\b/gi, `${name}'s`).replace(/\byou\b/gi, name)
 }
 
-function recapInsights(round: Pick<Round, 'holes'>, priority?: Category): Insight[] {
+function recapInsights(round: Pick<Round, 'holes' | 'startHole'>, priority?: Category): Insight[] {
   const holes = playedHoles(round)
   const st = computeRoundStats(round)
   if (st.overall.graded < 10) return []
@@ -300,7 +304,7 @@ function recapInsights(round: Pick<Round, 'holes'>, priority?: Category): Insigh
   add(penaltyCost(holes, st))
   costs.push(...stretchCosts(st))
 
-  const trendsOut = [nineTrend(holes), stretchTrend(holes)].filter((x): x is Insight => x !== null)
+  const trendsOut = [nineTrend(holes), stretchTrend(holes, round.startHole)].filter((x): x is Insight => x !== null)
 
   return [...good, ...costs.slice(0, MAX_COSTS), ...trendsOut.slice(0, MAX_TRENDS)]
 }

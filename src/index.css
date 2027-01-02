@@ -518,3 +518,7 @@ button.cat-row { display: block; width: 100%; background: none; border: 0; paddi
 .info-sheet .filter-chips { margin: 12px 0 4px; gap: 5px; }
 .info-sheet .filter-chips button { padding: 6px 9px; }
 .chip.faded { opacity: 0.28; }
+
+/* Starting on hole 10 */
+.start-line { margin: 2px 0 8px; }
+.hole-head .start-line { margin: 2px 0 0; }

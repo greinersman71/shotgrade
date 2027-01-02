@@ -60,6 +60,8 @@ export function NewRound({ go }: { go: (v: View) => void }) {
   const selected = teeFor(selectedGroup)
   const idx = useIndexSummary()
   const [holes, setHoles] = useState<Holes>('18')
+  /** Sent off the back nine: play 10-18, then 1-9. Only asked for, never required. */
+  const [offTen, setOffTen] = useState(false)
   const [date, setDate] = useState(today())
   const [temperature, setTemperature] = useState('')
   const [wind, setWind] = useState('')
@@ -83,7 +85,7 @@ export function NewRound({ go }: { go: (v: View) => void }) {
   useFillTees(selected, signedIn)
   const nineOnly = selected.holes.length < 18
   const holeCount = nineOnly || holes !== '18' ? 9 : 18
-  const startHole = !nineOnly && holes === 'back' ? 10 : 1
+  const startHole = !nineOnly && (holes === 'back' || (holes === '18' && offTen)) ? 10 : 1
   const tees = teeChoices(selected, saved)
   const myTee = tees.find((t) => t.name === selected.tee) ?? null
   const groupDraft = draft ? withCourseTees(draft, tees, myTee) : EMPTY_DRAFT
@@ -426,6 +428,14 @@ export function NewRound({ go }: { go: (v: View) => void }) {
           ))
         )}
       </div>
+      {holeCount === 18 && (
+        <p className="muted small start-line">
+          Starting on <strong className={offTen ? 'ink' : ''}>Hole {startHole}</strong> ·{' '}
+          <button className="link" onClick={() => setOffTen(!offTen)}>
+            Change
+          </button>
+        </p>
+      )}
 
       {teeOff(teeOffLabel)}
 

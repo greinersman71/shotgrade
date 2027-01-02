@@ -285,6 +285,11 @@ export function HowTo({ onOpenApp }: { onOpenApp: () => void }) {
           the rest. Date and conditions are tucked under <strong>Date and Conditions</strong>.
         </p>
         <p className="small">
+          <strong>Starting on Hole 10.</strong> Sent off the back nine? With 18 holes picked, tap <strong>Change</strong> next
+          to <strong>Starting on Hole 1</strong>. If you only find out on the tee, tap <strong>Starting on 10?</strong> on hole 1
+          before your first shot. You play 10 to 18, then 1 to 9. Your scorecard still reads 1 to 18.
+        </p>
+        <p className="small">
           Playing with friends or guests? Tap <strong>Playing With Others?</strong> and go through three short steps:{' '}
           <strong>Who</strong> (up to three friends or guests; friends you played with last are at the top),{' '}
           <strong>Game</strong> (it starts on the game you played last) and <strong>Tees and Strokes</strong>. A friend
@@ -323,6 +328,10 @@ export function HowTo({ onOpenApp }: { onOpenApp: () => void }) {
           You each grade your own shots as usual. When either of you finishes a hole, its score goes to the match
           scoreboard on both phones (with no signal it waits and goes when you have some). The bar at the top of each
           hole shows where the match stands; tap it for the full board, hole by hole, with handicap strokes marked.
+        </p>
+        <p className="small">
+          Whoever sets up a live game picks the starting hole for everyone. They can still switch between 1 and 10 until they
+          grade their first shot or anyone finishes a hole. Switching needs signal, and the other phones follow.
         </p>
         <p className="small">
           When the match is over, the <strong>Why You Won</strong> card compares both golfers' grades: which part of

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { ago, lastUpdate, matchStanding, type MatchState } from './match'
+import { ago, lastUpdate, matchStanding, startToFollow, type MatchState } from './match'
 import { RGA_BLUE } from './presets'
+import { createRound } from './roundOps'
 
 const BLUE = { name: 'Blue', rating: 67.5, slope: 119, par: 71 }
 const G = 'gary'
@@ -70,5 +71,30 @@ describe('match play standing', () => {
     expect(lastUpdate(m, M)).toMatchObject({ hole: 1, count: 1 })
     expect(ago('2026-12-21T12:00:00.000Z', Date.parse('2026-12-21T12:04:10.000Z'))).toBe('4 min ago')
     expect(ago('2026-12-21T12:00:00.000Z', Date.parse('2026-12-21T12:00:20.000Z'))).toBe('just now')
+  })
+})
+
+describe('a match that starts on hole 10', () => {
+  const ORDER = [10, 11, 12, 13, 14, 15, 16, 17, 18, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  const from10 = (mike: number[]): MatchState => {
+    const m = match({ g: 0, m: 0 }, mike.flatMap((x, i): [string, number, number][] => [[G, ORDER[i], 4], [M, ORDER[i], x]]))
+    return { ...m, setup: { ...m.setup, startHole: 10 } }
+  }
+
+  it('counts holes left, not hole numbers', () => {
+    const st = matchStanding(from10([5, 5, 5, ...Array(13).fill(4)]), G, 'Mike')
+    expect(st.holes.map((h) => h.number)).toEqual(ORDER)
+    expect(st).toMatchObject({ up: 3, thru: 16, remaining: 2, decided: true, result: 'You win 3 & 2' })
+    expect(matchStanding(from10([5, 5, ...Array(7).fill(4)]), G, 'Mike').text).toBe("You're 2 UP thru 9")
+  })
+
+  it('tells a phone to follow when the host moves the group', () => {
+    const m = from10([])
+    const r = createRound(RGA_BLUE, { holeCount: 18, date: '2027-01-02' })
+    expect(startToFollow(r, m)).toBe(10)
+    expect(startToFollow({ ...r, startHole: 10 }, m)).toBeNull()
+    expect(startToFollow({ ...r, startHole: 10 }, { ...m, setup: { ...m.setup, startHole: 1 } })).toBe(1)
+    expect(startToFollow(r, { ...m, status: 'cancelled' })).toBeNull()
+    expect(startToFollow({ ...r, status: 'complete' }, m)).toBeNull()
   })
 })

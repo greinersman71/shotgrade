@@ -409,7 +409,7 @@ export function StrokesStep({
   return (
     <>
       <p className="small group-summary">
-        <strong>{FORMAT_INFO[draft.format].label}</strong> with {othersText(draft)} at {course.name}, {holeCount === 18 ? '18 holes' : startHole === 1 ? 'front nine' : 'back nine'}
+        <strong>{FORMAT_INFO[draft.format].label}</strong> with {othersText(draft)} at {course.name}, {holeCount === 18 ? (startHole === 10 ? '18 holes, starting on Hole 10' : '18 holes') : startHole === 1 ? 'front nine' : 'back nine'}
       </p>
       {group ? (
         <table className="audit strokes-table">

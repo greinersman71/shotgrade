@@ -72,3 +72,9 @@ export function missingReasons(h: Pick<HoleRecord, 'events'>): ShotEvent[] {
 export function missNeedsPenaltyConfirm(miss: Miss | null): boolean {
   return miss === 'X'
 }
+
+/** Holes in the order they're played: as on the card, or 10-18 then 1-9 when starting on 10. */
+export function inPlayOrder<T extends { number: number }>(holes: T[], startHole: 1 | 10 = 1): T[] {
+  if (startHole === 1) return holes
+  return [...holes.filter((h) => h.number >= startHole), ...holes.filter((h) => h.number < startHole)]
+}

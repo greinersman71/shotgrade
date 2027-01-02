@@ -6,6 +6,7 @@ import { db, deleteRound, saveRound } from '../data/db'
 import {
   canAnswer,
   cancelMatch,
+  type LiveMatch,
   incomingInvites,
   markScoresSent,
   opponentRound,
@@ -184,7 +185,7 @@ export function MatchInvite({ matchId, go }: { matchId: string; go: (v: View) =>
       <div className="card">
         <div className="card-title">{s.course.name}</div>
         <div className="muted small">
-          {s.holeCount === 18 ? '18 holes' : s.startHole === 1 ? 'Front nine' : 'Back nine'} · {stroke ? 'Stroke' : 'Match'} play at {s.allowance}%
+          {s.holeCount === 18 ? (s.startHole === 10 ? '18 holes, starting on Hole 10' : '18 holes') : s.startHole === 1 ? 'Front nine' : 'Back nine'} · {stroke ? 'Stroke' : 'Match'} play at {s.allowance}%
           {stroke && match.status === 'active' && ' · already under way'}
         </div>
       </div>
@@ -259,10 +260,10 @@ export function MatchInvite({ matchId, go }: { matchId: string; go: (v: View) =>
 // ---------------------------------------------------------------------------
 
 /** The small match line on the hole screen; tap for the full scoreboard. */
-export function MatchStrip({ round, go }: { round: Round; go: (v: View) => void }) {
+export function MatchStrip({ round, live, go }: { round: Round; live: LiveMatch; go: (v: View) => void }) {
   const userId = useSession()?.user.id
   const matchId = round.group?.match?.id
-  const { match, loadedAt, error } = useLiveMatch(matchId)
+  const { match, loadedAt, error } = live
   const [, tick] = useState(0)
   useEffect(() => {
     const t = setInterval(() => tick((n) => n + 1), 30_000)

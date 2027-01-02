@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, saveRound, type Settings } from '../data/db'
 import type { Category, Grade, HoleRecord, Miss, Round, ShotEvent } from '../domain/types'
@@ -7,6 +7,7 @@ import {
   availableCategories,
   canSkipMiss,
   holeScore,
+  inPlayOrder,
   missingReasons,
   unsetHoleStats,
   putts,
@@ -22,6 +23,9 @@ import { fmtDate, fmtToPar, today } from './format'
 import { TopBar } from './NewRound'
 import { ErrorBoundary } from './ErrorBoundary'
 import { MatchStrip } from './Match'
+import { useSession } from '../data/cloud'
+import { setMatchStart, useLiveMatch, type LiveMatch } from '../data/matches'
+import { startToFollow } from '../domain/match'
 import type { View } from '../App'
 
 type Sheet =
@@ -52,6 +56,8 @@ function PlayInner({ round, settings, go }: { round: Round; settings: Settings; 
   const stats = useMemo(() => computeRoundStats(round), [round])
   const gv = useMemo(() => groupView(round), [round])
   const thru = useMemo(() => computeRoundStats({ holes: round.holes.filter((h) => h.completed) }), [round])
+  const live = useLiveMatch(round.group?.match?.id)
+  useFollowStart(round, live)
   const commit = (r: Round) => saveRound(r)
   const toast = (t: string) => {
     setFlash(t)
@@ -74,7 +80,7 @@ function PlayInner({ round, settings, go }: { round: Round; settings: Settings; 
     setSheet({ kind: 'review' })
   }
 
-  const isLast = round.holes[round.holes.length - 1].number === hole.number
+  const isLast = inPlayOrder(round.holes, round.startHole)[round.holes.length - 1].number === hole.number
   // A finished round reopened from its report: edits save as you go and the report updates.
   const editing = round.status === 'complete'
   const toReport = () => go({ name: 'report', roundId: round.id })
@@ -114,7 +120,7 @@ function PlayInner({ round, settings, go }: { round: Round; settings: Settings; 
       )}
 
       <ErrorBoundary>
-        <MatchStrip round={round} go={go} />
+        <MatchStrip round={round} live={live} go={go} />
       </ErrorBoundary>
       <HoleStrip round={round} myStrokes={gv?.rows[0].byHole ?? null} onPick={(n) => commit(ops.goToHole(round, n))} />
 
@@ -130,6 +136,7 @@ function PlayInner({ round, settings, go }: { round: Round; settings: Settings; 
             })()}
           </div>
           {gv && <HoleStrokes gv={gv} hole={hole.number} />}
+          <StartHole round={round} live={live} />
         </div>
         <div className="hole-score">
           <div className="score-big">{holeScore(hole)}</div>
@@ -283,6 +290,64 @@ function PlayInner({ round, settings, go }: { round: Round; settings: Settings; 
   )
 }
 
+/** In a live game the host's starting hole is the group's: when it changes, this phone's round follows. */
+function useFollowStart(round: Round, { match }: LiveMatch) {
+  const start = match ? startToFollow(round, match) : null
+  useEffect(() => {
+    if (!match || start === null) return
+    // Read the round again inside the transaction, so a shot tapped meanwhile is never lost.
+    void db.transaction('rw', db.rounds, db.outbox, async () => {
+      const r = await db.rounds.get(round.id)
+      if (r && startToFollow(r, match) === start) await saveRound(ops.setStartHole(r, start))
+    })
+  }, [match, round.id, start])
+}
+
+/**
+ * For a group the starter sends off the back nine: "Starting on 10?" on hole 1, gone after the first
+ * shot. In a live game only the host can change it, until someone finishes a hole.
+ */
+function StartHole({ round, live }: { round: Round; live: LiveMatch }) {
+  const userId = useSession()?.user.id
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const onTen = round.startHole === 10
+  const inGame = !!round.group?.match && live.match?.status !== 'cancelled'
+  if (inGame && live.match && live.match.createdBy !== userId) {
+    const host = live.match.players.find((p) => p.playerId === live.match!.createdBy)?.name
+    const started = round.holes.some((h) => h.completed)
+    return onTen && !started && round.status === 'in_progress' ? <div className="start-line muted small">{host} set the group to start on Hole 10</div> : null
+  }
+  if (!ops.canChangeStart(round) || round.currentHole !== (onTen ? 10 : 1)) return null
+  if (inGame && (!live.match || live.match.scores.length > 0)) return null
+
+  const change = async () => {
+    const to = onTen ? 1 : 10
+    setErr(null)
+    if (!inGame) {
+      await saveRound(ops.setStartHole(round, to))
+      return
+    }
+    setBusy(true)
+    try {
+      await setMatchStart(live.match!.id, to)
+      live.reload() // every phone, this one included, then follows the game's starting hole
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e))
+    }
+    setBusy(false)
+  }
+  return (
+    <div className="start-line small">
+      {onTen && <span className="muted">{inGame ? 'Group starting' : 'Starting'} on Hole 10 · </span>}
+      <button className="link" disabled={busy} onClick={change}>
+        {onTen ? 'Change' : 'Starting on 10?'}
+      </button>
+      {err && <div className="error">{err}</div>}
+    </div>
+  )
+}
+
 /** Who gets a stroke on this hole, for a round played with a group. */
 function HoleStrokes({ gv, hole }: { gv: GroupView; hole: number }) {
   if (!gv.hasHoleHandicaps) {
@@ -310,9 +375,16 @@ function HoleStrokes({ gv, hole }: { gv: GroupView; hole: number }) {
 }
 
 function HoleStrip({ round, myStrokes, onPick }: { round: Round; myStrokes: Map<number, number> | null; onPick: (n: number) => void }) {
+  const strip = useRef<HTMLDivElement>(null)
+  // Keep the hole you're on in view: hole 1 sits tenth in the row when you start on 10.
+  useEffect(() => {
+    const row = strip.current
+    const on = row?.querySelector<HTMLElement>('.strip-h.on')
+    if (row && on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2
+  }, [round.currentHole, round.startHole])
   return (
-    <div className="strip">
-      {round.holes.map((h) => {
+    <div className="strip" ref={strip}>
+      {inPlayOrder(round.holes, round.startHole).map((h) => {
         const sc = holeScore(h)
         const rel = sc - h.par
         return (
