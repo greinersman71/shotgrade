@@ -7,6 +7,7 @@ import { fmtDate } from './format'
 import { cloudConfigured, deleteAccount, isValidCode, sendCode, signOut, useIsAdmin, useIsFree, useSession, verifyCode } from '../data/cloud'
 import { clearFriendsCache } from '../data/friends'
 import { clearMatchesCache } from '../data/matches'
+import { joinWithCard } from '../data/card'
 import { PRIVACY_HASH } from './Privacy'
 import { clearCachedName, MAX_NAME, saveDisplayName, useDisplayName } from '../data/profile'
 
@@ -70,8 +71,11 @@ export function Account() {
   )
 }
 
-/** Sign in with an emailed code. Accounts are invite-only; the server enforces that. */
-export function SignInForm() {
+/**
+ * Sign in with an emailed code. Accounts are invite-only; the server enforces that.
+ * With a card's code, a golfer who has no invite is added first, so the same two steps sign them up.
+ */
+export function SignInForm({ card }: { card?: string }) {
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [step, setStep] = useState<'email' | 'code'>('email')
@@ -92,12 +96,17 @@ export function SignInForm() {
 
   return (
     <>
-      <p className="muted small">ShotGrade accounts are invite-only. Sign in with the email you were invited with.</p>
+      {!card ? (
+        <p className="muted small">ShotGrade accounts are invite-only. Use the email you joined or were invited with.</p>
+      ) : (
+        step === 'email' && <p className="center">Type your email and we'll send you a code. That's all you need.</p>
+      )}
       {step === 'email' ? (
         <form
           onSubmit={(e) => {
             e.preventDefault()
             run(async () => {
+              if (card) await joinWithCard(card, email)
               await sendCode(email)
               setStep('code')
             })
@@ -117,7 +126,7 @@ export function SignInForm() {
             />
           </label>
           <button className="btn primary wide" type="submit" disabled={busy || !email.includes('@')}>
-            {busy ? 'Sending…' : 'Email Me a Sign-In Code'}
+            {busy ? 'Sending…' : card ? 'Email Me a Code' : 'Email Me a Sign-In Code'}
           </button>
         </form>
       ) : (

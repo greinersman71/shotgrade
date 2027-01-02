@@ -19,6 +19,8 @@ import { HOW_TO_HASH } from './ui/tutorial'
 import { Privacy, PRIVACY_HASH } from './ui/Privacy'
 import { SampleRound, SAMPLE_HASH } from './ui/SampleRound'
 import { Welcome } from './ui/Welcome'
+import { CardJoin, CardWelcome } from './ui/CardJoin'
+import { cardCode, cardHash } from './data/card'
 import type { PracticeArea } from './domain/drills'
 import { cloud, supabaseApi, useSession, useSignedIn } from './data/cloud'
 import { needsAccountStep } from './data/sync'
@@ -77,10 +79,15 @@ export default function App() {
   const [page, setPage] = useState(() => publicPage(location.hash))
   /** The policy was opened from the How-To Guide, so Back returns there. */
   const [fromGuide, setFromGuide] = useState(false)
+  /** The code from a scanned ShotGrade card. Kept while the golfer looks at a public page, so Back returns to signing up. */
+  const [card, setCard] = useState(() => cardCode(location.hash))
+  /** Just signed up from a card: show how to install the app first. */
+  const [joined, setJoined] = useState(false)
   const [tour, setTour] = useState(() => !walkthroughSeen())
   useEffect(() => {
     const onHash = (e: HashChangeEvent) => {
       setPage(publicPage(location.hash))
+      setCard((c) => cardCode(location.hash) ?? c)
       setFromGuide(publicPage(new URL(e.oldURL).hash) === 'how-to')
       window.scrollTo(0, 0)
     }
@@ -101,12 +108,18 @@ export default function App() {
       return
     }
     setSigningIn(false)
+    if (card) {
+      // Signed up from a card, or already had an account and scanned one: either way the card has done its job.
+      setJoined(wasOut.current)
+      setCard(null)
+      if (cardCode(location.hash)) history.replaceState(null, '', location.pathname + location.search)
+    }
     if (!wasOut.current || !userId) return
     wasOut.current = false
     void needsAccountStep(userId).then((yes) => {
       if (yes) setView({ name: 'settings', section: 'account' })
     })
-  }, [signedIn, userId])
+  }, [signedIn, userId, card])
 
   useEffect(() => {
     requestPersistentStorage()
@@ -141,6 +154,17 @@ export default function App() {
                 }
           }
         />
+      ) : !signedIn && card ? (
+        <CardJoin
+          code={card}
+          onSignIn={() => {
+            setCard(null)
+            setSigningIn(true)
+            history.replaceState(null, '', location.pathname + location.search)
+          }}
+        />
+      ) : signedIn && joined ? (
+        <CardWelcome onDone={() => setJoined(false)} />
       ) : !signedIn ? (
         <Welcome signingIn={signingIn} setSigningIn={setSigningIn} />
       ) : (
@@ -160,12 +184,12 @@ export default function App() {
       )}
       {userId && <IndexSnapshotSync userId={userId} />}
       {userId && <MatchScoreSync userId={userId} />}
-      {tour && !page && signedIn && <Walkthrough onClose={() => setTour(false)} />}
+      {tour && !page && signedIn && !joined && !card && <Walkthrough onClose={() => setTour(false)} />}
     </>
   )
 
   function openApp() {
-    history.replaceState(null, '', location.pathname + location.search)
+    history.replaceState(null, '', location.pathname + location.search + (card && !signedIn ? cardHash(card) : ''))
     setPage(null)
     window.scrollTo(0, 0)
   }
