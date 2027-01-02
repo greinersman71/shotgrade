@@ -4,7 +4,8 @@
  * hole scores both phones have sent.
  */
 import { strokesByHole, type PlayerTee } from './group'
-import type { CourseSnapshot } from './types'
+import { inPlayOrder } from './holeLogic'
+import type { CourseSnapshot, Round } from './types'
 
 /** What the host's phone stores as the match setup (matches.setup). */
 export interface MatchSetup {
@@ -84,7 +85,17 @@ export interface MatchStanding {
 /** The holes a match is played over, in playing order. */
 export function matchHoles(setup: Pick<MatchSetup, 'course' | 'holeCount' | 'startHole'>) {
   const all = setup.course.holes
-  return setup.holeCount === 18 ? all : all.filter((h) => h.number >= setup.startHole && h.number < setup.startHole + 9)
+  return setup.holeCount === 18 ? inPlayOrder(all, setup.startHole) : all.filter((h) => h.number >= setup.startHole && h.number < setup.startHole + 9)
+}
+
+/**
+ * The starting hole this round should switch to because the host moved the group, or null when it
+ * already matches.
+ */
+export function startToFollow(round: Pick<Round, 'status' | 'holeCount' | 'startHole'>, m: Pick<MatchState, 'status' | 'setup'>): 1 | 10 | null {
+  if (round.status !== 'in_progress' || round.holeCount !== 18 || m.setup.holeCount !== 18 || m.status === 'cancelled') return null
+  const start = m.setup.startHole === 10 ? 10 : 1
+  return start === (round.startHole ?? 1) ? null : start
 }
 
 /** Final result text from one golfer's side. */

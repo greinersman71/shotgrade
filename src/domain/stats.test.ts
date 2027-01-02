@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { buildRound001 } from './round001'
 import { computeRoundStats, trends } from './stats'
-import { parseCode } from './codes'
+import { parseCode, parseSequence } from './codes'
+import { buildRecap } from './recap'
 import { suggestCategory, availableCategories, shouldPromptMiss, canSkipMiss } from './holeLogic'
 
 describe('Round 001 golden data', () => {
@@ -103,5 +104,25 @@ describe('GIR suggestion', () => {
     expect(suggestGir({ par: 4, events: parseSequence('TA AA PA PA') })).toBe('yes')
     expect(suggestGir({ par: 4, events: parseSequence('TA +1 AA PA') })).toBe('no')
     expect(suggestGir({ par: 4, events: parseSequence('TA AC') })).toBe('unknown')
+  })
+})
+
+describe('stretches when the round starts on 10', () => {
+  const bad = (numbers: number[], startHole?: 10) => {
+    const r = buildRound001()
+    const holes = r.holes.map((h) => ({ ...h, events: parseSequence(numbers.includes(h.number) ? 'TD AD AD AD PA PA PA' : 'TA AA PA PA') }))
+    return { ...r, holes, ...(startHole ? { startHole } : {}) }
+  }
+
+  it('runs on from 18 to 1, and never joins 9 to 10', () => {
+    expect(computeRoundStats(bad([17, 18, 1], 10)).criticalStretches).toMatchObject([{ from: 17, to: 1 }])
+    expect(computeRoundStats(bad([8, 9, 10], 10)).criticalStretches).toEqual([])
+    expect(computeRoundStats(bad([17, 18, 1])).criticalStretches).toEqual([])
+    expect(computeRoundStats(bad([8, 9, 10])).criticalStretches).toMatchObject([{ from: 8, to: 10 }])
+  })
+
+  it('opens the right holes from the recap', () => {
+    const x = buildRecap(bad([17, 18, 1], 10)).find((i) => i.id === 'cost-stretch-17')!
+    expect(x.about).toMatchObject({ groups: [{ holes: [17, 18, 1] }] })
   })
 })

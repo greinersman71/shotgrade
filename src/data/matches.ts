@@ -32,6 +32,13 @@ export const respondMatch = (matchId: string, accept: boolean, roundId: string |
 
 export const cancelMatch = (matchId: string) => rpc<void>('cancel_match', { m: matchId })
 
+/** The host moves the whole group to start on hole 1 or 10, before anyone has finished a hole. */
+export async function setMatchStart(matchId: string, startHole: 1 | 10, client: SupabaseClient = need()): Promise<void> {
+  const { error } = await client.rpc('set_match_start', { m: matchId, start_hole: startHole })
+  if (error)
+    throw new Error(/fetch|network|load failed/i.test(error.message) ? 'No connection. Moving the group needs signal; try again when you have some.' : error.message)
+}
+
 export const fetchMatch = (matchId: string) => rpc<MatchState | null>('match_state', { m: matchId })
 
 export const opponentRound = (matchId: string) => rpc<Round | null>('match_opponent_round', { m: matchId })

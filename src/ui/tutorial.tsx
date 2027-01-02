@@ -44,7 +44,7 @@ export const STEPS: TutorialStep[] = [
           its tees already picked, so on your own it's just <strong>Tee Off</strong>.
         </p>
         <p>
-          New course? <strong>Find a Course</strong> looks it up. Playing with friends or guests? Tap{' '}
+          New course? <strong>Find a Course</strong> looks it up. Sent off the back nine? Change the starting hole to 10. Playing with friends or guests? Tap{' '}
           <strong>Playing With Others?</strong> for strokes, a game and a live scoreboard.
         </p>
       </>

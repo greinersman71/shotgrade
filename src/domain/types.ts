@@ -99,6 +99,8 @@ export interface Round {
   date: string
   course: CourseSnapshot
   holeCount: 9 | 18
+  /** Set when an 18-hole round goes off the back nine: 10-18, then 1-9. Holes are still stored 1-18. */
+  startHole?: 10
   conditions?: Conditions
   rubricVersion: string
   status: 'in_progress' | 'complete'

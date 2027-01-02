@@ -1,7 +1,7 @@
 import type { Category, Conditions, CourseSnapshot, Grade, HoleEvent, HoleRecord, Miss, Round, YesNo } from './types'
 import { RUBRIC_VERSION } from './types'
 import { newId } from './ids'
-import { suggestGir } from './holeLogic'
+import { inPlayOrder, suggestGir } from './holeLogic'
 
 const now = () => new Date().toISOString()
 
@@ -21,10 +21,11 @@ export function createRound(
     date: opts.date,
     course,
     holeCount: opts.holeCount,
+    ...(opts.holeCount === 18 && start === 10 ? { startHole: start } : {}),
     conditions: opts.conditions,
     rubricVersion: RUBRIC_VERSION,
     status: 'in_progress',
-    currentHole: defs[0].number,
+    currentHole: inPlayOrder(defs, start)[0].number,
     holes: defs.map((h) => ({
       number: h.number,
       par: h.par,
@@ -76,9 +77,27 @@ export function prefillGir(r: Round, n: number): Round {
 
 export function completeHole(r: Round, n: number): Round {
   const done = mapHole(r, n, (h) => ({ ...h, completed: true }))
-  const idx = done.holes.findIndex((h) => h.number === n)
-  const next = done.holes[idx + 1]
+  const order = inPlayOrder(done.holes, done.startHole)
+  const next = order[order.findIndex((h) => h.number === n) + 1]
   return next ? { ...done, currentHole: next.number } : done
+}
+
+/** The starting hole can change only before the first shot, and only when playing all 18. */
+export const canChangeStart = (r: Round): boolean =>
+  r.status === 'in_progress' && r.holeCount === 18 && r.holes.every((h) => !h.events.length && !h.completed)
+
+/**
+ * Play from hole 1 or hole 10. Before the first shot this also moves you there; once a shot is
+ * recorded (a friend's phone, when the host moves the group) nothing already graded moves.
+ */
+export function setStartHole(r: Round, startHole: 1 | 10): Round {
+  const { startHole: _, ...rest } = r
+  return {
+    ...rest,
+    ...(startHole === 10 ? { startHole } : {}),
+    currentHole: canChangeStart(r) ? startHole : r.currentHole,
+    updatedAt: now(),
+  }
 }
 
 export function goToHole(r: Round, n: number): Round {

@@ -1,6 +1,6 @@
 import type { Category, Grade, HoleRecord, Miss, Round, ShotEvent } from './types'
 import { CATEGORIES, GRADES, MISSES } from './types'
-import { holeScore, penaltyStrokes, putts, shots } from './holeLogic'
+import { holeScore, inPlayOrder, penaltyStrokes, putts, shots } from './holeLogic'
 
 export type GradeCounts = Record<Grade, number>
 
@@ -64,10 +64,10 @@ export function playedHoles(round: Pick<Round, 'holes'>): HoleRecord[] {
 }
 
 /**
- * Critical stretch: three or more consecutive holes, each over par and each with at least one costly (D) shot.
+ * Critical stretch: three or more holes played in a row, each over par and each with at least one costly (D) shot.
  * Describes a cluster; it does not claim causation.
  */
-export function criticalStretches(holes: HoleRecord[], minLength = 3): CriticalStretch[] {
+export function criticalStretches(holes: HoleRecord[], minLength = 3, startHole: 1 | 10 = 1): CriticalStretch[] {
   const out: CriticalStretch[] = []
   let run: HoleRecord[] = []
   const flush = () => {
@@ -81,11 +81,12 @@ export function criticalStretches(holes: HoleRecord[], minLength = 3): CriticalS
     }
     run = []
   }
-  const sorted = [...holes].sort((a, b) => a.number - b.number)
+  const sorted = inPlayOrder([...holes].sort((a, b) => a.number - b.number), startHole)
+  const follows = (a: number, b: number) => a === b - 1 || (a === 18 && b === 1)
   for (const h of sorted) {
     const prev = run[run.length - 1]
     const flagged = holeScore(h) > h.par && shots(h.events).some((s) => s.grade === 'D')
-    if (flagged && (!prev || prev.number === h.number - 1)) run.push(h)
+    if (flagged && (!prev || follows(prev.number, h.number))) run.push(h)
     else {
       flush()
       if (flagged) run.push(h)
@@ -95,7 +96,7 @@ export function criticalStretches(holes: HoleRecord[], minLength = 3): CriticalS
   return out
 }
 
-export function computeRoundStats(round: Pick<Round, 'holes'>): RoundStats {
+export function computeRoundStats(round: Pick<Round, 'holes' | 'startHole'>): RoundStats {
   const holes = playedHoles(round)
   const all = holes.flatMap((h) => shots(h.events))
   const nine = (lo: number, hi: number) => holes.filter((h) => h.number >= lo && h.number <= hi)
@@ -158,7 +159,7 @@ export function computeRoundStats(round: Pick<Round, 'holes'>): RoundStats {
       chances: missedGir.length,
     },
     scoreTypes: st,
-    criticalStretches: criticalStretches(holes),
+    criticalStretches: criticalStretches(holes, 3, round.startHole),
   }
 }
 
