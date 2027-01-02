@@ -1,5 +1,6 @@
+import type { StatSubject } from './breakdown'
 import type { Category, HoleRecord, Round, ShotEvent } from './types'
-import { holeScore, shots } from './holeLogic'
+import { holeScore, penaltyStrokes, shots } from './holeLogic'
 import { computeRoundStats, playedHoles, segment, type RoundStats, type SegmentStats } from './stats'
 
 /**
@@ -15,6 +16,8 @@ export interface Insight {
   id: string
   title: string
   detail: string
+  /** What to open when it's tapped. */
+  about: StatSubject
 }
 
 /** Fewest graded shots before a category can be called a strength or a leak. */
@@ -50,6 +53,9 @@ const holesLabel = (from: number, to: number) => (from === to ? `hole ${from}` :
 const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`)
 const threePutts = (n: number) => (n === 0 ? 'no three-putts' : plural(n, 'three-putt'))
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+
+const holesTitle = (from: number, to: number) => cap(holesLabel(from, to))
+const span = (from: number, to: number) => ({ label: holesTitle(from, to), holes: Array.from({ length: to - from + 1 }, (_, i) => from + i) })
 
 const isPoor = (s: ShotEvent) => s.grade === 'C' || s.grade === 'D'
 const isGood = (s: ShotEvent) => s.grade === 'A' || s.grade === 'B'
@@ -117,6 +123,7 @@ function strengths(st: RoundStats, holes: HoleRecord[], priority?: Category): In
     id: `strength-${c}`,
     title: i === 0 ? `${CAT_TITLE[c]} ${c === 'T' ? 'were' : 'was'} your MVP` : `${CAT_TITLE[c]} ${c === 'T' ? 'were' : 'was'} a strength too`,
     detail: strengthDetail(c, st.byCategory[c], st, holes),
+    about: { area: c },
   }))
 }
 
@@ -145,7 +152,13 @@ function parTypeCost(holes: HoleRecord[], st: RoundStats): Insight | null {
   } else {
     detail += ` Most ${what} were fine (${first.length - poor.length} of ${first.length} A or B), so the strokes went later on those holes.`
   }
-  return { kind: 'cost', id: `cost-par${best.par}`, title: `Par ${best.par}s cost you ${plural(best.over, 'stroke')}`, detail }
+  return {
+    kind: 'cost',
+    id: `cost-par${best.par}`,
+    title: `Par ${best.par}s cost you ${plural(best.over, 'stroke')}`,
+    detail,
+    about: { title: `Par ${best.par}s`, groups: [{ label: `Par ${best.par}s`, holes: best.hs.map((h) => h.number) }] },
+  }
 }
 
 function puttingCost(st: RoundStats): Insight | null {
@@ -154,7 +167,7 @@ function puttingCost(st: RoundStats): Insight | null {
   const perHole = (st.putts / st.holesPlayed).toFixed(1)
   let detail = `${st.putts} putts (${perHole} a hole) with ${threePutts(st.threePutts)}.`
   if (p.graded && (p.qualityPct ?? 0) >= STRENGTH_PCT) detail += ` You graded ${p.quality} of ${p.graded} putts A or B, but the totals say otherwise.`
-  return { kind: 'cost', id: 'cost-putting', title: 'Putting cost you strokes', detail }
+  return { kind: 'cost', id: 'cost-putting', title: 'Putting cost you strokes', detail, about: { area: 'P' } }
 }
 
 /** The graded category with the most poor shots, weighting costly (D) shots double. */
@@ -173,12 +186,19 @@ function categoryLeak(st: RoundStats, taken: Set<Category>, priority?: Category)
     id: `cost-${c}`,
     title: `${CAT_TITLE[c]} ${c === 'T' ? 'were' : 'was'} ${priority ? 'a leak too' : 'the biggest leak'}`,
     detail: `${poor} of ${seg.graded} ${CAT_PLURAL[c]} graded C or D${costly}.`,
+    about: { area: c },
   }
 }
 
-function penaltyCost(st: RoundStats): Insight | null {
+function penaltyCost(holes: HoleRecord[], st: RoundStats): Insight | null {
   if (st.penalties < 2) return null
-  return { kind: 'cost', id: 'cost-penalties', title: `Penalties added ${st.penalties} strokes`, detail: 'Those strokes are not graded, but they count on the card.' }
+  return {
+    kind: 'cost',
+    id: 'cost-penalties',
+    title: `Penalties added ${st.penalties} strokes`,
+    detail: 'Those strokes are not graded, but they count on the card.',
+    about: { title: 'Penalties', groups: [{ label: 'Penalties', holes: holes.filter((h) => penaltyStrokes(h.events) > 0).map((h) => h.number) }] },
+  }
 }
 
 function stretchCosts(st: RoundStats): Insight[] {
@@ -187,6 +207,7 @@ function stretchCosts(st: RoundStats): Insight[] {
     id: `cost-stretch-${c.from}`,
     title: `${cap(holesLabel(c.from, c.to))} got away from you`,
     detail: `${toPar(c.overPar)} over that stretch with ${plural(c.costly, 'costly shot')}.`,
+    about: { title: holesTitle(c.from, c.to), groups: [span(c.from, c.to)] },
   }))
 }
 
@@ -197,7 +218,12 @@ function nineTrend(holes: HoleRecord[]): Insight | null {
   const d = (hs: HoleRecord[]) => hs.flatMap((h) => shots(h.events)).filter((s) => s.grade === 'D').length
   const fd = d(front)
   const bd = d(back)
-  if (fd === 0 && bd === 0) return { kind: 'trend', id: 'trend-no-d', title: 'No costly shots all round', detail: 'Not a single shot graded D.' }
+  const nines = [
+    { label: 'Front 9', holes: front.map((h) => h.number) },
+    { label: 'Back 9', holes: back.map((h) => h.number) },
+  ]
+  if (fd === 0 && bd === 0)
+    return { kind: 'trend', id: 'trend-no-d', title: 'No costly shots all round', detail: 'Not a single shot graded D.', about: { title: 'No Costly Shots', groups: nines } }
   const clean = fd === 0 ? 'front' : bd === 0 ? 'back' : null
   if (!clean) return null
   const other = clean === 'front' ? bd : fd
@@ -207,6 +233,7 @@ function nineTrend(holes: HoleRecord[]): Insight | null {
     id: `trend-clean-${clean}`,
     title: `No costly shots on the ${clean} nine`,
     detail: `Zero D shots on holes ${clean === 'front' ? '1–9' : '10–18'}, after ${NUM_WORDS[other] ?? other} on the ${clean === 'front' ? 'back' : 'front'}.`,
+    about: { title: 'Costly Shots by Nine', groups: clean === 'front' ? nines : nines.reverse() },
   }
 }
 
@@ -235,6 +262,7 @@ function stretchTrend(holes: HoleRecord[]): Insight | null {
     id: `trend-stretch-${best.from}`,
     title: `${cap(holesLabel(best.from, best.to))} were your best stretch`,
     detail: `${pct(best.seg.qualityPct)} of shots graded A or B (${toPar(best.over)}), against ${pct(worst.seg.qualityPct)} on ${holesLabel(worst.from, worst.to)} (${toPar(worst.over)}).`,
+    about: { title: 'Best and Worst Stretch', groups: [span(best.from, best.to), span(worst.from, worst.to)] },
   }
 }
 
@@ -269,7 +297,7 @@ function recapInsights(round: Pick<Round, 'holes'>, priority?: Category): Insigh
   add(putt)
   if (putt) taken.add('P')
   add(categoryLeak(st, taken, priority))
-  add(penaltyCost(st))
+  add(penaltyCost(holes, st))
   costs.push(...stretchCosts(st))
 
   const trendsOut = [nineTrend(holes), stretchTrend(holes)].filter((x): x is Insight => x !== null)

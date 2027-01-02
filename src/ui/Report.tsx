@@ -1,17 +1,20 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../data/db'
 import { computeRoundStats, type SegmentStats } from '../domain/stats'
+import { buildBreakdown, type Breakdown } from '../domain/breakdown'
 import { buildRecap } from '../domain/recap'
 import { potentialScore, roundPriority } from '../domain/potential'
-import type { Category, Grade, Miss, Round } from '../domain/types'
+import type { Category, Miss, Round } from '../domain/types'
 import { CATEGORY_LABEL, MISS_LABEL } from '../domain/types'
 import { eventCode } from '../domain/codes'
 import { holeScore } from '../domain/holeLogic'
 import { download, roundCsv, roundJson } from '../data/export'
 import { DeleteRound } from './DeleteRound'
 import { BrandBlock } from './Brand'
+import { BreakdownSheet } from './BreakdownSheet'
 import { fmtDate, fmtPct, fmtToPar } from './format'
+import { GradeBar } from './GradeBar'
 import { TopBar } from './NewRound'
 import { PotentialCard, PriorityCard } from './PotentialCards'
 import { ReportIndex } from './ReportIndex'
@@ -20,21 +23,6 @@ import { fmtIndex } from './useIndex'
 import type { View } from '../App'
 
 const CAT_NAMES: Record<Category, string> = { ...CATEGORY_LABEL, T: 'Tee shots', P: 'Putting' }
-
-export function GradeBar({ s }: { s: SegmentStats }) {
-  if (!s.graded) return <div className="bar empty" />
-  return (
-    <div className="bar">
-      {(['A', 'B', 'C', 'D'] as Grade[]).map((g) =>
-        s.grades[g] ? (
-          <div key={g} className={`bar-seg g-${g}`} style={{ flexGrow: s.grades[g] }}>
-            {s.grades[g]}
-          </div>
-        ) : null,
-      )}
-    </div>
-  )
-}
 
 export function Report({ roundId, back, go }: { roundId: string; back?: View; go: (v: View) => void }) {
   const round = useLiveQuery(() => db.rounds.get(roundId), [roundId])
@@ -55,6 +43,7 @@ export interface SampleContext {
 }
 
 export function ReportBody({ round, go, friend, sample, back }: { round: Round; go: (v: View) => void; friend?: FriendContext; sample?: SampleContext; back?: View }) {
+  const [breakdown, setBreakdown] = useState<Breakdown | null>(null)
   const roundId = round.id
   const s = computeRoundStats(round)
   const cats = (['T', 'A', 'S', 'R', 'P'] as Category[]).filter((c) => s.byCategory[c].graded > 0)
@@ -117,9 +106,12 @@ export function ReportBody({ round, go, friend, sample, back }: { round: Round; 
           priority={priority}
           of={potential.holes.length}
           name={friend?.name}
+          onShots={() => setBreakdown(buildBreakdown(round, { area: priority.area }))}
           onPractice={friend || sample ? undefined : () => go({ name: 'practice' })}
         />
       )}
+
+      {breakdown && <BreakdownSheet breakdown={breakdown} name={friend?.name} onClose={() => setBreakdown(null)} />}
 
       <GroupSummary round={round} gross={s.gross} go={friend ? undefined : go} />
 
@@ -130,8 +122,15 @@ export function ReportBody({ round, go, friend, sample, back }: { round: Round; 
           <h2>Round Recap{round.status === 'in_progress' ? ' (So Far)' : ''}</h2>
           <ul className="recap">
             {recap.map((r) => (
-              <li key={r.id} className={`recap-item ${r.kind}`}>
-                <strong>{r.title}.</strong> {r.detail}
+              <li key={r.id}>
+                <button className={`recap-item opens ${r.kind}`} onClick={() => setBreakdown(buildBreakdown(round, r.about, r.detail))}>
+                  <span>
+                    <strong>{r.title}.</strong> {r.detail}
+                  </span>
+                  <span className="index-chev no-print" aria-hidden="true">
+                    ›
+                  </span>
+                </button>
               </li>
             ))}
           </ul>
@@ -142,15 +141,18 @@ export function ReportBody({ round, go, friend, sample, back }: { round: Round; 
       <section>
         <h2>What Drove the Score?</h2>
         {cats.map((c) => (
-          <div key={c} className="cat-row">
+          <button key={c} className="cat-row" onClick={() => setBreakdown(buildBreakdown(round, { area: c }))}>
             <div className="row-between small">
               <strong>{CAT_NAMES[c]}</strong>
               <span>
                 {s.byCategory[c].quality}/{s.byCategory[c].graded} quality ({fmtPct(s.byCategory[c].qualityPct)})
+                <span className="index-chev no-print" aria-hidden="true">
+                  ›
+                </span>
               </span>
             </div>
             <GradeBar s={s.byCategory[c]} />
-          </div>
+          </button>
         ))}
         <div className="legend small muted">
           <span className="dot g-A" />A excellent <span className="dot g-B" />B acceptable <span className="dot g-C" />C poor{' '}

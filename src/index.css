@@ -499,3 +499,19 @@ a.btn { text-decoration: none; color: inherit; }
 .potential-holes td:nth-child(-n + 2) { white-space: nowrap; }
 .potential-holes td:nth-child(2) { font-size: 1rem; padding-right: 10px; }
 .tut-potential .potential-num { font-size: 2.2rem; }
+.priority-links { display: flex; flex-wrap: wrap; gap: 0 22px; }
+/* The close button stays in view while a long list scrolls behind it. */
+.info-sheet { padding-bottom: 0; }
+.info-sheet-foot { position: sticky; bottom: 0; background: var(--bg); padding: 10px 0 calc(18px + env(safe-area-inset-bottom)); }
+.info-sheet-foot .btn { margin-top: 0; }
+
+/* Breakdowns: the shots behind a recap card or a score bar */
+.recap-item.opens { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; text-align: left; }
+button.cat-row { display: block; width: 100%; background: none; border: 0; padding: 0; text-align: left; }
+.recap-item .index-chev, .cat-row .index-chev { color: var(--green); opacity: 0.75; line-height: 1; }
+.cat-row .index-chev { margin-left: 5px; vertical-align: -1px; }
+.info-sheet .breakdown-lead { margin-top: 12px; }
+.miss-bar.breakdown-bar { grid-template-columns: 96px 1fr 24px; }
+.info-sheet .filter-chips { margin: 12px 0 4px; gap: 5px; }
+.info-sheet .filter-chips button { padding: 6px 9px; }
+.chip.faded { opacity: 0.28; }

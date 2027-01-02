@@ -97,8 +97,8 @@ export function PotentialCard({ potential, par, name }: { potential: Potential; 
   )
 }
 
-/** The part of the game behind the most Potential Score holes. `onPractice` is left out where there's no Practice to open. */
-export function PriorityCard({ priority, of, name, onPractice }: { priority: Priority; of: number; name?: string; onPractice?: () => void }) {
+/** The part of the game behind the most Potential Score holes. `onShots` opens its breakdown. `onPractice` is left out where there's no Practice to open. */
+export function PriorityCard({ priority, of, name, onShots, onPractice }: { priority: Priority; of: number; name?: string; onShots: () => void; onPractice?: () => void }) {
   const title = name ? `${name}'s #1 Priority` : 'Your #1 Priority'
   const { area, holes, what, detail } = priority
   return (
@@ -119,11 +119,16 @@ export function PriorityCard({ priority, of, name, onPractice }: { priority: Pri
       <p>
         {what} showed up on <strong>{holes === of ? (of === 2 ? 'both of those holes' : `all ${of} of those holes`) : `${holes} of those ${of} holes`}</strong>. {detail}
       </p>
-      {onPractice && (
-        <button className="link no-print" onClick={onPractice}>
-          Go to Practice ›
+      <div className="priority-links no-print">
+        <button className="link" onClick={onShots}>
+          See the Shots ›
         </button>
-      )}
+        {onPractice && (
+          <button className="link" onClick={onPractice}>
+            Go to Practice ›
+          </button>
+        )}
+      </div>
     </section>
   )
 }
