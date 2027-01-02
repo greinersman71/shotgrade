@@ -8,6 +8,7 @@ import { potentialScore, roundPriority } from '../domain/potential'
 import type { Category, Miss, Round } from '../domain/types'
 import { CATEGORY_LABEL, MISS_LABEL } from '../domain/types'
 import { eventCode } from '../domain/codes'
+import { teeLabel } from '../domain/courseTees'
 import { holeScore } from '../domain/holeLogic'
 import { download, roundCsv, roundJson } from '../data/export'
 import { DeleteRound } from './DeleteRound'
@@ -80,7 +81,7 @@ export function ReportBody({ round, go, friend, sample, back }: { round: Round; 
         <div>
           <div className="card-title">{round.course.name}</div>
           <div className="muted small">
-            {fmtDate(round.date)} · {round.course.tee} tees
+            {fmtDate(round.date)} · {teeLabel(round.course.tee)} tees
             {round.course.rating ? ` · ${round.course.rating}/${round.course.slope}` : ''}
             {round.conditions?.temperature || round.conditions?.wind
               ? ` · ${[round.conditions.temperature, round.conditions.wind].filter(Boolean).join(', ')}`
@@ -90,7 +91,7 @@ export function ReportBody({ round, go, friend, sample, back }: { round: Round; 
         <div className="kpis">
           <Kpi label="Score" value={`${s.gross}`} sub={fmtToPar(s.toPar)} />
           <Kpi label="Quality (A/B)" value={fmtPct(s.overall.qualityPct)} sub={`${s.overall.quality} of ${s.overall.graded}`} />
-          <Kpi label="Costly (D)" value={`${s.overall.grades.D}`} sub={`${s.penalties} penalty strokes`} />
+          <Kpi label="Costly (D)" value={`${s.overall.grades.D}`} sub={`${s.penalties} penalty stroke${s.penalties === 1 ? '' : 's'}`} />
         </div>
         {s.front && s.back && (
           <div className="muted small">

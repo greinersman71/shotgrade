@@ -135,6 +135,10 @@ h3 { margin: 0.2rem 0 0.6rem; }
 .hero { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
 .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 6px; }
 .kpi-v { font-size: 1.6rem; font-weight: 800; }
+/* The score is the biggest number on the report. The empty strut keeps the smaller numbers on its baseline. */
+.hero .kpi-v { line-height: 1.1; }
+.hero .kpi-v::before { content: '\200b'; font-size: 3.2rem; }
+.hero .kpi:first-child .kpi-v { font-size: 3.2rem; }
 .recap { list-style: none; padding: 0; margin: 0; }
 .recap-item { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--muted); border-radius: 6px; padding: 8px 10px; margin: 6px 0; font-size: 0.9rem; line-height: 1.35; }
 .recap-item.strength { border-left-color: var(--gA); }
@@ -492,13 +496,12 @@ a.btn { text-decoration: none; color: inherit; }
 /* 44px to tap, 20px to look at. */
 .info-btn { width: 44px; height: 44px; margin: -13px -10px -13px -6px; border: 0; background: none; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .info-btn span { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--green); color: var(--green); background: #eef5f0; font: 700 13px/17px Georgia, serif; text-align: center; text-transform: none; letter-spacing: 0; }
-.potential-row { display: grid; grid-template-columns: 1fr 36px 1.3fr; align-items: center; margin: 8px 0 4px; }
-.potential-num { font-family: 'DM Serif Display', Georgia, serif; font-size: 3.2rem; line-height: 1; color: var(--green); }
+.potential-row { display: grid; grid-template-columns: 1fr 36px 1.3fr; align-items: start; margin: 8px 0 4px; }
+.potential-num { font-family: 'DM Serif Display', Georgia, serif; font-size: 1.6rem; line-height: 1.1; color: var(--green); }
 .potential-num.was { color: var(--muted); }
-.potential-arrow { font-size: 1.5rem; color: var(--muted); margin-top: -20px; }
+.potential-arrow { font-size: 1.3rem; line-height: 1.35; color: var(--muted); }
 .potential-holes td:nth-child(-n + 2) { white-space: nowrap; }
 .potential-holes td:nth-child(2) { font-size: 1rem; padding-right: 10px; }
-.tut-potential .potential-num { font-size: 2.2rem; }
 .priority-links { display: flex; flex-wrap: wrap; gap: 0 22px; }
 /* The close button stays in view while a long list scrolls behind it. */
 .info-sheet { padding-bottom: 0; }

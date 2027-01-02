@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import type { View } from '../App'
 import { db, updateCourseDetails } from '../data/db'
 import { presetById } from '../domain/presets'
+import { teeLabel } from '../domain/courseTees'
 import { validateHoleHandicaps } from '../domain/sgIndex'
 import type { CourseSnapshot } from '../domain/types'
 import { TopBar } from './NewRound'
@@ -61,7 +62,7 @@ function Editor({ course, onDone }: { course: CourseSnapshot; onDone: () => void
     <div className="page">
       <TopBar title="Course Details" onBack={onDone} />
       <div className="card-title">{course.name}</div>
-      <div className="muted small">{course.tee} tees</div>
+      <div className="muted small">{teeLabel(course.tee)} tees</div>
       <p className="small">
         Your ShotGrade Index needs the rating and slope for these tees, and the hole handicaps (the <strong>Hdcp</strong>{' '}
         row on the scorecard) to cap bad holes exactly. Every round you've played here updates when you save.
