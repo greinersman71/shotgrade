@@ -206,15 +206,19 @@ export function HowTo({ onOpenApp }: { onOpenApp: () => void }) {
           then <strong>Add to Home screen</strong> (or <strong>Install app</strong>).
         </li>
         <li>
-          Open ShotGrade from your home screen. Tap <strong>Sign In</strong> and use the email you were
-          invited with.
+          Open ShotGrade from your home screen. Tap <strong>Sign In</strong> and use the email you
+          joined or were invited with.
         </li>
         <li>
           Type the code we email you. Check your <strong>Spam</strong> folder if it doesn't show up.
         </li>
       </ol>
+      <p className="small">
+        <strong>Got a ShotGrade card?</strong> Scan its QR code, type your email, then type the code we send you. That's your
+        sign-up. After that, add ShotGrade to your home screen as in step 1 and sign in there with the same email.
+      </p>
       <p className="muted small">
-        You need an invite and a sign-in to grade rounds. It backs your rounds up privately; other golfers see only what you
+        You need an invite or a ShotGrade card, and a sign-in, to grade rounds. It backs your rounds up privately; other golfers see only what you
         choose to share. After that ShotGrade works with no signal, so you won't have to sign in on the course. Want a look
         first? <a className="text-link" href={SAMPLE_HASH}>See a sample round</a>.
       </p>

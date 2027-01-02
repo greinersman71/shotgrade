@@ -729,3 +729,66 @@ describe.skipIf(!enabled)('cloud database: delete my account', () => {
     expect(Number(owned(PAL))).toBeGreaterThan(0)
   })
 })
+
+describe.skipIf(!enabled)('card link', () => {
+  const join = (code: string, email: string, uid: string | null = null) =>
+    as(uid, `select public.join_with_card(:'c', :'e');`, { c: code, e: email })
+  const link = () => JSON.parse(as(GARY, `select row_to_json(l) from public.admin_card_link() l;`))
+  const FAN = '77777777-7777-7777-7777-777777777777'
+
+  it('is made, seen and changed only by an admin', () => {
+    for (const fn of ['admin_card_link()', 'admin_new_card_link()', 'admin_set_card_link(true)']) {
+      expect(fails(() => as(BUDDY, `select public.${fn};`))).toMatch(/Only admins/)
+      expect(fails(() => as(null, `select public.${fn};`))).toMatch(/permission denied/)
+    }
+    for (const uid of [GARY, BUDDY, null])
+      expect(fails(() => as(uid, `select * from public.invite_cards;`))).toMatch(/permission denied/)
+    as(GARY, `select public.admin_new_card_link();`)
+    expect(link()).toMatchObject({ is_on: true, joined: 0, last_day: 0, daily_limit: 25 })
+    expect(link().code).toMatch(/^[a-hjkmnp-z2-9]{10}$/)
+  })
+
+  it('lets a signed-out golfer with the code sign up, and nobody without it', () => {
+    expect(join('wrongcode2', 'fan@example.com')).toBe('off')
+    expect(JSON.parse(hook('fan@example.com')).error.http_code).toBe(403)
+    expect(join(link().code, 'not an email')).toBe('bad_email')
+    expect(join(link().code, ' Fan@Example.com ')).toBe('ok')
+    expect(JSON.parse(hook('fan@example.com'))).toEqual({})
+    signUp(FAN, 'fan@example.com')
+    // A regular account, and no inviter, so the golfer is never shown an admin's email.
+    expect(admin(`select is_admin or is_free from public.profiles where id = '${FAN}';`)).toBe('f')
+    expect(as(FAN, `select count(*) from public.friend_suggestions();`)).toBe('0')
+    expect(link()).toMatchObject({ joined: 1, last_day: 1 })
+  })
+
+  it('changes nothing for a golfer who is already in', () => {
+    const before = admin(`select row_to_json(a) from public.allowlist a where email = 'gary@example.com';`)
+    expect(join(link().code, 'gary@example.com')).toBe('ok')
+    expect(admin(`select row_to_json(a) from public.allowlist a where email = 'gary@example.com';`)).toBe(before)
+    expect(link().last_day).toBe(1)
+  })
+
+  it('stops new golfers at the daily limit, even if invites are removed', () => {
+    const { code } = link()
+    admin(`select public.join_with_card('${code}', 'n' || n || '@example.com') from generate_series(1, 24) n;`)
+    expect(join(code, 'late@example.com')).toBe('full')
+    admin(`delete from public.allowlist where email like 'n%@example.com' and card_id is not null;`)
+    expect(join(code, 'late@example.com')).toBe('full')
+    expect(join(code, 'fan@example.com')).toBe('ok')
+    admin(`update public.invite_card_uses set used_at = now() - interval '25 hours';`)
+    expect(join(code, 'late@example.com')).toBe('ok')
+  })
+
+  it('turns off and on, and a replaced link is dead for good', () => {
+    const old = link().code
+    as(GARY, `select public.admin_set_card_link(false);`)
+    expect(join(old, 'off@example.com')).toBe('off')
+    as(GARY, `select public.admin_set_card_link(true);`)
+    expect(join(old, 'off@example.com')).toBe('ok')
+    as(GARY, `select public.admin_new_card_link();`)
+    expect(link().code).not.toBe(old)
+    as(GARY, `select public.admin_set_card_link(false); select public.admin_set_card_link(true);`)
+    expect(join(old, 'older@example.com')).toBe('off')
+    expect(join(link().code, 'older@example.com')).toBe('ok')
+  })
+})

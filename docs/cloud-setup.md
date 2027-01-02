@@ -161,6 +161,14 @@ As with feedback, hitting **Reply** shows the inbox's address to that one person
 
 In the app, **Settings > Golfers** lists every golfer, with a search and a **Free** switch for each. Only admins see it, and the database refuses the change from anyone else. The same thing by SQL: `update public.profiles set is_free = true where email = 'buddy@example.com';`
 
+## 15. The card link (sign up by scanning a ShotGrade card)
+
+1. **Run the database update** (before merging): paste `supabase/migrations/0022_card_link.sql` into the SQL editor and click **Run**.
+2. After merging, in the app: **Settings > Golfers > Card Link > Make the Card Link**, then **Copy Link**. That link goes in the card's QR code. Never write it in this repo, which is public.
+3. **Try it** before printing: open the link on a phone that isn't signed in, and sign up with a spare email.
+
+Anyone who scans the card can sign up with their email and the emailed code. Everyone else still needs an invite. The switch turns the link off and on again. **Replace Link** makes a new one and ends the old one for good, so cards already printed stop working. All cards together can add 25 new emails in 24 hours, so a link that gets passed around can't use up the daily email allowance; change `card_daily_limit()` to raise it. Golfers who join this way get regular accounts, not free ones, and show **From a card** on the Golfers list.
+
 ## Inviting a buddy
 
 In the app: **Settings > Golfers > Invite a Golfer**, enter their email, turn on **Free** if they should never pay, and tap **Send Invite**. If it isn't in their inbox, have them check Spam. **Add and Send It Myself** adds them without an email and shows the invite text to send by Messages. Under **Waiting to Sign Up**, each invite has **Email again**, **Send by text** and **Remove**. Only admins (allowlist rows with `is_admin = true`) see the Golfers screen.

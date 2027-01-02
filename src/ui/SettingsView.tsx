@@ -62,7 +62,7 @@ function SettingsList({ settings, go }: { settings: Settings; go: (v: View) => v
     : session
       ? [displayName, session.user.email].filter(Boolean).join(' · ')
       : session === null
-        ? 'Sign in with the email you were invited with'
+        ? 'Sign in with the email you joined or were invited with'
         : ''
 
   const open = (s: SettingsSection) => go({ name: 'settings', section: s })

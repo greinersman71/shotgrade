@@ -62,7 +62,7 @@ export function Welcome({ signingIn, setSigningIn }: { signingIn: boolean; setSi
       <button className="btn primary big" onClick={() => setSigningIn(true)}>
         Sign In
       </button>
-      <p className="muted small center">ShotGrade is invite-only for now. Use the email you were invited with.</p>
+      <p className="muted small center">ShotGrade is invite-only for now. Use the email you joined or were invited with.</p>
       <a className="btn outline wide" href={SAMPLE_HASH}>
         See a Sample Round
       </a>

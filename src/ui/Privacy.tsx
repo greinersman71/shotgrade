@@ -4,7 +4,7 @@ import { TopBar } from './NewRound'
 export const PRIVACY_HASH = '#/privacy'
 
 /** Change this whenever the policy's meaning changes, and tell golfers first (see Changes to This Policy). */
-const EFFECTIVE = 'December 26, 2026'
+const EFFECTIVE = 'January 2, 2027'
 
 /** The public contact address, which forwards to the ShotGrade inbox. Never put the inbox's own address here. */
 const PRIVACY_EMAIL = 'privacy@shotgradegolf.com'
@@ -42,7 +42,7 @@ export function Privacy({ onBack }: { onBack: () => void }) {
       <ul className="small">
         <li>
           <strong>Account:</strong> your email address, the name you choose to add, and when you were invited and joined, with
-          any note the person who invited you added, and whether we've made your account free. There's no password; we email you a
+          any note the person who invited you added, whether you signed up from a ShotGrade card, and whether we've made your account free. There's no password; we email you a
           code.
         </li>
         <li>
@@ -141,7 +141,7 @@ export function Privacy({ onBack }: { onBack: () => void }) {
         We keep your account and its data until you delete it. Deleting a round erases its scores, grades and notes from our
         database for good the next time the app syncs. An empty marker with no golf in it stays, so your other devices know to
         remove the round too, and hole scores you sent to a live game stay with that game. A single drill score you
-        delete is hidden rather than erased until you delete your account or ask us to erase it. Unused invites stay until we remove them. Resend keeps the emails it delivers for about 30 days. Feedback stays
+        delete is hidden rather than erased until you delete your account or ask us to erase it. Unused invites, and emails typed in from a ShotGrade card but never used to sign in, stay until we remove them. Resend keeps the emails it delivers for about 30 days. Feedback stays
         in our inbox until we delete it.
       </p>
 

@@ -11,6 +11,7 @@ import {
   setFree,
   type Member,
 } from '../data/cloud'
+import { cardHash, getCardLink, newCardLink, setCardLink, type CardLink } from '../data/card'
 import { TopBar } from './NewRound'
 import { fmtDate } from './format'
 import type { View } from '../App'
@@ -237,6 +238,7 @@ export function Golfers({ go }: { go: (v: View) => void }) {
         </div>
       )}
       {sent && <InviteShare email={sent} onDone={() => setSent(null)} />}
+      <CardLinkPanel />
 
       {members && (
         <label className="field golfer-search">
@@ -332,6 +334,110 @@ function GolferCard({
         </p>
       )}
       {children}
+    </div>
+  )
+}
+
+/** The link behind the QR code on ShotGrade cards: make it, copy it, turn it off. */
+function CardLinkPanel() {
+  const [link, setLink] = useState<CardLink | null | undefined>(undefined)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
+  const [replacing, setReplacing] = useState(false)
+
+  useEffect(() => {
+    getCardLink().then(setLink, (e) => setErr(e instanceof Error ? e.message : String(e)))
+  }, [])
+
+  const run = async (f: () => Promise<void>) => {
+    setBusy(true)
+    setErr(null)
+    setCopied(false)
+    try {
+      await f()
+      setLink(await getCardLink())
+      setReplacing(false)
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (link === undefined && !err) return null
+  const url = link ? `${appUrl()}${cardHash(link.code)}` : ''
+  return (
+    <div className="card">
+      {link ? (
+        <label className="switch-row">
+          <span className="card-title">Card Link</span>
+          <input
+            type="checkbox"
+            className="switch"
+            aria-label="Card link on"
+            checked={link.is_on}
+            disabled={busy}
+            onChange={() => run(() => setCardLink(!link.is_on))}
+          />
+        </label>
+      ) : (
+        <div className="card-title">Card Link</div>
+      )}
+      <p className="small">
+        {link && !link.is_on
+          ? "Off. Scanning a card won't sign anyone up. Golfers who already joined aren't affected."
+          : 'The QR code on your ShotGrade cards. Anyone who scans it can sign up with just their email.'}
+      </p>
+      {link === null && (
+        <button className="btn outline wide" disabled={busy} onClick={() => run(newCardLink)}>
+          Make the Card Link
+        </button>
+      )}
+      {link && (
+        <>
+          <pre className="invite-text small card-link">{url}</pre>
+          <p className="muted small">
+            {link.joined} {link.joined === 1 ? 'golfer' : 'golfers'} joined with it · {link.last_day} of {link.daily_limit} sign-ups
+            used in the last 24 hours
+          </p>
+          {replacing ? (
+            <>
+              <p className="small">
+                <strong>Every card already printed will stop working for good.</strong> You'd need new cards with the new link.
+              </p>
+              <div className="row-between">
+                <button className="btn" disabled={busy} onClick={() => setReplacing(false)}>
+                  Keep This Link
+                </button>
+                <button className="btn danger-solid" disabled={busy} onClick={() => run(newCardLink)}>
+                  Replace It
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="row-between">
+              <button
+                className="link"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(url)
+                    setCopied(true)
+                  } catch {
+                    setErr("Couldn't copy. Press and hold the link to copy it.")
+                  }
+                }}
+              >
+                {copied ? 'Copied' : 'Copy Link'}
+              </button>
+              <button className="link danger" disabled={busy} onClick={() => setReplacing(true)}>
+                Replace Link
+              </button>
+            </div>
+          )}
+        </>
+      )}
+      {err && <p className="error small">{err}</p>}
     </div>
   )
 }
